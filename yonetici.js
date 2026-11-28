@@ -316,14 +316,14 @@ async function sArsiv(acik, araIlk) {
     let k = null; try { k = await Veri.rpc('kaynak_getir', { s: SIR, p_id: acik }); } catch (e) {}
     if (!k) return sArsiv();
     const qs = BANK.q.filter((q) => String(q.kid) === String(k.id));
-    P().innerHTML = `<div class="bbas"><button class="btn2" id="geriA">‹ Arşiv</button><h2>${esc(k.baslik)}</h2><span class="ip">${esc(k.tur)} · ${(k.eksik ? k.uzunluk || 0 : (k.metin || '').length).toLocaleString('tr-TR')} karakter${k.eksik ? ' (metin yalnız GitHub sitesinde)' : ''}</span></div>
+    P().innerHTML = `<div class="bbas"><button class="btn2" id="geriA">‹ Arşiv</button><h2>${esc(k.baslik)}</h2><span class="ip">${esc(k.tur)} · ${(k.eksik ? k.uzunluk || 0 : (k.metin || '').length).toLocaleString('tr-TR')} karakter${k.eksik ? ' (metin yalnız GitHub sitesinde)' : ''}</span><span class="sp"></span><span class="kbtn"><button class="btn2 kDuzA">✏️ Bilgileri düzenle</button><button class="btn2 kSilA">🗑 Arşivden kaldır</button></span></div>
     ${k.aciklama ? `<div class="pkart"><p class="ip">${esc(k.aciklama)}</p></div>` : ''}
     <div class="pkart"><h3>Bu kaynaktan üretilen sorular (${qs.length})</h3>${qs.length ? qs.map((q) => `<div class="kq">${q.taslak ? '<span class="tbadge">Taslak</span>' : '✓'} ${esc(q.t)} <span class="ip">${esc(BANK.sets[q.s] || '')}${q.kyer ? ' · ' + esc(q.kyer) : ''}</span></div>`).join('') : '<p class="ip">Henüz soru yok.</p>'}
       <p class="ip">Yeni soru için Claude'a şöyle yaz: <b>"Arşivdeki ${esc(k.baslik)} kaynağından 10 soru hazırla"</b>. Sorular yalnız bu kaynaktaki bilgilerle yazılır, Soru bankasına <b>taslak</b> olarak düşer; sen kontrol edip onaylarsın.</p></div>
     <div class="pkart kara"><div class="kara-ust">${araKutu('ara', araIlk || '', 'Kaynakta ara: kelime ya da ifade')}<span class="ip" id="araS"></span></div>
       <div class="kara-g"><div class="kliste" id="kliste" hidden></div>
         <div class="okuyucu"><div class="okb"><button class="btn2" id="oGeri">‹ Önceki</button><span id="oKonum"></span><button class="btn2" id="oIleri">Sonraki ›</button></div><div class="metin" id="metin"></div></div></div></div>
-    <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn2" id="kDuzA">✏️ Bilgileri düzenle</button><button class="btn2" id="kSilA">🗑 Arşivden kaldır</button></div>`;
+    <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn2 kDuzA">✏️ Bilgileri düzenle</button><button class="btn2 kSilA">🗑 Arşivden kaldır</button></div>`;
     /* arama motoru: her geçiş bulunduğu cümle + önceki ve sonraki cümle ile listelenir; tıklanınca okuyucu o yere gider */
     const m = k.metin || '', ML = harfDuz(m), PEN = 14000, SAYFA = 100;
     const AY = new Set(['.', '!', '?', '…']); // tek satır sonu cümleyi bölmez, boş satır (paragraf) böler
@@ -376,8 +376,9 @@ async function sArsiv(acik, araIlk) {
     $('#metin').onclick = (e) => { const mk = e.target.closest('mark[data-n]'); if (mk) git(+mk.dataset.n); };
     ara(araIlk || '');
     $('#geriA').onclick = () => sArsiv();
-    $('#kSilA').onclick = async () => { if (!(await onay(`"${k.baslik}" arşivden kaldırılsın mı? Bu kaynaktan üretilmiş sorular silinmez.`, 'Kaldır'))) return; try { await Veri.rpc('kaynak_sil', { s: SIR, p_id: k.id }); toast('Kaldırıldı'); sArsiv(); } catch (e) { toast(e.message); } };
-    $('#kDuzA').onclick = () => kaynakForm(k);
+    const kSil = async () => { if (!(await onay(`"${k.baslik}" arşivden kaldırılsın mı? Bu kaynaktan üretilmiş sorular silinmez.`, 'Kaldır'))) return; try { await Veri.rpc('kaynak_sil', { s: SIR, p_id: k.id }); toast('Kaldırıldı'); sArsiv(); } catch (e) { toast(e.message); } };
+    P().querySelectorAll('.kSilA').forEach((b) => (b.onclick = kSil));
+    P().querySelectorAll('.kDuzA').forEach((b) => (b.onclick = () => kaynakForm(k)));
     return;
   }
   P().innerHTML = `<div class="bara">${araKutu('aAra', PS.aAra, 'Arşivde ara: kitap adı ya da metnin içinde bir kelime')}</div>
