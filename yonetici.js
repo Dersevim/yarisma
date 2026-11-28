@@ -324,7 +324,7 @@ async function sArsiv(acik, araIlk) {
     const git = (n) => { if (n < 0 || n >= bul.length) return; aktif = n; P().querySelectorAll('.kl').forEach((e) => e.classList.toggle('on', +e.dataset.n === n)); const e = P().querySelector(`.kl[data-n="${n}"]`); if (e) e.scrollIntoView({ block: 'nearest' }); oku(bul[n].pos - 1500, true); };
     const liste = () => {
       const el = $('#kliste');
-      el.innerHTML = bul.slice(0, gos).map((b, n) => `<button class="kl ${n === aktif ? 'on' : ''}" data-n="${n}"><span class="kn">${n + 1}</span><span class="kc">${b.onc ? `<span class="ks">${esc(b.onc)} </span>` : ''}${isaretle(b.cum, b.cBas)}${b.sonra ? `<span class="ks"> ${esc(b.sonra)}</span>` : ''}</span></button>`).join('')
+      el.innerHTML = bul.slice(0, gos).map((b, n) => `<button class="kl ${n === aktif ? 'on' : ''}" data-n="${n}"><span class="kn">${n + 1}</span><span class="kc">${b.onc ? `<span class="ks">${esc(b.onc)} </span>` : ''}${isaretle(b.cum, b.cBas)}${b.sonra ? `<span class="ks"> ${esc(b.sonra)}</span>` : ''}${b.kez > 1 ? `<span class="kyak">+${b.kez - 1} yakın geçiş (sonraki 5 cümlede)</span>` : ''}</span></button>`).join('')
         + (bul.length > gos ? `<button class="btn2 kdaha" id="kDaha">${Math.min(SAYFA, bul.length - gos)} sonuç daha göster (${(bul.length - gos).toLocaleString('tr-TR')} kaldı)</button>` : '');
       el.querySelectorAll('.kl').forEach((b) => (b.onclick = () => git(+b.dataset.n)));
       const d = $('#kDaha'); if (d) d.onclick = () => { gos += SAYFA; liste(); };
@@ -333,15 +333,15 @@ async function sArsiv(acik, araIlk) {
       q = harfDuz(deger.trim()); bul = []; aktif = -1; gos = SAYFA;
       const x = P().querySelector('.arasil[data-for=ara]'); if (x) x.hidden = !deger;
       if (q.length < 2) { q = ''; $('#kliste').hidden = true; $('#araS').textContent = ''; P().querySelector('.kara-g').classList.remove('iki'); oku(0); return; }
-      let p = ML.indexOf(q), sonC = -1;
+      let p = ML.indexOf(q), sinirP = -1; // bir sonucu takip eden 5 cümledeki tekrarlar o sonuca sayılır, ayrı listelenmez
       while (p >= 0) {
         const cb = cBas(p), cs = cSon(p + q.length);
-        if (cb === sonC) bul[bul.length - 1].kez++;
-        else { const ob = cb > 1 ? cBas(cb - 2) : cb; bul.push({ pos: p, cBas: cb, cum: kisalt(duz(m.slice(cb, cs)), 320), onc: cb > ob ? kisalt(duz(m.slice(ob, cb)), 140, true) : '', sonra: cs < m.length ? kisalt(duz(m.slice(cs, cSon(cs + 1))), 140) : '', kez: 1 }); sonC = cb; }
+        if (p < sinirP) bul[bul.length - 1].kez++;
+        else { let e = cs; for (let i = 0; i < 5 && e < m.length; i++) e = cSon(e + 1); sinirP = e; const ob = cb > 1 ? cBas(cb - 2) : cb; bul.push({ pos: p, cBas: cb, cum: kisalt(duz(m.slice(cb, cs)), 320), onc: cb > ob ? kisalt(duz(m.slice(ob, cb)), 140, true) : '', sonra: cs < m.length ? kisalt(duz(m.slice(cs, cSon(cs + 1))), 140) : '', kez: 1 }); }
         p = ML.indexOf(q, p + q.length);
       }
       const top = bul.reduce((t, b) => t + b.kez, 0);
-      $('#araS').textContent = bul.length ? `${top.toLocaleString('tr-TR')} geçiş · ${bul.length.toLocaleString('tr-TR')} cümle` : 'Bulunamadı';
+      $('#araS').textContent = bul.length ? `${bul.length.toLocaleString('tr-TR')} sonuç · ${top.toLocaleString('tr-TR')} geçiş` : 'Bulunamadı';
       $('#kliste').hidden = !bul.length; P().querySelector('.kara-g').classList.toggle('iki', !!bul.length);
       liste(); if (bul.length) git(0); else oku(0);
     };
