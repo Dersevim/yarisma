@@ -416,6 +416,17 @@ body{font-family:var(--body);color:#fff;background:linear-gradient(160deg,var(--
  .Y .bar #tam,.Y .bar #durum{display:none}
  .Y .bar .blogo{width:30px;height:30px}
 }
+/* bilgisayarda menü isteğe bağlı gizlenir, seçim hatırlanır */
+.Y .mgizle{display:none}
+@media (min-width:1101px){
+ .Y .pmenu .mgizle{display:flex;justify-content:center;background:rgba(0,0,0,.15);font-size:13px;min-height:36px;padding:8px 12px;opacity:.85}
+ .Y .pmenu .mgizle:hover{opacity:1;background:rgba(0,0,0,.25)}
+ .Y .panel.dar{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px}
+ .Y .panel.dar .pmenu{display:none}
+ .Y .panel.dar .mbtn{display:flex;align-items:center;gap:10px;justify-self:start;font:800 16px var(--body);border:0;border-radius:14px;padding:10px 16px;min-height:44px;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
+ .Y .panel.dar .mbtn .hb{font-size:22px;line-height:1}
+ .Y .panel.dar .mbtn .mak{font-weight:700;opacity:.85;border-left:1px solid rgba(255,255,255,.3);padding-left:10px}
+}
 
 </style>
 </head>

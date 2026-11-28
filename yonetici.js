@@ -52,13 +52,17 @@ async function panel(sayfa) {
   PS.sayfa = sayfa || 'baslat'; document.documentElement.classList.remove('menuacik');
   const M = [['baslat', '🚀', 'Yarışma başlat'], ['banka', '📚', 'Soru bankası'], ['geri', '🌱', 'Geri bildirim'], ['gecmis', '🕘', 'Geçmiş yarışmalar'], ['sinif', '👩‍🎓', 'Sınıf listesi'], ['arsiv', '🗄️', 'Arşiv (kaynaklar)']];
   const aktifAd = (M.find((m) => m[0] === PS.sayfa) || M[0]);
-  E.innerHTML = `<div class="panel"><button class="mbtn" id="mbtn" aria-label="Menüyü aç" aria-expanded="false"><span class="hb">☰</span><b>Menü</b><span class="mak">${aktifAd[1]} ${aktifAd[2]}</span></button><div class="mperde" id="mperde"></div>
-    <nav class="pmenu" id="pmenu"><div class="mbas"><img src="${KOK}logo.png" alt=""><b>Yönetici</b><button class="mkapa" id="mkapa" aria-label="Menüyü kapat">✕</button></div>${M.map(([k, i, a]) => `<button data-s="${k}" class="${k === PS.sayfa ? 'on' : ''}"><span>${i}</span>${a}</button>`).join('')}
+  let dar = false; try { dar = localStorage.getItem('yarisma-menu') === 'kapali'; } catch (e) {}
+  E.innerHTML = `<div class="panel${dar ? ' dar' : ''}"><button class="mbtn" id="mbtn" aria-label="Menüyü aç" aria-expanded="false"><span class="hb">☰</span><b>Menü</b><span class="mak">${aktifAd[1]} ${aktifAd[2]}</span></button><div class="mperde" id="mperde"></div>
+    <nav class="pmenu" id="pmenu"><div class="mbas"><img src="${KOK}logo.png" alt=""><b>Yönetici</b><button class="mkapa" id="mkapa" aria-label="Menüyü kapat">✕</button></div><button class="mgizle" id="mgizle" title="Menüyü gizle, sayfa geniş görünsün">« Menüyü gizle</button>${M.map(([k, i, a]) => `<button data-s="${k}" class="${k === PS.sayfa ? 'on' : ''}"><span>${i}</span>${a}</button>`).join('')}
     <div class="dongu"><b>Öğrenme döngüsü</b><span>Yarışma</span>↓<span>Sonuç kaydı</span>↓<span>Geri bildirim</span>↓<span>Tekrar ve yeni soru</span></div><button class="hcik" id="hcik"><span>⎋</span>Hesaptan çık</button></nav>
     <section class="psayfa" id="psayfa"><div class="yuk">Yükleniyor...</div></section></div>`;
   E.querySelector('.pmenu').onclick = (e) => { const b = e.target.closest('button'); if (b && b.dataset.s) panel(b.dataset.s); };
   const pnl = E.querySelector('.panel'), menuAc = (on) => { pnl.classList.toggle('acik', on); document.documentElement.classList.toggle('menuacik', on); $('#mbtn').setAttribute('aria-expanded', on); };
-  $('#mbtn').onclick = () => menuAc(true); $('#mperde').onclick = $('#mkapa').onclick = () => menuAc(false);
+  const genis = () => matchMedia('(min-width:1101px)').matches;
+  const sabitle = (kapali) => { pnl.classList.toggle('dar', kapali); try { localStorage.setItem('yarisma-menu', kapali ? 'kapali' : 'acik'); } catch (e) {} };
+  $('#mbtn').onclick = () => (genis() ? sabitle(false) : menuAc(true));
+  $('#mgizle').onclick = () => sabitle(true); $('#mperde').onclick = $('#mkapa').onclick = () => menuAc(false);
   $('#hcik').onclick = hesapCik;
   const yc = $('#cikis'); if (yc) yc.hidden = true;
   await veriYukle();
