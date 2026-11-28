@@ -90,6 +90,8 @@ function konfetiPatlat(n = 110, x = innerWidth / 2, y = innerHeight * 0.38) {
   }
 }
 
+/* uzunluğu koruyan arama biçimi: Türkçe küçük harf, şapkasız (nemâz = nemaz) */
+const harfDuz = (t) => String(t || '').replace(/İ/g, 'i').replace(/I/g, 'ı').toLocaleLowerCase('tr').replace(/[âàá]/g, 'a').replace(/[îìí]/g, 'i').replace(/[ûùú]/g, 'u');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const AVATAR = ['🐱', '🐶', '🦊', '🐼', '🦁', '🐯', '🐰', '🐧', '💎', '🐝', '🌸', '🌷', '🌻', '🌹', '🌼', '🌺'];
 
@@ -191,6 +193,18 @@ Object.assign(YerelDB, {
     if (p.id) { const k = b.kaynaklar.find((x) => x.id === +p.id); Object.assign(k, { baslik: p.baslik.trim(), tur: p.tur, aciklama: p.aciklama || '' });
       if (k.metin != null || p.metin !== this._metin[k.id]) { k.metin = p.metin ?? ''; delete k.dosya; } this._bk(b); return +p.id; }
     const id = Math.max(0, ...b.kaynaklar.map((k) => k.id)) + 1; b.kaynaklar.push({ id, baslik: p.baslik.trim(), tur: p.tur || 'Kitap', aciklama: p.aciklama || '', metin: p.metin || '', olusma: new Date().toISOString() }); this._bk(b); return id; },
+  async kaynak_ara({ p_q }) {
+    const tr = harfDuz;
+    const q = tr(String(p_q || '').trim()); if (q.length < 3) return [];
+    const out = [];
+    for (const k of this._b().kaynaklar || []) {
+      const m = (await this.kaynak_getir({ p_id: k.id }))?.metin || ''; if (k.dosya == null && k.metin == null) continue;
+      const L = tr(m); let pos = L.indexOf(q), adet = 0; const parcalar = [];
+      while (pos >= 0) { adet++; if (parcalar.length < 3 && (!parcalar.length || pos > parcalar.son + 400)) { parcalar.push({ on: m.slice(Math.max(0, pos - 120), pos), esl: m.slice(pos, pos + q.length), son: m.slice(pos + q.length, pos + q.length + 120) }); parcalar.son = pos; } pos = L.indexOf(q, pos + q.length); }
+      if (adet) out.push({ id: k.id, baslik: k.baslik, tur: k.tur, adet, parcalar: parcalar.slice(0, 3) });
+    }
+    return out;
+  },
   kaynak_sil({ p_id }) { const b = this._b(); b.kaynaklar = (b.kaynaklar || []).filter((k) => k.id !== p_id); this._bk(b); },
   soru_sil({ p_id }) { const b = this._b(); b.sorular = b.sorular.filter((q) => q.id !== p_id); this._bk(b); },
 });
