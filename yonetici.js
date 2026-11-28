@@ -49,7 +49,7 @@ function soruIst(q) { const k = BANK.sets[q.s] || ''; return (PS.gecmis?.sorular
 function konuIst(k) { return (PS.gecmis?.konular || []).find((x) => x.konu === k); }
 function kurulum() { panel(PS.sayfa); }
 async function panel(sayfa) {
-  PS.sayfa = sayfa || 'baslat'; document.documentElement.classList.remove('menuacik'); if (PS.sayfa === 'baslat') { PS.ysKonu = null; PS.ysAcikB = false; } if (PS.sayfa === 'banka') { PS.ysAcikS = true; } // kaydedilecek konu her açılışta bilinçli seçilir
+  PS.sayfa = sayfa || 'baslat'; document.documentElement.classList.remove('menuacik'); if (PS.sayfa === 'baslat') { PS.ysKonu = null; PS.ysAcikB = false; } if (PS.sayfa === 'banka') { PS.ysAcikS = false; } // kaydedilecek konu her açılışta bilinçli seçilir
   const M = [['baslat', '🚀', 'Yarışma başlat'], ['banka', '📚', 'Soru bankası'], ['arsiv', '🗄️', 'Arşiv (kaynaklar)'], ['geri', '🌱', 'Geri bildirim'], ['gecmis', '🕘', 'Geçmiş yarışmalar'], ['lider', '👑', 'Lider tablosu'], ['sinif', '👩‍🎓', 'Sınıf listesi']];
   const aktifAd = (M.find((m) => m[0] === PS.sayfa) || M[0]);
   let dar = !matchMedia('(min-width:1101px)').matches; try { const v = localStorage.getItem('yarisma-menu'); if (v) dar = v === 'kapali'; } catch (e) {}
@@ -200,7 +200,7 @@ function sBanka(duzen) {
   P().innerHTML = `<div class="bara">${araKutu('bAra', PS.bAra, 'Soru bankasında ara: soru, cevap, açıklama ya da konu')}</div>
   <div class="bbas"><h2>Soru bankası</h2><span class="ip">${BANK.q.length} soru · ${konular.length} konu</span></div>
   <div class="kekle"><button class="btn ana" id="kEkle">＋ Konu ekle</button>${taslaklar.length ? `<button class="btn tbtn ${tMod ? 'on' : ''}" id="tGoster">📝 Onay bekleyen sorular <b>${taslaklar.length}</b></button>` : ''}</div>
-  ${ysHtml(PS.ysAcikS !== false, 'Soru seçtiğin konuya kalıcı olarak kaydedilir.')}
+  ${ysHtml(!!PS.ysAcikS, 'Soru seçtiğin konuya kalıcı olarak kaydedilir.')}
   <div class="ktab">${konular.map(([k, ad]) => { const ki = konuIst(ad); return `<button data-k="${k}" class="${k === PS.konu && !coklu ? 'on' : ''}">${esc(ad)}<small style="color:${oranRenk(ki?.oran)}">${BANK.q.filter((q) => q.s === k).length} soru${BANK.q.some((q) => q.s === k && q.taslak) ? ' · ' + BANK.q.filter((q) => q.s === k && q.taslak).length + ' taslak' : ''}${ki ? ' · %' + ki.oran : ''}</small></button>`; }).join('')}</div>
   ${ara ? `<div class="sonucb">🔍 "${esc(PS.bAra.trim())}" için ${PS.bFiltre.size ? `seçili ${PS.bFiltre.size} konuda` : 'tüm konularda'} <b>${qs.length}</b> soru bulundu<span class="sp"></span><button class="btn2 ${PS.bFiltre.size ? 'aktif' : ''}" id="bFiltre" aria-expanded="${!!PS.bFiltreAcik}">⚙️ Filtrele${PS.bFiltre.size ? ` (${PS.bFiltre.size})` : ''}</button><button class="btn2" id="bAraSil">Aramayı temizle</button></div>
   ${PS.bFiltreAcik ? `<div class="pkart bfiltre"><div class="bfb"><b>Hangi konulardan sonuç gelsin?</b><span class="sp"></span><button class="btn2" id="bfHepsi">Tümü</button><button class="btn2" id="bfHic">Temizle</button></div>
