@@ -49,22 +49,22 @@ function soruIst(q) { const k = BANK.sets[q.s] || ''; return (PS.gecmis?.sorular
 function konuIst(k) { return (PS.gecmis?.konular || []).find((x) => x.konu === k); }
 function kurulum() { panel(PS.sayfa); }
 async function panel(sayfa) {
-  PS.sayfa = sayfa || 'baslat'; document.documentElement.classList.remove('menuacik'); if (PS.sayfa === 'baslat') PS.ysKonu = null; // kaydedilecek konu her açılışta bilinçli seçilir
-  const M = [['baslat', '🚀', 'Yarışma başlat'], ['banka', '📚', 'Soru bankası'], ['arsiv', '🗄️', 'Arşiv (kaynaklar)'], ['geri', '🌱', 'Geri bildirim'], ['gecmis', '🕘', 'Geçmiş yarışmalar'], ['sinif', '👩‍🎓', 'Sınıf listesi']];
+  PS.sayfa = sayfa || 'baslat'; document.documentElement.classList.remove('menuacik'); if (PS.sayfa === 'baslat') { PS.ysKonu = null; PS.ysAcikB = false; } if (PS.sayfa === 'banka') { PS.ysAcikS = true; } // kaydedilecek konu her açılışta bilinçli seçilir
+  const M = [['baslat', '🚀', 'Yarışma başlat'], ['banka', '📚', 'Soru bankası'], ['arsiv', '🗄️', 'Arşiv (kaynaklar)'], ['geri', '🌱', 'Geri bildirim'], ['gecmis', '🕘', 'Geçmiş yarışmalar'], ['lider', '👑', 'Lider tablosu'], ['sinif', '👩‍🎓', 'Sınıf listesi']];
   const aktifAd = (M.find((m) => m[0] === PS.sayfa) || M[0]);
   let dar = !matchMedia('(min-width:1101px)').matches; try { const v = localStorage.getItem('yarisma-menu'); if (v) dar = v === 'kapali'; } catch (e) {}
   E.innerHTML = `<div class="panel${dar ? ' dar' : ''}"><button class="mbtn" id="mbtn" aria-label="Menüyü aç" aria-expanded="false"><span class="hb">☰</span><b>Menü</b><span class="mak">${aktifAd[1]} ${aktifAd[2]}</span></button><div class="mperde" id="mperde"></div>
     <nav class="pmenu" id="pmenu"><div class="mbas"><img src="${KOK}logo.png" alt=""><b>Yönetici</b><button class="mkapa" id="mkapa" aria-label="Menüyü kapat">✕</button></div><div class="must"><span><span class="hb">☰</span> Menü</span><button class="mgizle" id="mgizle" title="Menüyü gizle" aria-label="Menüyü gizle">«</button></div>${M.map(([k, i, a]) => `<button data-s="${k}" class="${k === PS.sayfa ? 'on' : ''}"><span>${i}</span>${a}</button>`).join('')}
     <button class="hcik" id="hcik"><span>⎋</span>Hesaptan çık</button></nav>
     <section class="psayfa" id="psayfa"><div class="yuk">Yükleniyor...</div></section></div>`;
-  E.querySelector('.pmenu').onclick = (e) => { const b = e.target.closest('button'); if (b && b.dataset.s) panel(b.dataset.s); };
+  E.querySelector('.pmenu').onclick = (e) => { const b = e.target.closest('button'); if (!b || !b.dataset.s) return; if (b.dataset.s === 'lider') { E.querySelector('.panel').classList.remove('acik'); document.documentElement.classList.remove('menuacik'); return liderTablosu(); } panel(b.dataset.s); };
   const pnl = E.querySelector('.panel'), menuAc = (on) => { pnl.classList.toggle('acik', on); document.documentElement.classList.toggle('menuacik', on); $('#mbtn').setAttribute('aria-expanded', on); };
   const genis = () => matchMedia('(min-width:700px)').matches;
   const sabitle = (kapali) => { pnl.classList.toggle('dar', kapali); try { localStorage.setItem('yarisma-menu', kapali ? 'kapali' : 'acik'); } catch (e) {} };
   $('#mbtn').onclick = () => (genis() ? sabitle(false) : menuAc(true));
   $('#mgizle').onclick = () => sabitle(true); $('#mperde').onclick = $('#mkapa').onclick = () => menuAc(false);
   $('#hcik').onclick = hesapCik;
-  const yc = $('#cikis'); if (yc) yc.hidden = true;
+  const yc = $('#cikis'); if (yc) yc.hidden = true; const lb = $('#lider'); if (lb) lb.hidden = true; // panelde lider tablosu sol menüde
   await veriYukle();
   if (!PS.secili) PS.secili = new Set(); // başta hiçbir konu seçili gelmez
   ({ baslat: sBaslat, banka: sBanka, geri: sGeri, gecmis: sGecmis, sinif: sSinif, arsiv: sArsiv })[PS.sayfa]();
@@ -75,16 +75,54 @@ const P = () => $('#psayfa');
 const norm = (t) => String(t || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const araKutu = (id, deger, ph) => `<label class="arak"><span aria-hidden="true">🔍</span><input id="${id}" type="search" value="${esc(deger || '')}" placeholder="${ph}" autocomplete="off"><button type="button" class="arasil" data-for="${id}" aria-label="Aramayı temizle" ${deger ? '' : 'hidden'}>✕</button></label>`;
 
+/* ✍️ Kendi sorunu yaz: Yarışma başlat ve Soru bankası sayfalarında ortak, açılıp kapanır */
+function ysHtml(acik, not) {
+  return `<details class="pkart ysd" id="ysD" ${acik ? 'open' : ''}><summary><h3>✍️ Kendi sorunu yaz</h3><span class="ysok" aria-hidden="true">▾</span></summary>
+    <div class="ysic">
+    <label class="lbl">Soru</label><textarea id="ys-metin" rows="2" placeholder="ör. Abdestin farzı kaçtır?"></textarea>
+    <div class="f2"><div><label class="lbl">✓ Doğru cevap</label><input id="ys-dogru"></div>${[1, 2, 3].map((k) => `<div><label class="lbl">✗ Yanlış ${k}${k > 1 ? ' (isteğe bağlı)' : ''}</label><input class="ys-yan"></div>`).join('')}</div>
+    <label class="lbl">💡 Açıklama (isteğe bağlı)</label><input id="ys-aciklama">
+    <div class="ekleb"><span class="lbl">Kaydedilecek konu</span><select id="ys-konu"><option value="" ${PS.ysKonu && BANK.sets[PS.ysKonu] ? '' : 'selected'} disabled>Seç...</option>${Object.entries(BANK.sets).sort((a, b) => a[1].localeCompare(b[1], 'tr')).map(([k, ad]) => `<option value="${k}" ${k === PS.ysKonu ? 'selected' : ''}>${esc(ad)}</option>`).join('')}<option value="__yeni">＋ Yeni konu oluştur...</option></select><button class="btn ana" id="ys-ekle">＋ Ekle</button></div>
+    <p class="ip">${not}</p>
+    <details><summary class="lbl" style="cursor:pointer">Toplu ekle (her satıra: Soru | Doğru | Yanlış | Yanlış)</summary>
+      <textarea id="ek" rows="4" style="width:100%;margin-top:6px" placeholder="Kur'an kaç sureden oluşur? | 114 | 110 | 120">${esc(PS.ekSorular)}</textarea>
+      <div style="display:flex;justify-content:flex-end;margin-top:6px"><button class="btn2" id="ys-toplu">Seçili konuya toplu ekle</button></div></details>
+    </div></details>`;
+}
+const ysAl = () => { const e = $('#ys-metin'); return e ? { m: e.value, d: $('#ys-dogru').value, y: [...document.querySelectorAll('.ys-yan')].map((x) => x.value), a: $('#ys-aciklama').value } : null; };
+const ysVer = (f) => { if (!f || !$('#ys-metin')) return; $('#ys-metin').value = f.m; $('#ys-dogru').value = f.d; $('#ys-aciklama').value = f.a; document.querySelectorAll('.ys-yan').forEach((e, i) => (e.value = f.y[i] || '')); };
+function ysBagla(yenidenCiz, yarismayaSec, acikKaydet) {
+  const d = $('#ysD'); if (!d) return;
+  d.addEventListener('toggle', () => { if (d === $('#ysD')) acikKaydet(d.open); });
+  $('#ek').oninput = () => (PS.ekSorular = $('#ek').value);
+  const konuSec = async () => { let k = $('#ys-konu').value; if (!k) { toast('Önce kaydedilecek konuyu seç'); $('#ys-konu').focus(); return null; } if (k !== '__yeni') return k; const ad = await sor('Yeni konunun adı', ''); if (!ad) return null; const id = await Veri.rpc('konu_kaydet', { s: SIR, p_id: null, p_ad: ad }); return String(id); };
+  $('#ys-konu').onchange = async (e) => { if (e.target.value === '__yeni') { try { const k = await konuSec(); if (k) { await bankaYukle(); PS.ysKonu = k; yenidenCiz(false); } else e.target.value = PS.ysKonu && BANK.sets[PS.ysKonu] ? PS.ysKonu : ''; } catch (er) { toast(er.message); } } else PS.ysKonu = e.target.value; };
+  const ekle = async (liste) => {
+    const k = await konuSec(); if (!k) return; let n = 0;
+    for (const p of liste) { try { const id = await Veri.rpc('soru_kaydet', { s: SIR, p: { ...p, konu_id: +k } }); if (yarismayaSec) PS.secili.add(id); n++; } catch (e) { toast(e.message); } }
+    if (n) { await bankaYukle(); PS.ysKonu = k; toast(`${n} soru "${BANK.sets[k]}" konusuna eklendi`); return true; }
+  };
+  $('#ys-ekle').onclick = async () => {
+    const p = { metin: $('#ys-metin').value, dogru: $('#ys-dogru').value, yanlislar: [...document.querySelectorAll('.ys-yan')].map((x) => x.value).filter((x) => x.trim()), aciklama: $('#ys-aciklama').value };
+    if (!p.metin.trim() || !p.dogru.trim() || !p.yanlislar.length) return toast('Soru, doğru cevap ve en az bir yanlış şık gerekli');
+    if (await ekle([p])) yenidenCiz(true);
+  };
+  $('#ys-toplu').onclick = async () => {
+    const l = $('#ek').value.split('\n').map((x) => x.split('|').map((y) => y.trim()).filter(Boolean)).filter((x) => x.length >= 3 && x.length <= 5).map((x) => ({ metin: x[0], dogru: x[1], yanlislar: x.slice(2), aciklama: '' }));
+    if (!l.length) return toast('Uygun satır yok. Biçim: Soru | Doğru | Yanlış | Yanlış');
+    if (await ekle(l)) { PS.ekSorular = ''; yenidenCiz(false); }
+  };
+}
+
 /* Yarışma başlat */
 function sBaslatKoru(formTemizle) {
   const al = (id) => { const e = $(id); return e ? (e.type === 'checkbox' ? e.checked : e.value) : null; };
   const v = { adet: al('#adet'), sure: al('#sure'), pmod: al('#pmod'), kar: al('#kar'), cift: al('#cift'), lst: al('#lst') };
-  const f = formTemizle ? null : { m: al('#ys-metin'), d: al('#ys-dogru'), y: [...document.querySelectorAll('.ys-yan')].map((x) => x.value), a: al('#ys-aciklama') };
+  const f = formTemizle ? null : ysAl();
   sBaslat();
   const ver = (id, x) => { const e = $(id); if (e && x != null) e.type === 'checkbox' ? (e.checked = x) : (e.value = x); };
   Object.entries(v).forEach(([k, x]) => ver('#' + k, x));
-  if (f) { ver('#ys-metin', f.m); ver('#ys-dogru', f.d); ver('#ys-aciklama', f.a); document.querySelectorAll('.ys-yan').forEach((e, i) => (e.value = f.y[i] || '')); }
-  else { const m = $('#ys-metin'); if (m) m.focus(); }
+  if (f) ysVer(f); else { const m = $('#ys-metin'); if (m && PS.ysAcikB) m.focus(); }
 }
 function sBaslat() {
   const konular = Object.entries(BANK.sets);
@@ -106,16 +144,7 @@ function sBaslat() {
     <label class="cb"><input type="checkbox" id="lst" ${PS.liste?.length ? '' : 'disabled'}> Katılımcılar sınıf listesinden adını seçsin ${PS.liste?.length ? `(${PS.liste.length} kişi)` : '(önce Sınıf listesi sayfasından ekle)'}</label>
   </div>
   </div>
-  <div class="pkart"><h3>✍️ Kendi sorunu yaz</h3>
-    <label class="lbl">Soru</label><textarea id="ys-metin" rows="2" placeholder="ör. Abdestin farzı kaçtır?"></textarea>
-    <div class="f2"><div><label class="lbl">✓ Doğru cevap</label><input id="ys-dogru"></div>${[1, 2, 3].map((k) => `<div><label class="lbl">✗ Yanlış ${k}${k > 1 ? ' (isteğe bağlı)' : ''}</label><input class="ys-yan"></div>`).join('')}</div>
-    <label class="lbl">💡 Açıklama (isteğe bağlı)</label><input id="ys-aciklama">
-    <div class="ekleb"><span class="lbl">Kaydedilecek konu</span><select id="ys-konu"><option value="" ${PS.ysKonu && BANK.sets[PS.ysKonu] ? '' : 'selected'} disabled>Seç...</option>${Object.entries(BANK.sets).sort((a, b) => a[1].localeCompare(b[1], 'tr')).map(([k, ad]) => `<option value="${k}" ${k === PS.ysKonu ? 'selected' : ''}>${esc(ad)}</option>`).join('')}<option value="__yeni">＋ Yeni konu oluştur...</option></select><button class="btn ana" id="ys-ekle">＋ Ekle</button></div>
-    <p class="ip">Soru seçtiğin konuya kalıcı olarak kaydedilir ve bu yarışmaya da seçilir.</p>
-    <details><summary class="lbl" style="cursor:pointer">Toplu ekle (her satıra: Soru | Doğru | Yanlış | Yanlış)</summary>
-      <textarea id="ek" rows="4" style="width:100%;margin-top:6px" placeholder="Kur'an kaç sureden oluşur? | 114 | 110 | 120">${esc(PS.ekSorular)}</textarea>
-      <div style="display:flex;justify-content:flex-end;margin-top:6px"><button class="btn2" id="ys-toplu">Seçili konuya toplu ekle</button></div></details>
-  </div>
+  ${ysHtml(PS.ysAcikB, 'Soru seçtiğin konuya kalıcı olarak kaydedilir ve bu yarışmaya da seçilir.')}
   <div class="err" id="err"></div>
   <div style="display:flex;justify-content:flex-end"><button class="btn ana" id="ac">Yarışmayı aç ›</button></div>`;
   const kSuz = () => { const v = norm(PS.konuAra).trim(); let n = 0; P().querySelectorAll('.kk[data-ara]').forEach((e) => { const g = !v || e.dataset.ara.includes(v); e.hidden = !g; if (g) n++; });
@@ -132,24 +161,7 @@ function sBaslat() {
     if (!sirali.length) return toast('Önce birkaç yarışma yapılmalı');
     PS.secili = new Set(sirali.map((x) => x.i)); sBaslatKoru(); $('#adet').value = sirali.length; $('#kar').checked = false; toast('En az bilinen ' + sirali.length + ' soru seçildi');
   };
-  $('#ek').oninput = () => (PS.ekSorular = $('#ek').value);
-  const konuSec = async () => { let k = $('#ys-konu').value; if (!k) { toast('Önce kaydedilecek konuyu seç'); $('#ys-konu').focus(); return null; } if (k !== '__yeni') return k; const ad = await sor('Yeni konunun adı', ''); if (!ad) return null; const id = await Veri.rpc('konu_kaydet', { s: SIR, p_id: null, p_ad: ad }); return String(id); };
-  $('#ys-konu').onchange = async (e) => { if (e.target.value === '__yeni') { try { const k = await konuSec(); if (k) { await bankaYukle(); PS.ysKonu = k; sBaslatKoru(); } else e.target.value = PS.ysKonu && BANK.sets[PS.ysKonu] ? PS.ysKonu : ''; } catch (er) { toast(er.message); } } else PS.ysKonu = e.target.value; };
-  const ekle = async (liste) => {
-    const k = await konuSec(); if (!k) return; let n = 0;
-    for (const p of liste) { try { const id = await Veri.rpc('soru_kaydet', { s: SIR, p: { ...p, konu_id: +k } }); PS.secili.add(id); n++; } catch (e) { toast(e.message); } }
-    if (n) { await bankaYukle(); PS.ysKonu = k; toast(`${n} soru "${BANK.sets[k]}" konusuna eklendi`); return true; }
-  };
-  $('#ys-ekle').onclick = async () => {
-    const p = { metin: $('#ys-metin').value, dogru: $('#ys-dogru').value, yanlislar: [...document.querySelectorAll('.ys-yan')].map((x) => x.value).filter((x) => x.trim()), aciklama: $('#ys-aciklama').value };
-    if (!p.metin.trim() || !p.dogru.trim() || !p.yanlislar.length) return toast('Soru, doğru cevap ve en az bir yanlış şık gerekli');
-    if (await ekle([p])) sBaslatKoru(true);
-  };
-  $('#ys-toplu').onclick = async () => {
-    const l = $('#ek').value.split('\n').map((x) => x.split('|').map((y) => y.trim()).filter(Boolean)).filter((x) => x.length >= 3 && x.length <= 5).map((x) => ({ metin: x[0], dogru: x[1], yanlislar: x.slice(2), aciklama: '' }));
-    if (!l.length) return toast('Uygun satır yok. Biçim: Soru | Doğru | Yanlış | Yanlış');
-    if (await ekle(l)) { PS.ekSorular = ''; sBaslatKoru(); }
-  };
+  ysBagla((t) => sBaslatKoru(t), true, (v) => (PS.ysAcikB = v));
   $('#ac').onclick = () => {
     let havuz = BANK.q.filter((q) => PS.secili.has(q.id) && !q.taslak);
     if (!havuz.length) return ($('#err').textContent = 'Önce en az bir konu ya da soru seç');
@@ -188,6 +200,7 @@ function sBanka(duzen) {
   P().innerHTML = `<div class="bara">${araKutu('bAra', PS.bAra, 'Soru bankasında ara: soru, cevap, açıklama ya da konu')}</div>
   <div class="bbas"><h2>Soru bankası</h2><span class="ip">${BANK.q.length} soru · ${konular.length} konu</span></div>
   <div class="kekle"><button class="btn ana" id="kEkle">＋ Konu ekle</button>${taslaklar.length ? `<button class="btn tbtn ${tMod ? 'on' : ''}" id="tGoster">📝 Onay bekleyen sorular <b>${taslaklar.length}</b></button>` : ''}</div>
+  ${ysHtml(PS.ysAcikS !== false, 'Soru seçtiğin konuya kalıcı olarak kaydedilir.')}
   <div class="ktab">${konular.map(([k, ad]) => { const ki = konuIst(ad); return `<button data-k="${k}" class="${k === PS.konu && !coklu ? 'on' : ''}">${esc(ad)}<small style="color:${oranRenk(ki?.oran)}">${BANK.q.filter((q) => q.s === k).length} soru${BANK.q.some((q) => q.s === k && q.taslak) ? ' · ' + BANK.q.filter((q) => q.s === k && q.taslak).length + ' taslak' : ''}${ki ? ' · %' + ki.oran : ''}</small></button>`; }).join('')}</div>
   ${ara ? `<div class="sonucb">🔍 "${esc(PS.bAra.trim())}" için ${PS.bFiltre.size ? `seçili ${PS.bFiltre.size} konuda` : 'tüm konularda'} <b>${qs.length}</b> soru bulundu<span class="sp"></span><button class="btn2 ${PS.bFiltre.size ? 'aktif' : ''}" id="bFiltre" aria-expanded="${!!PS.bFiltreAcik}">⚙️ Filtrele${PS.bFiltre.size ? ` (${PS.bFiltre.size})` : ''}</button><button class="btn2" id="bAraSil">Aramayı temizle</button></div>
   ${PS.bFiltreAcik ? `<div class="pkart bfiltre"><div class="bfb"><b>Hangi konulardan sonuç gelsin?</b><span class="sp"></span><button class="btn2" id="bfHepsi">Tümü</button><button class="btn2" id="bfHic">Temizle</button></div>
@@ -212,6 +225,7 @@ function sBanka(duzen) {
   const bn = $('#bfHic'); if (bn) bn.onclick = () => { PS.bFiltre = new Set(); sBanka(); };
   P().querySelector('.arasil[data-for=bAra]').onclick = temizle; const bs = $('#bAraSil'); if (bs) bs.onclick = temizle;
   $('#kEkle').onclick = async () => { const ad = await sor('Yeni konunun adı', ''); if (!ad) return; try { const id = await Veri.rpc('konu_kaydet', { s: SIR, p_id: null, p_ad: ad }); PS.konu = String(id); yenile('Konu eklendi'); } catch (e) { toast(e.message); } };
+  ysBagla((temizle) => { const f = temizle ? null : ysAl(); sBanka(); ysVer(f); }, false, (v) => (PS.ysAcikS = v));
   const tg = $('#tGoster'); if (tg) tg.onclick = () => { PS.bTaslak = !tMod; PS.bAra = ''; sBanka(); };
   const tk = $('#tKapat'); if (tk) tk.onclick = () => { PS.bTaslak = false; sBanka(); };
   const th = $('#tOnayHepsi'); if (th) th.onclick = async () => {
@@ -581,7 +595,7 @@ async function ileri() {
 
 /* ---------- ekranlar ---------- */
 function goster() {
-  const yc = $('#cikis'); if (yc) yc.hidden = false;
+  const yc = $('#cikis'); if (yc) yc.hidden = false; const lb = $('#lider'); if (lb) lb.hidden = false;
   if (G.ph === 'lobi') lobi();
   else if (G.ph === 'soru') soruEkrani();
   else if (G.ph === 'cevap') cevapEkrani();
@@ -788,7 +802,7 @@ function iskelet() {
   APP.className = 'Y';
   APP.innerHTML = `<div class="bg" aria-hidden="true"><i style="width:40vw;height:40vw;left:-10vw;top:-10vw"></i><i style="width:30vw;height:30vw;right:-8vw;bottom:-8vw;animation-delay:-5s"></i><i style="width:14vw;height:14vw;right:20vw;top:6vh;animation-delay:-9s"></i></div>
   <main id="ekran"></main>
-  <div class="bar"><img class="blogo" src="${KOK}logo.png" alt="Dersevim"><button id="lider" class="tac" title="Lider tablosu">👑 Lider tablosu</button><button id="tam" title="Tam ekran (F)">⛶ Tam ekran</button><span class="sp"></span><span id="durum" style="font-weight:800;opacity:.8"></span><button id="cikis" title="Yarışmayı kapat, kontrol paneline dön" hidden>⎋ Yarışmadan çık</button></div>`;
+  <div class="bar"><img class="blogo" src="${KOK}logo.png" alt="Dersevim"><button id="lider" class="tac" title="Lider tablosu" hidden>👑 Lider tablosu</button><span class="sp"></span><span id="durum" style="font-weight:800;opacity:.8"></span><button id="cikis" title="Yarışmayı kapat, kontrol paneline dön" hidden>⎋ Yarışmadan çık</button><button id="tam" title="Tam ekran (F)">⛶ Tam ekran</button></div>`;
   E = $('#ekran');
   $('#lider').onclick = liderTablosu;
   $('#tam').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
