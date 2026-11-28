@@ -351,7 +351,7 @@ body{font-family:var(--body);color:#fff;background:linear-gradient(160deg,var(--
 .Y .bbas .kayA{align-self:center}
 
 .Y .mbtn,.Y .mperde,.Y .mbas{display:none}
-@media (max-width:1100px){
+@media (max-width:699px){
 .Y .panel{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px}
 .Y .mbtn{display:flex;align-items:center;gap:10px;justify-self:start;font:800 16px var(--body);border:0;border-radius:14px;padding:10px 16px;min-height:44px;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
 .Y .mbtn .hb{font-size:22px;line-height:1}
@@ -365,8 +365,8 @@ body{font-family:var(--body);color:#fff;background:linear-gradient(160deg,var(--
 .Y .pmenu button{min-height:44px}
 }
 @media (prefers-reduced-motion:reduce){.Y .pmenu{transition:none}}
-@media (max-width:1100px){.menuacik .Y .bar,.menuacik.Y .bar,.menuacik .bar{visibility:hidden}}
-@media (max-width:1100px){.Y .mbtn b{font-weight:800}.Y .mbtn .mak{font-weight:700;opacity:.85;border-left:1px solid rgba(255,255,255,.3);padding-left:10px}}
+@media (max-width:699px){.menuacik .Y .bar,.menuacik.Y .bar,.menuacik .bar{visibility:hidden}}
+@media (max-width:699px){.Y .mbtn b{font-weight:800}.Y .mbtn .mak{font-weight:700;opacity:.85;border-left:1px solid rgba(255,255,255,.3);padding-left:10px}}
 .Y .bar .tac{background:#CA8E0B;color:#fff;font-weight:800}
 .Y .bar .tac:hover{background:#E0A11A}
 .lt-perde{position:fixed;inset:0;z-index:120;background:rgba(5,30,34,.7);display:grid;place-items:center;padding:16px;font-family:Nunito,system-ui,sans-serif}
@@ -416,17 +416,19 @@ body{font-family:var(--body);color:#fff;background:linear-gradient(160deg,var(--
  .Y .bar #tam,.Y .bar #durum{display:none}
  .Y .bar .blogo{width:30px;height:30px}
 }
-/* bilgisayarda menü isteğe bağlı gizlenir, seçim hatırlanır */
-.Y .mgizle{display:none}
-@media (min-width:1101px){
- .Y .pmenu .mgizle{display:flex;justify-content:center;background:rgba(0,0,0,.15);font-size:13px;min-height:36px;padding:8px 12px;opacity:.85}
- .Y .pmenu .mgizle:hover{opacity:1;background:rgba(0,0,0,.25)}
+/* 700px ve üstü: menü paneli iterek sabit durur; « ile gizlenir, ☰ Menü ile geri gelir; seçim hatırlanır */
+.Y .pmenu .mgizle{display:none}
+@media (min-width:700px){
+ .Y .panel{transition:grid-template-columns .25s ease}
+ .Y .pmenu .mgizle{display:flex;align-self:flex-end;justify-content:center;align-items:center;width:44px;height:40px;padding:0;font-size:22px;line-height:1;background:rgba(0,0,0,.18);margin-bottom:2px}
+ .Y .pmenu .mgizle:hover{background:rgba(0,0,0,.3)}
  .Y .panel.dar{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px}
  .Y .panel.dar .pmenu{display:none}
  .Y .panel.dar .mbtn{display:flex;align-items:center;gap:10px;justify-self:start;font:800 16px var(--body);border:0;border-radius:14px;padding:10px 16px;min-height:44px;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
  .Y .panel.dar .mbtn .hb{font-size:22px;line-height:1}
  .Y .panel.dar .mbtn .mak{font-weight:700;opacity:.85;border-left:1px solid rgba(255,255,255,.3);padding-left:10px}
 }
+@media (min-width:700px) and (max-width:1100px){.Y .panel{grid-template-columns:210px minmax(0,1fr);gap:16px}.Y .pmenu button{font-size:15px;padding:10px 12px}}
 
 </style>
 </head>
