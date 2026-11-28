@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#5B3FD6">
+<title>Bilgi Yarışması · Katıl</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap">
+<style>
+:root{--bg1:#5B3FD6;--bg2:#8A4FE0;--ink:#1F1A33;--card:#fff;--muted:#6B6585;--ok:#22A06B;--bad:#E8505B;--disp:"Baloo 2",system-ui,sans-serif;--body:"Nunito",system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:var(--body);color:#fff;background:linear-gradient(160deg,var(--bg1),var(--bg2));min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
+body.ok{background:linear-gradient(160deg,#1E9E66,#2CC07E)} body.bad{background:linear-gradient(160deg,#D8434E,#EF6B5F)}
+.top{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;font-weight:800}
+.top .me{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);padding:6px 12px 6px 8px;border-radius:99px;max-width:60vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.top .pt{background:rgba(0,0,0,.18);padding:6px 12px;border-radius:99px;font-variant-numeric:tabular-nums}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:18px;text-align:center}
+h1{font-family:var(--disp);font-size:44px;line-height:1;margin:0}
+h2{font-family:var(--disp);font-size:30px;line-height:1.1;margin:0}
+p{margin:0;font-size:18px;font-weight:700;opacity:.92}
+.card{background:var(--card);color:var(--ink);border-radius:24px;padding:22px;width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px;box-shadow:0 14px 40px rgba(0,0,0,.25)}
+input{font:800 24px var(--body);text-align:center;border:3px solid #E3DEF5;border-radius:16px;padding:14px;width:100%;color:var(--ink);outline:none}
+input:focus{border-color:var(--bg1)}
+input.kod{letter-spacing:10px;font-size:32px}
+button.ana{font:800 22px var(--disp);background:var(--ink);color:#fff;border:0;border-radius:16px;padding:14px;cursor:pointer}
+button.ana:disabled{opacity:.4}
+.av{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.av button{font-size:26px;border:3px solid transparent;background:#F3F0FB;border-radius:12px;padding:4px 0;cursor:pointer}
+.av button.on{border-color:var(--bg1);background:#E8E1FF;transform:scale(1.08)}
+.lbl{font-weight:800;color:var(--muted);font-size:14px;text-align:left}
+.err{color:var(--bad);font-weight:800;min-height:20px}
+.big{font-size:90px;line-height:1;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-10px) rotate(-4deg)}}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:560px;flex:1;max-height:520px}
+.opts.n3 .o:last-child{grid-column:span 2}
+.o{border:0;border-radius:20px;color:#fff;font:800 20px var(--body);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.22);transition:transform .08s;min-height:120px}
+.o .s{font-size:40px;line-height:1}
+.o:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.22)}
+.o.dim{opacity:.25} .o.sec{outline:5px solid #fff}
+.q{font:800 20px var(--body);background:rgba(255,255,255,.14);border-radius:16px;padding:12px 16px;max-width:560px}
+.timer{font:800 22px var(--disp);background:rgba(0,0,0,.2);border-radius:99px;padding:4px 16px;font-variant-numeric:tabular-nums}
+.res{font-size:100px;line-height:1}
+.pill{background:rgba(255,255,255,.2);border-radius:99px;padding:8px 18px;font-weight:800;font-size:20px}
+.rank{font:800 64px var(--disp);line-height:1}
+.mv{font-weight:800;font-size:20px}
+.spin{width:46px;height:46px;border:6px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.foot{text-align:center;font-size:12px;opacity:.6;padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+.conn{position:fixed;top:0;left:0;right:0;background:#F2A922;color:#1F1A33;font-weight:800;text-align:center;padding:4px;font-size:14px;z-index:9}
+</style>
+</head>
+<body>
+<div class="conn" id="conn" hidden>Bağlantı kuruluyor...</div>
+<div class="top" id="top" hidden><div class="me" id="me"></div><div class="pt" id="pt">0 puan</div></div>
+<main id="ekran"></main>
+<div class="foot">Bilgi Yarışması</div>
+<script src="supabase.js"></script>
+<script src="ortak.js"></script>
+<script>
+const $ = (s) => document.querySelector(s), E = $('#ekran');
+const P = new URLSearchParams(location.search);
+let ben = null;          // {kod,id,ad,av}
+let ch = null, sonDurum = null, secim = null, qiAktif = -1, gonderTimer = null, bitis = 0, sayac = null, toplam = 0, hostGordu = false;
+
+function kayitliOku() { try { return JSON.parse(localStorage.getItem('yarisma-ben') || 'null'); } catch (e) { return null; } }
+function kayitliYaz() { try { localStorage.setItem('yarisma-ben', JSON.stringify(ben)); } catch (e) {} }
+function arkaplan(c) { document.body.className = c || ''; }
+
+/* 1) Giriş formu */
+function girisEkrani(hata) {
+  arkaplan(); $('#top').hidden = true;
+  const k = kayitliOku();
+  let av = k?.av || AVATAR[Math.floor(Math.random() * AVATAR.length)];
+  E.innerHTML = `<h1 class="pop">Bilgi<br>Yarışması</h1>
+  <div class="card pop">
+    <div class="lbl">Yarışma kodu</div>
+    <input class="kod" id="kod" inputmode="numeric" maxlength="4" placeholder="••••" value="${esc(P.get('kod') || k?.kod || '')}">
+    <div class="lbl">Rumuzun</div>
+    <input id="ad" maxlength="16" placeholder="ör. Hızlı Kedi" value="${esc(k?.ad || '')}" autocomplete="off">
+    <div class="lbl">Simgen</div>
+    <div class="av" id="avs">${AVATAR.map((a) => `<button type="button" data-a="${a}" class="${a === av ? 'on' : ''}">${a}</button>`).join('')}</div>
+    <div class="err" id="err">${esc(hata || '')}</div>
+    <button class="ana" id="git">Katıl ›</button>
+  </div>`;
+  $('#avs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; av = b.dataset.a; $('#avs').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); };
+  const kod = $('#kod'), ad = $('#ad');
+  kod.oninput = () => { kod.value = kod.value.replace(/\D/g, ''); if (kod.value.length === 4 && !ad.value) ad.focus(); };
+  const git = () => {
+    if (!/^\d{4}$/.test(kod.value)) return ($('#err').textContent = 'Kod 4 haneli olmalı');
+    const a = ad.value.trim().replace(/\s+/g, ' ');
+    if (a.length < 2) return ($('#err').textContent = 'Rumuz en az 2 harf olmalı');
+    Ses._c(); // sesi kullanıcı dokunuşuyla aç
+    const eski = kayitliOku();
+    ben = { kod: kod.value, ad: a, av, id: eski && eski.kod === kod.value ? eski.id : Math.random().toString(36).slice(2, 10) };
+    kayitliYaz(); baglan();
+  };
+  $('#git').onclick = git; ad.onkeydown = (e) => e.key === 'Enter' && git();
+  if (!kod.value) kod.focus(); else if (!ad.value) ad.focus();
+}
+
+/* 2) Kanala bağlan ve katıl */
+function baglan() {
+  if (ch) ch.kapat();
+  hostGordu = false;
+  bekle('Yarışmaya bağlanılıyor...');
+  ch = kanal(ben.kod, mesaj, (st) => {
+    $('#conn').hidden = st === 'SUBSCRIBED';
+    if (st === 'SUBSCRIBED') katil();
+  });
+  setTimeout(() => { if (!hostGordu) girisEkrani('Bu kodla açık bir yarışma bulunamadı. Kodu kontrol et.'); }, 7000);
+}
+function katil() { ch.gonder({ t: 'katil', id: ben.id, ad: ben.ad, av: ben.av }); }
+
+function ustBar() {
+  $('#top').hidden = false;
+  $('#me').innerHTML = `<span style="font-size:22px">${ben.av}</span>${esc(ben.ad)}`;
+  $('#pt').textContent = toplam + ' puan';
+}
+function bekle(m, alt) { arkaplan(); E.innerHTML = `<div class="spin"></div><h2>${esc(m)}</h2>${alt ? `<p>${esc(alt)}</p>` : ''}`; }
+
+/* 3) Sunucudan gelen mesajlar */
+function mesaj(m) {
+  if (!ch) return;
+  if (m.t === 'adin' && m.id === ben.id) { hostGordu = true; ben.ad = m.ad; kayitliYaz(); ustBar(); return; }
+  if (m.t === 'red' && m.id === ben.id) { hostGordu = true; ch.kapat(); ch = null; girisEkrani(m.neden); return; }
+  if (m.t === 'al' && m.id === ben.id && m.qi === qiAktif) { clearInterval(gonderTimer); gonderTimer = null; return; }
+  if (m.t === 'kim') { katil(); return; } // sunucu yeniden açıldı
+  if (m.t !== 'st') return;
+  const oyuncu = m.oy && m.oy.some((o) => o[0] === ben.id);
+  if (m.oy && !oyuncu) { katil(); return; } // listede yoksak yeniden katıl
+  hostGordu = true;
+  const anahtar = m.ph + ':' + (m.qi ?? '');
+  if (sonDurum === anahtar && m.ph !== 'soru') return;
+  const yeni = sonDurum !== anahtar; sonDurum = anahtar;
+  if (m.sonuc && m.sonuc[ben.id]) toplam = m.sonuc[ben.id][2];
+  ustBar();
+  if (m.ph === 'lobi') lobi(m);
+  else if (m.ph === 'soru') { if (yeni) soru(m); else bitis = Date.now() + m.kalan; }
+  else if (m.ph === 'cevap') cevap(m);
+  else if (m.ph === 'sira') sira(m);
+  else if (m.ph === 'son') son(m);
+}
+
+function lobi(m) {
+  arkaplan();
+  E.innerHTML = `<div class="big">${ben.av}</div><h1 class="pop">Hazırsın!</h1>
+  <p>Adın sunucunun ekranında. Yarışma birazdan başlıyor.</p>
+  <div class="pill">${m.oy.length} kişi katıldı</div>`;
+}
+
+function soru(m) {
+  arkaplan(); secim = null; qiAktif = m.qi; clearInterval(gonderTimer);
+  bitis = Date.now() + m.kalan;
+  const n = m.sik.length;
+  E.innerHTML = `<div style="display:flex;gap:10px;align-items:center"><span class="pill">Soru ${m.qi + 1} / ${m.qn}</span><span class="timer" id="tm"></span></div>
+  <div class="q">${esc(m.soru)}</div>
+  <div class="opts n${n}" id="opts">${m.sik.map((s, i) => `<button class="o" data-i="${i}" style="background:${SIK[i].r}"><span class="s">${SIK[i].s}</span>${esc(s)}</button>`).join('')}</div>`;
+  $('#opts').onclick = (e) => { const b = e.target.closest('.o'); if (!b || secim !== null) return; sec(+b.dataset.i); };
+  clearInterval(sayac);
+  const tk = () => {
+    const k = Math.max(0, Math.ceil((bitis - Date.now()) / 1000)); const t = $('#tm'); if (t) t.textContent = '⏱ ' + k;
+    if (k <= 0) { clearInterval(sayac); if (secim === null) bekle('Süre doldu!', 'Cevap ekrana geliyor...'); }
+  };
+  tk(); sayac = setInterval(tk, 250);
+}
+function sec(i) {
+  secim = i; Ses.ton(700, 0.08, 'sine', 0.15);
+  document.querySelectorAll('.o').forEach((b) => b.classList.toggle(+b.dataset.i === i ? 'sec' : 'dim', true));
+  const msg = { t: 'cvp', id: ben.id, qi: qiAktif, c: i };
+  ch.gonder(msg);
+  clearInterval(gonderTimer); let say = 0;
+  gonderTimer = setInterval(() => { if (++say > 6 || Date.now() > bitis) return clearInterval(gonderTimer); ch.gonder(msg); }, 1200);
+  setTimeout(() => { if (secim === i && sonDurum && sonDurum.startsWith('soru')) E.innerHTML = `<div class="res pop">${SIK[i].s}</div><h2>Cevabın gönderildi</h2><p>Bakalım doğru mu? Herkes cevaplayınca açıklanacak.</p>`; }, 450);
+}
+
+function cevap(m) {
+  clearInterval(sayac); clearInterval(gonderTimer);
+  const r = m.sonuc[ben.id]; // [ok, puan, toplam, sira, onceki, seri]
+  if (!r || r[0] === null) {
+    arkaplan('bad');
+    E.innerHTML = `<div class="res pop">⏰</div><h1>Cevap yok</h1><p>Doğru cevap:</p><div class="pill">${SIK[m.dogru].s} ${esc(m.dogruMetin)}</div>`;
+    Ses.yanlis(); return;
+  }
+  if (r[0]) {
+    arkaplan('ok'); Ses.dogru();
+    E.innerHTML = `<div class="res pop">✓</div><h1>Doğru!</h1><div class="pill pop">+${r[1]} puan</div>${r[5] >= 2 ? `<p>🔥 ${r[5]} doğru üst üste</p>` : ''}`;
+  } else {
+    arkaplan('bad'); Ses.yanlis();
+    E.innerHTML = `<div class="res pop">✗</div><h1>Yanlış</h1><p>Doğru cevap:</p><div class="pill">${SIK[m.dogru].s} ${esc(m.dogruMetin)}</div>`;
+  }
+}
+function hareket(r) {
+  if (!r[4] || r[4] === r[3]) return '<span class="mv">= yerini korudu</span>';
+  return r[4] > r[3] ? `<span class="mv">▲ ${r[4] - r[3]} sıra yükseldin</span>` : `<span class="mv">▼ ${r[3] - r[4]} sıra düştün</span>`;
+}
+function sira(m) {
+  arkaplan(); const r = m.sonuc[ben.id];
+  if (!r) return;
+  E.innerHTML = `<p>Sıralaman</p><div class="rank pop">${r[3]}.</div>${hareket(r)}<div class="pill">${r[2]} puan</div>
+  <p>${r[3] === 1 ? 'Zirvedesin! 👑' : r[3] <= 3 ? 'Podyumdasın, bırakma!' : 'Hızlı cevap daha çok puan getirir!'}</p>`;
+}
+function son(m) {
+  const r = m.sonuc[ben.id]; arkaplan(r && r[3] <= 3 ? 'ok' : '');
+  if (r && r[3] <= 3) { konfeti(140); Ses.fanfar(); }
+  const madalya = r ? ['🥇', '🥈', '🥉'][r[3] - 1] || '🎉' : '🎉';
+  E.innerHTML = `<div class="res pop">${madalya}</div><h1>Yarışma bitti!</h1>
+  ${r ? `<div class="rank">${r[3]}.</div><div class="pill">${r[2]} puan · ${r[6] || 0} doğru</div>` : ''}
+  <p>Katıldığın için teşekkürler!</p>`;
+}
+
+/* Başlangıç: kayıtlı oturum varsa ve kod aynıysa otomatik katıl */
+const k = kayitliOku();
+if (k && (!P.get('kod') || P.get('kod') === k.kod) && P.has('devam')) { ben = k; baglan(); }
+else girisEkrani();
+</script>
+</body>
+</html>
