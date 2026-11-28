@@ -52,7 +52,7 @@ async function panel(sayfa) {
   PS.sayfa = sayfa || 'baslat'; document.documentElement.classList.remove('menuacik');
   const M = [['baslat', '🚀', 'Yarışma başlat'], ['banka', '📚', 'Soru bankası'], ['geri', '🌱', 'Geri bildirim'], ['gecmis', '🕘', 'Geçmiş yarışmalar'], ['sinif', '👩‍🎓', 'Sınıf listesi'], ['arsiv', '🗄️', 'Arşiv (kaynaklar)']];
   const aktifAd = (M.find((m) => m[0] === PS.sayfa) || M[0]);
-  E.innerHTML = `<div class="panel"><button class="mbtn" id="mbtn" aria-label="Menüyü aç" aria-expanded="false"><span class="hb">☰</span><span>${aktifAd[1]} ${aktifAd[2]}</span></button><div class="mperde" id="mperde"></div>
+  E.innerHTML = `<div class="panel"><button class="mbtn" id="mbtn" aria-label="Menüyü aç" aria-expanded="false"><span class="hb">☰</span><b>Menü</b><span class="mak">${aktifAd[1]} ${aktifAd[2]}</span></button><div class="mperde" id="mperde"></div>
     <nav class="pmenu" id="pmenu"><div class="mbas"><img src="${KOK}logo.png" alt=""><b>Yönetici</b><button class="mkapa" id="mkapa" aria-label="Menüyü kapat">✕</button></div>${M.map(([k, i, a]) => `<button data-s="${k}" class="${k === PS.sayfa ? 'on' : ''}"><span>${i}</span>${a}</button>`).join('')}
     <div class="dongu"><b>Öğrenme döngüsü</b><span>Yarışma</span>↓<span>Sonuç kaydı</span>↓<span>Geri bildirim</span>↓<span>Tekrar ve yeni soru</span></div><button class="hcik" id="hcik"><span>⎋</span>Hesaptan çık</button></nav>
     <section class="psayfa" id="psayfa"><div class="yuk">Yükleniyor...</div></section></div>`;
