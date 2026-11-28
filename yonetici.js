@@ -103,7 +103,7 @@ function sBaslat() {
   </div><div class="row">
     <label class="cb"><input type="checkbox" id="kar"> Soruları karıştır</label>
     <label class="cb"><input type="checkbox" id="cift"> Son soru çift puan</label>
-    <label class="cb"><input type="checkbox" id="lst" ${PS.liste?.length ? 'checked' : ''} ${PS.liste?.length ? '' : 'disabled'}> Katılımcılar sınıf listesinden adını seçsin ${PS.liste?.length ? `(${PS.liste.length} kişi)` : '(önce Sınıf listesi sayfasından ekle)'}</label>
+    <label class="cb"><input type="checkbox" id="lst" ${PS.liste?.length ? '' : 'disabled'}> Katılımcılar sınıf listesinden adını seçsin ${PS.liste?.length ? `(${PS.liste.length} kişi)` : '(önce Sınıf listesi sayfasından ekle)'}</label>
   </div>
   </div>
   <div class="pkart"><h3>✍️ Kendi sorunu yaz</h3>
