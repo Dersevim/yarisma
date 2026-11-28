@@ -73,6 +73,22 @@ function konfeti(n = 120) {
     e.animate([{ transform: 'translate(0,0) rotate(0)' }, { transform: `translate(${dx}px,${innerHeight + 60}px) rotate(${720 + Math.random() * 720}deg)` }], { duration: d, delay: Math.random() * 600, easing: 'cubic-bezier(.25,.6,.4,1)' }).onfinish = () => e.remove();
   }
 }
+/* doğru cevapta ortadan patlayan konfeti: önce dışa saçılır, sonra yerçekimiyle düşer */
+function konfetiPatlat(n = 110, x = innerWidth / 2, y = innerHeight * 0.38) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const renk = ['#E42E16', '#117884', '#CA8E0B', '#FFFFFF', '#F4C24E', '#F08A6B'];
+  for (let i = 0; i < n; i++) {
+    const e = document.createElement('i'), s = 6 + Math.random() * 9;
+    e.style.cssText = `position:fixed;z-index:99;pointer-events:none;left:${x}px;top:${y}px;width:${s}px;height:${s * 0.6}px;background:${renk[i % 6]};border-radius:2px`;
+    document.body.appendChild(e);
+    const a = Math.random() * Math.PI * 2, h = 120 + Math.random() * Math.min(innerWidth, 520) * 0.55;
+    const px = Math.cos(a) * h, py = Math.sin(a) * h * 0.8 - 60, r = 360 + Math.random() * 720;
+    e.animate([{ transform: 'translate(-50%,-50%) scale(.4) rotate(0)', opacity: 1 },
+      { transform: `translate(${px}px,${py}px) rotate(${r / 2}deg)`, opacity: 1, offset: 0.3 },
+      { transform: `translate(${px * 1.3}px,${py + innerHeight}px) rotate(${r}deg)`, opacity: 1 }],
+      { duration: 2000 + Math.random() * 1000, easing: 'cubic-bezier(.15,.7,.35,1)' }).onfinish = () => e.remove();
+  }
+}
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const AVATAR = ['🐱', '🐶', '🦊', '🐼', '🦁', '🐯', '🐰', '🐧', '💎', '🐝', '🌸', '🌷', '🌻', '🌹', '🌼', '🌺'];

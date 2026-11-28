@@ -114,7 +114,7 @@ function cevap(m) {
     Ses.yanlis(); return;
   }
   if (r[0]) {
-    arkaplan('ok'); Ses.dogru(); titret([60]);
+    arkaplan('ok'); Ses.dogru(); titret([60]); konfetiPatlat(r[5] >= 3 ? 160 : 110);
     E.innerHTML = `<div class="res pop">✓</div><h1>Doğru!</h1><div class="pill pop">+${r[1]} puan</div>${r[5] >= 2 ? `<p>🔥 ${r[5]} doğru üst üste</p>` : ''}${aciklama(m)}`;
   } else {
     arkaplan('bad'); Ses.yanlis(); titret([120, 80, 120]);
