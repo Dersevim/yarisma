@@ -62,6 +62,16 @@ async function panel(sayfa) {
 const P = () => $('#psayfa');
 
 /* Yarışma başlat */
+function sBaslatKoru(formTemizle) {
+  const al = (id) => { const e = $(id); return e ? (e.type === 'checkbox' ? e.checked : e.value) : null; };
+  const v = { adet: al('#adet'), sure: al('#sure'), pmod: al('#pmod'), kar: al('#kar'), cift: al('#cift'), lst: al('#lst') };
+  const f = formTemizle ? null : { m: al('#ys-metin'), d: al('#ys-dogru'), y: [...document.querySelectorAll('.ys-yan')].map((x) => x.value), a: al('#ys-aciklama') };
+  sBaslat();
+  const ver = (id, x) => { const e = $(id); if (e && x != null) e.type === 'checkbox' ? (e.checked = x) : (e.value = x); };
+  Object.entries(v).forEach(([k, x]) => ver('#' + k, x));
+  if (f) { ver('#ys-metin', f.m); ver('#ys-dogru', f.d); ver('#ys-aciklama', f.a); document.querySelectorAll('.ys-yan').forEach((e, i) => (e.value = f.y[i] || '')); }
+  else { const m = $('#ys-metin'); if (m) m.focus(); }
+}
 function sBaslat() {
   const konular = Object.entries(BANK.sets);
   const n = PS.secili.size;
@@ -80,10 +90,17 @@ function sBaslat() {
     <label class="cb"><input type="checkbox" id="cift" checked> Son soru çift puan</label>
     <label class="cb"><input type="checkbox" id="lst" ${PS.liste?.length ? 'checked' : ''} ${PS.liste?.length ? '' : 'disabled'}> Katılımcılar sınıf listesinden adını seçsin ${PS.liste?.length ? `(${PS.liste.length} kişi)` : '(önce Sınıf listesi sayfasından ekle)'}</label>
   </div>
-  <details><summary class="lbl" style="cursor:pointer">Bu yarışmaya kendi sorularımı ekle</summary>
-    <p class="ip">Her satıra bir soru: <b>Soru | Doğru cevap | Yanlış | Yanlış</b> (2 ile 4 şık)</p>
-    <textarea id="ek" rows="4" style="width:100%" placeholder="Kur'an kaç sureden oluşur? | 114 | 110 | 120">${esc(PS.ekSorular)}</textarea>
-  </details></div>
+  </div>
+  <div class="pkart"><h3>✍️ Kendi sorunu yaz</h3>
+    <label class="lbl">Soru</label><textarea id="ys-metin" rows="2" placeholder="ör. Abdestin farzı kaçtır?"></textarea>
+    <div class="f2"><div><label class="lbl">✓ Doğru cevap</label><input id="ys-dogru"></div>${[1, 2, 3].map((k) => `<div><label class="lbl">✗ Yanlış ${k}${k > 1 ? ' (isteğe bağlı)' : ''}</label><input class="ys-yan"></div>`).join('')}</div>
+    <label class="lbl">💡 Açıklama (isteğe bağlı)</label><input id="ys-aciklama">
+    <div class="ekleb"><span class="lbl">Kaydedilecek konu</span><select id="ys-konu">${Object.entries(BANK.sets).map(([k, ad]) => `<option value="${k}" ${k === PS.ysKonu ? 'selected' : ''}>${esc(ad)}</option>`).join('')}<option value="__yeni">＋ Yeni konu oluştur...</option></select><button class="btn ana" id="ys-ekle">＋ Ekle</button></div>
+    <p class="ip">Soru seçtiğin konuya kalıcı olarak kaydedilir ve bu yarışmaya da seçilir.</p>
+    <details><summary class="lbl" style="cursor:pointer">Toplu ekle (her satıra: Soru | Doğru | Yanlış | Yanlış)</summary>
+      <textarea id="ek" rows="4" style="width:100%;margin-top:6px" placeholder="Kur'an kaç sureden oluşur? | 114 | 110 | 120">${esc(PS.ekSorular)}</textarea>
+      <div style="display:flex;justify-content:flex-end;margin-top:6px"><button class="btn2" id="ys-toplu">Seçili konuya toplu ekle</button></div></details>
+  </div>
   <div class="err" id="err"></div>
   <div style="display:flex;justify-content:flex-end"><button class="btn ana" id="ac">Yarışmayı aç ›</button></div>`;
   P().querySelectorAll('.kk input').forEach((c) => (c.onchange = () => { BANK.q.forEach((q) => { if (q.s === c.dataset.k) c.checked ? PS.secili.add(q.id) : PS.secili.delete(q.id); }); sBaslat(); }));
@@ -96,9 +113,25 @@ function sBaslat() {
     PS.secili = new Set(sirali.map((x) => x.i)); sBaslat(); $('#adet').value = sirali.length; $('#kar').checked = false; toast('En az bilinen ' + sirali.length + ' soru seçildi');
   };
   $('#ek').oninput = () => (PS.ekSorular = $('#ek').value);
+  const konuSec = async () => { let k = $('#ys-konu').value; if (k !== '__yeni') return k; const ad = await sor('Yeni konunun adı', ''); if (!ad) return null; const id = await Veri.rpc('konu_kaydet', { s: SIR, p_id: null, p_ad: ad }); return String(id); };
+  $('#ys-konu').onchange = async (e) => { if (e.target.value === '__yeni') { try { const k = await konuSec(); if (k) { await bankaYukle(); PS.ysKonu = k; sBaslatKoru(); } else e.target.value = Object.keys(BANK.sets)[0]; } catch (er) { toast(er.message); } } else PS.ysKonu = e.target.value; };
+  const ekle = async (liste) => {
+    const k = await konuSec(); if (!k) return; let n = 0;
+    for (const p of liste) { try { const id = await Veri.rpc('soru_kaydet', { s: SIR, p: { ...p, konu_id: +k } }); PS.secili.add(id); n++; } catch (e) { toast(e.message); } }
+    if (n) { await bankaYukle(); PS.ysKonu = k; toast(`${n} soru "${BANK.sets[k]}" konusuna eklendi`); return true; }
+  };
+  $('#ys-ekle').onclick = async () => {
+    const p = { metin: $('#ys-metin').value, dogru: $('#ys-dogru').value, yanlislar: [...document.querySelectorAll('.ys-yan')].map((x) => x.value).filter((x) => x.trim()), aciklama: $('#ys-aciklama').value };
+    if (!p.metin.trim() || !p.dogru.trim() || !p.yanlislar.length) return toast('Soru, doğru cevap ve en az bir yanlış şık gerekli');
+    if (await ekle([p])) sBaslatKoru(true);
+  };
+  $('#ys-toplu').onclick = async () => {
+    const l = $('#ek').value.split('\n').map((x) => x.split('|').map((y) => y.trim()).filter(Boolean)).filter((x) => x.length >= 3 && x.length <= 5).map((x) => ({ metin: x[0], dogru: x[1], yanlislar: x.slice(2), aciklama: '' }));
+    if (!l.length) return toast('Uygun satır yok. Biçim: Soru | Doğru | Yanlış | Yanlış');
+    if (await ekle(l)) { PS.ekSorular = ''; sBaslatKoru(); }
+  };
   $('#ac').onclick = () => {
-    const ek = $('#ek').value.split('\n').map((l) => l.split('|').map((x) => x.trim()).filter(Boolean)).filter((p) => p.length >= 3 && p.length <= 5).map((p) => ({ s: 'ek', t: p[0], o: p.slice(1), why: '' }));
-    let havuz = BANK.q.filter((q) => PS.secili.has(q.id) && !q.taslak).concat(ek);
+    let havuz = BANK.q.filter((q) => PS.secili.has(q.id) && !q.taslak);
     if (!havuz.length) return ($('#err').textContent = 'En az bir soru seç');
     if ($('#kar').checked) havuz = karistir(havuz);
     const adet = Math.max(1, Math.min(20, havuz.length, +$('#adet').value || 10));
