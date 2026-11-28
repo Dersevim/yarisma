@@ -91,8 +91,8 @@ function sBaslat() {
   const n = PS.secili.size;
   P().innerHTML = `<h2>Yarışma başlat</h2>
   <div class="pkart"><div class="kbaslik"><h3>📚 Konular</h3>${araKutu('kAra', PS.konuAra, 'Konu ara')}</div>
-    <div class="kgrid">${konular.map(([k, ad]) => { const say = BANK.q.filter((q) => q.s === k).length, sec = BANK.q.filter((q) => q.s === k && PS.secili.has(q.id)).length, ki = konuIst(ad);
-      return `<label class="kk" data-ara="${esc(norm(ad))}"><input type="checkbox" data-k="${k}" ${sec ? 'checked' : ''}><span class="ka">${esc(ad)}</span><span class="ks">${sec} / ${say} soru</span><span class="ko" style="color:${oranRenk(ki?.oran)}">${oranEtiket(ki?.oran)}</span><button type="button" class="kduz" data-k="${k}">✏️ Soruları gör</button></label>`; }).join('')}<button type="button" class="kk kyeni" id="kYeni">＋ Yeni konu</button></div>
+    <div class="kgrid">${konular.map(([k, ad]) => { const say = BANK.q.filter((q) => q.s === k && !q.taslak).length, tsay = BANK.q.filter((q) => q.s === k && q.taslak).length, sec = BANK.q.filter((q) => q.s === k && !q.taslak && PS.secili.has(q.id)).length, ki = konuIst(ad);
+      return `<label class="kk" data-ara="${esc(norm(ad))}"><input type="checkbox" data-k="${k}" ${sec ? 'checked' : ''}><span class="ka">${esc(ad)}</span><span class="ks">${sec} / ${say} soru${tsay ? ` · ${tsay} taslak` : ''}</span><span class="ko" style="color:${oranRenk(ki?.oran)}">${oranEtiket(ki?.oran)}</span><button type="button" class="kduz" data-k="${k}">✏️ Soruları gör</button></label>`; }).join('')}<button type="button" class="kk kyeni" id="kYeni">＋ Yeni konu</button></div>
     <div class="pkart bos" id="kBos" hidden>Eşleşen konu yok.</div>
     <div class="hizli"><button class="btn2" id="zor10">🎯 En zor 10 soru ile tekrar yarışması</button><button class="btn2" id="hepsi">Tümünü seç</button></div>
   </div>
@@ -369,7 +369,7 @@ async function sArsiv(acik, araIlk) {
   P().innerHTML = `<div class="bara">${araKutu('aAra', PS.aAra, 'Arşivde ara: kitap adı ya da metnin içinde bir kelime')}</div>
   <div class="bbas"><h2>Arşiv</h2><span class="ip">Soruların üretildiği kaynaklar. Sorular yalnız buradaki bilgilerden hazırlanır.</span></div>
   <div style="display:flex;justify-content:flex-end"><button class="btn ana" id="kEkleA">＋ Kaynak ekle</button></div>
-  <div class="kaynaklar">${l.map((k) => `<button class="kyn" data-id="${k.id}" data-ara="${esc(norm([k.baslik, k.tur, k.aciklama].join(' ')))}"><span class="kt">${esc(k.tur)}</span><b>${esc(k.baslik)}</b>${k.aciklama ? `<span class="ip">${esc(k.aciklama.slice(0, 120))}</span>` : ''}<span class="ip">${k.soru} soru${k.taslak ? ' · ' + k.taslak + ' taslak' : ''}</span></button>`).join('') || '<div class="pkart bos">Arşiv boş. "＋ Kaynak ekle" ile kitap, sunum ya da ders notu ekleyebilirsin. EPUB, TXT ve HTML dosyası yüklenebilir ya da metin yapıştırılabilir.</div>'}</div>`;
+  <div class="kaynaklar">${l.map((k) => `<button class="kyn" data-id="${k.id}" data-ara="${esc(norm([k.baslik, k.tur, k.aciklama].join(' ')))}"><span class="kt">${esc(k.tur)}</span><b>${esc(k.baslik)}</b><span class="ip kac"${k.aciklama ? ` title="${esc(k.aciklama)}"` : ''}>${k.soru} soru${k.taslak ? ' · ' + k.taslak + ' taslak' : ''}${k.aciklama ? ' · ' + esc(k.aciklama) : ''}</span></button>`).join('') || '<div class="pkart bos">Arşiv boş. "＋ Kaynak ekle" ile kitap, sunum ya da ders notu ekleyebilirsin. EPUB, TXT ve HTML dosyası yüklenebilir ya da metin yapıştırılabilir.</div>'}</div>`;
   P().querySelector('.kaynaklar').insertAdjacentHTML('afterend', '<div id="aMetin"></div>');
   $('#kEkleA').onclick = () => kaynakForm(null);
   P().querySelectorAll('.kyn').forEach((b) => (b.onclick = () => sArsiv(+b.dataset.id, PS.aAra && PS.aAra.trim().length >= 3 ? PS.aAra.trim() : '')));
