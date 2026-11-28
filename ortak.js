@@ -149,14 +149,20 @@ Object.assign(YerelDB, {
     t.q.forEach((q) => b.sorular.push({ id: ++b.sonId, konu_id: ids.indexOf(q.s) + 1, metin: q.t, dogru: q.o[0], yanlislar: q.o.slice(1), aciklama: q.why || '' }));
     this._bk(b); return b; },
   _bk(b) { try { localStorage.setItem('yarisma-banka', JSON.stringify(b)); } catch (e) {} },
-  banka_getir() { const b = this._b(); return { konular: b.konular, sorular: b.sorular }; },
+  banka_getir() { const b = this._b(); return { konular: b.konular, sorular: b.sorular, kaynaklar: (b.kaynaklar || []).map(({ id, baslik }) => ({ id, baslik })) }; },
   konu_kaydet({ p_id, p_ad }) { const b = this._b(); if (!String(p_ad || '').trim()) throw new Error('Konu adı boş olamaz'); let id = p_id;
     if (id) b.konular.find((k) => k.id === id).ad = p_ad.trim(); else { id = Math.max(0, ...b.konular.map((k) => k.id)) + 1; b.konular.push({ id, ad: p_ad.trim(), sira: b.konular.length }); } this._bk(b); return id; },
   konu_sil({ p_id }) { const b = this._b(); b.konular = b.konular.filter((k) => k.id !== p_id); b.sorular = b.sorular.filter((q) => q.konu_id !== p_id); this._bk(b); },
   soru_kaydet({ p }) { const b = this._b(); if (!String(p.metin || '').trim() || !String(p.dogru || '').trim()) throw new Error('Soru ve doğru cevap boş olamaz');
-    const r = { konu_id: +p.konu_id, metin: p.metin.trim(), dogru: p.dogru.trim(), yanlislar: p.yanlislar.map((x) => x.trim()).filter(Boolean), aciklama: (p.aciklama || '').trim() };
+    const r = { konu_id: +p.konu_id, metin: p.metin.trim(), dogru: p.dogru.trim(), yanlislar: p.yanlislar.map((x) => x.trim()).filter(Boolean), aciklama: (p.aciklama || '').trim(), kaynak_id: p.kaynak_id ? +p.kaynak_id : null, kaynak_yeri: p.kaynak_yeri || '', durum: p.durum || (p.id ? (b.sorular.find((q) => q.id === +p.id) || {}).durum : '') || 'onayli' };
     if (p.id) { Object.assign(b.sorular.find((q) => q.id === +p.id), r); this._bk(b); return +p.id; }
     r.id = ++b.sonId; b.sorular.push(r); this._bk(b); return r.id; },
+  kaynak_listele() { const b = this._b(); return (b.kaynaklar || []).slice().reverse().map((k) => ({ id: k.id, baslik: k.baslik, tur: k.tur, aciklama: k.aciklama, uzunluk: (k.metin || '').length, olusma: k.olusma, soru: b.sorular.filter((q) => q.kaynak_id === k.id).length, taslak: b.sorular.filter((q) => q.kaynak_id === k.id && q.durum === 'taslak').length })); },
+  kaynak_getir({ p_id }) { return (this._b().kaynaklar || []).find((k) => k.id === p_id) || null; },
+  kaynak_kaydet({ p }) { const b = this._b(); b.kaynaklar ||= []; if (!String(p.baslik || '').trim()) throw new Error('Kaynak başlığı boş olamaz');
+    if (p.id) { Object.assign(b.kaynaklar.find((k) => k.id === +p.id), { baslik: p.baslik.trim(), tur: p.tur, aciklama: p.aciklama || '', metin: p.metin ?? '' }); this._bk(b); return +p.id; }
+    const id = Math.max(0, ...b.kaynaklar.map((k) => k.id)) + 1; b.kaynaklar.push({ id, baslik: p.baslik.trim(), tur: p.tur || 'Kitap', aciklama: p.aciklama || '', metin: p.metin || '', olusma: new Date().toISOString() }); this._bk(b); return id; },
+  kaynak_sil({ p_id }) { const b = this._b(); b.kaynaklar = (b.kaynaklar || []).filter((k) => k.id !== p_id); this._bk(b); },
   soru_sil({ p_id }) { const b = this._b(); b.sorular = b.sorular.filter((q) => q.id !== p_id); this._bk(b); },
 });
 const Veri = {
