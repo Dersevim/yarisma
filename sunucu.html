@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Bilgi Yarışması · Sunucu</title>
+<title>Bilgi Yarışması · Yönetici</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap">
 <style>
@@ -123,7 +123,7 @@ input:focus,textarea:focus{border-color:var(--bg1)}
   <span class="sp"></span>
   <span id="durum" style="font-weight:800;opacity:.8"></span>
   <button id="sifirla" title="Yarışmayı kapat">✕ Yeni yarışma</button>
-  <button id="cikis" hidden title="Sunucu oturumunu kapat">⎋ Çıkış</button>
+  <button id="cikis" hidden title="Oturumu kapat">⎋ Çıkış</button>
 </div>
 <script src="supabase.js"></script>
 <script src="qr.js"></script>
@@ -158,7 +158,7 @@ function kilit(hata) {
   E.innerHTML = `<div class="center"><div class="login pop">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M20 10h24v6h10v6c0 8-6 13-12 14-2 5-5 7-8 8v6h8v6H22v-6h8v-6c-3-1-6-3-8-8-6-1-12-6-12-14v-6h10z" fill="#FFD54F"/><path d="M16 22h4v8c-3-1-4-4-4-8zm28 0h4c0 4-1 7-4 8z" fill="#5B3FD6" opacity=".35"/><circle cx="32" cy="24" r="6" fill="#fff" opacity=".7"/></svg></div>
     <h1>Bilgi Yarışması</h1>
-    <p class="alt">Sunucu girişi</p>
+    <p class="alt">Yönetici girişi</p>
     <form id="fm" autocomplete="on">
       <label class="lbl" for="ku">Kullanıcı adı</label>
       <div class="fld"><span>👤</span><input id="ku" name="username" autocomplete="username" placeholder="Kullanıcı adı" required></div>
@@ -240,7 +240,7 @@ function mesaj(m) {
   if (m.t === 'katil') {
     const ad = String(m.ad || '').slice(0, 16).trim(); if (!ad) return;
     if (G.oy[m.id]) { ch.gonder({ t: 'adin', id: m.id, ad: G.oy[m.id].ad }); yayinla(); return; }
-    if (G.atilan && G.atilan.includes(m.id)) { ch.gonder({ t: 'red', id: m.id, neden: 'Sunucu seni yarışmadan çıkardı.' }); return; }
+    if (G.atilan && G.atilan.includes(m.id)) { ch.gonder({ t: 'red', id: m.id, neden: 'Yarışma yöneticisi seni çıkardı.' }); return; }
     let son = ad, n = 2; const adlar = new Set(Object.values(G.oy).map((o) => o.ad.toLowerCase()));
     while (adlar.has(son.toLowerCase())) son = ad.slice(0, 13) + ' ' + n++;
     G.oy[m.id] = { ad: son, av: AVATAR.includes(m.av) ? m.av : '🐱', top: 0, seri: 0, dogru: 0, sira: 0 };
@@ -338,7 +338,7 @@ function lobi() {
       <div style="font-weight:700;opacity:.8;font-size:14px">${G.sorular.length} soru · ${G.sure} sn</div>
     </div></div>`;
   $('#bas').onclick = ileri;
-  $('#oy').onclick = (e) => { const s = e.target.closest('span'); if (!s) return; const id = s.dataset.id; if (!confirmCik(G.oy[id].ad)) return; delete G.oy[id]; (G.atilan ||= []).push(id); ch.gonder({ t: 'red', id, neden: 'Sunucu seni yarışmadan çıkardı.' }); kaydet(); lobi(); yayinla(); };
+  $('#oy').onclick = (e) => { const s = e.target.closest('span'); if (!s) return; const id = s.dataset.id; if (!confirmCik(G.oy[id].ad)) return; delete G.oy[id]; (G.atilan ||= []).push(id); ch.gonder({ t: 'red', id, neden: 'Yarışma yöneticisi seni çıkardı.' }); kaydet(); lobi(); yayinla(); };
 }
 function confirmCik(ad) { return window.confirm ? confirm(ad + ' yarışmadan çıkarılsın mı?') : true; }
 
