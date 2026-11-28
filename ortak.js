@@ -144,7 +144,9 @@ const YerelDB = {
 };
 /* Soru bankası (deneme modu): ilk açılışta gömülü bankadan doldurulur */
 Object.assign(YerelDB, {
-  _b() { try { const b = JSON.parse(localStorage.getItem('yarisma-banka') || 'null'); if (b) return b; } catch (e) {}
+  _b() { const E = window._esitleme;
+    try { const b = JSON.parse(localStorage.getItem('yarisma-banka') || 'null'); if (b && (!E || b.esitleme === E.surum)) return b; } catch (e) {}
+    if (E) { const b = { esitleme: E.surum, konular: E.konular, sorular: E.sorular, kaynaklar: E.kaynaklar, sonId: Math.max(0, ...E.sorular.map((q) => q.id)) }; this._bk(b); return b; }
     const t = window._tohum || { sets: {}, q: [] }, ids = Object.keys(t.sets), b = { konular: ids.map((k, i) => ({ id: i + 1, ad: t.sets[k], sira: i })), sorular: [], sonId: 0 };
     t.q.forEach((q) => b.sorular.push({ id: ++b.sonId, konu_id: ids.indexOf(q.s) + 1, metin: q.t, dogru: q.o[0], yanlislar: q.o.slice(1), aciklama: q.why || '' }));
     this._bk(b); return b; },
@@ -157,10 +159,16 @@ Object.assign(YerelDB, {
     const r = { konu_id: +p.konu_id, metin: p.metin.trim(), dogru: p.dogru.trim(), yanlislar: p.yanlislar.map((x) => x.trim()).filter(Boolean), aciklama: (p.aciklama || '').trim(), kaynak_id: p.kaynak_id ? +p.kaynak_id : null, kaynak_yeri: p.kaynak_yeri || '', durum: p.durum || (p.id ? (b.sorular.find((q) => q.id === +p.id) || {}).durum : '') || 'onayli' };
     if (p.id) { Object.assign(b.sorular.find((q) => q.id === +p.id), r); this._bk(b); return +p.id; }
     r.id = ++b.sonId; b.sorular.push(r); this._bk(b); return r.id; },
-  kaynak_listele() { const b = this._b(); return (b.kaynaklar || []).slice().reverse().map((k) => ({ id: k.id, baslik: k.baslik, tur: k.tur, aciklama: k.aciklama, uzunluk: (k.metin || '').length, olusma: k.olusma, soru: b.sorular.filter((q) => q.kaynak_id === k.id).length, taslak: b.sorular.filter((q) => q.kaynak_id === k.id && q.durum === 'taslak').length })); },
-  kaynak_getir({ p_id }) { return (this._b().kaynaklar || []).find((k) => k.id === p_id) || null; },
+  kaynak_listele() { const b = this._b(); return (b.kaynaklar || []).slice().reverse().map((k) => ({ id: k.id, baslik: k.baslik, tur: k.tur, aciklama: k.aciklama, uzunluk: k.metin != null ? k.metin.length : k.uzunluk || 0, olusma: k.olusma, soru: b.sorular.filter((q) => q.kaynak_id === k.id).length, taslak: b.sorular.filter((q) => q.kaynak_id === k.id && q.durum === 'taslak').length })); },
+  _metin: {},
+  async kaynak_getir({ p_id }) { const k = (this._b().kaynaklar || []).find((x) => x.id === p_id); if (!k) return null;
+    if (k.metin != null) return k;
+    let metin = this._metin[k.id];
+    if (metin == null) { if (k.dosya) { try { metin = await (await fetch(new URL(k.dosya, window._esitlemeKok || location.href))).text(); } catch (e) { metin = ''; } } else metin = 'Bu kaynağın metni yalnız GitHub sitesindeki veritabanında duruyor. Çalışma ekranına eklemek için kitabın EPUB dosyasını Dersevim projesine yükle.'; this._metin[k.id] = metin; }
+    return { ...k, metin, eksik: !k.dosya }; },
   kaynak_kaydet({ p }) { const b = this._b(); b.kaynaklar ||= []; if (!String(p.baslik || '').trim()) throw new Error('Kaynak başlığı boş olamaz');
-    if (p.id) { Object.assign(b.kaynaklar.find((k) => k.id === +p.id), { baslik: p.baslik.trim(), tur: p.tur, aciklama: p.aciklama || '', metin: p.metin ?? '' }); this._bk(b); return +p.id; }
+    if (p.id) { const k = b.kaynaklar.find((x) => x.id === +p.id); Object.assign(k, { baslik: p.baslik.trim(), tur: p.tur, aciklama: p.aciklama || '' });
+      if (k.metin != null || p.metin !== this._metin[k.id]) { k.metin = p.metin ?? ''; delete k.dosya; } this._bk(b); return +p.id; }
     const id = Math.max(0, ...b.kaynaklar.map((k) => k.id)) + 1; b.kaynaklar.push({ id, baslik: p.baslik.trim(), tur: p.tur || 'Kitap', aciklama: p.aciklama || '', metin: p.metin || '', olusma: new Date().toISOString() }); this._bk(b); return id; },
   kaynak_sil({ p_id }) { const b = this._b(); b.kaynaklar = (b.kaynaklar || []).filter((k) => k.id !== p_id); this._bk(b); },
   soru_sil({ p_id }) { const b = this._b(); b.sorular = b.sorular.filter((q) => q.id !== p_id); this._bk(b); },

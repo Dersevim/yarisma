@@ -254,7 +254,7 @@ async function sArsiv(acik) {
     let k = null; try { k = await Veri.rpc('kaynak_getir', { s: SIR, p_id: acik }); } catch (e) {}
     if (!k) return sArsiv();
     const qs = BANK.q.filter((q) => String(q.kid) === String(k.id));
-    P().innerHTML = `<div class="bbas"><button class="btn2" id="geriA">‹ Arşiv</button><h2>${esc(k.baslik)}</h2><span class="ip">${esc(k.tur)} · ${(k.metin || '').length.toLocaleString('tr-TR')} karakter</span></div>
+    P().innerHTML = `<div class="bbas"><button class="btn2" id="geriA">‹ Arşiv</button><h2>${esc(k.baslik)}</h2><span class="ip">${esc(k.tur)} · ${(k.eksik ? k.uzunluk || 0 : (k.metin || '').length).toLocaleString('tr-TR')} karakter${k.eksik ? ' (metin yalnız GitHub sitesinde)' : ''}</span></div>
     ${k.aciklama ? `<div class="pkart"><p class="ip">${esc(k.aciklama)}</p></div>` : ''}
     <div class="pkart"><h3>Bu kaynaktan üretilen sorular (${qs.length})</h3>${qs.length ? qs.map((q) => `<div class="kq">${q.taslak ? '<span class="tbadge">Taslak</span>' : '✓'} ${esc(q.t)} <span class="ip">${esc(BANK.sets[q.s] || '')}${q.kyer ? ' · ' + esc(q.kyer) : ''}</span></div>`).join('') : '<p class="ip">Henüz soru yok.</p>'}
       <p class="ip">Yeni soru için Claude'a şöyle yaz: <b>"Arşivdeki ${esc(k.baslik)} kaynağından 10 soru hazırla"</b>. Sorular yalnız bu kaynaktaki bilgilerle yazılır, Soru bankasına <b>taslak</b> olarak düşer; sen kontrol edip onaylarsın.</p></div>
