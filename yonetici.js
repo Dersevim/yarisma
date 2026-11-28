@@ -86,7 +86,7 @@ function sBaslat() {
   const konular = Object.entries(BANK.sets);
   const n = PS.secili.size;
   P().innerHTML = `<h2>Yarışma başlat</h2>
-  <div class="pkart"><div class="lbl">Konular: işaretle ya da ✏️ ile içine girip soruları düzenle</div>
+  <div class="pkart"><h3>📚 Konular</h3>
     <div class="kgrid">${konular.map(([k, ad]) => { const say = BANK.q.filter((q) => q.s === k).length, sec = BANK.q.filter((q) => q.s === k && PS.secili.has(q.id)).length, ki = konuIst(ad);
       return `<label class="kk"><input type="checkbox" data-k="${k}" ${sec ? 'checked' : ''}><span class="ka">${esc(ad)}</span><span class="ks">${sec} / ${say} soru</span><span class="ko" style="color:${oranRenk(ki?.oran)}">${oranEtiket(ki?.oran)}</span><button type="button" class="kduz" data-k="${k}">✏️ Soruları gör ve düzenle</button></label>`; }).join('')}<button type="button" class="kk kyeni" id="kYeni">＋ Yeni konu</button></div>
     <div class="hizli"><button class="btn2" id="zor10">🎯 En zor 10 soru ile tekrar yarışması</button><button class="btn2" id="hepsi">Tümünü seç</button></div>
