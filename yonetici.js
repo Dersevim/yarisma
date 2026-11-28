@@ -281,23 +281,26 @@ async function sArsiv(acik) {
   P().querySelectorAll('.kyn').forEach((b) => (b.onclick = () => sArsiv(+b.dataset.id)));
 }
 function kaynakForm(k) {
-  P().innerHTML = `<div class="bbas"><button class="btn2" id="geriA">‹ Arşiv</button><h2>${k ? 'Kaynağı düzenle' : 'Kaynak ekle'}</h2></div>
+  P().innerHTML = `<div class="bbas"><button class="btn2" id="geriA">‹ Arşiv</button><h2>${k ? 'Kaynağı düzenle' : 'Kaynak ekle'}</h2><span class="sp"></span><button class="btn ana kayA">💾 Arşive kaydet</button></div>
   <div class="pkart"><div class="f2"><div><label class="lbl">Başlık</label><input id="kb" value="${esc(k ? k.baslik : '')}" placeholder="ör. Namaz Kitabı (Hakikat Kitabevi)"></div>
     <div><label class="lbl">Tür</label><select id="kt">${TURLER.map((t) => `<option ${k && k.tur === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
     <label class="lbl">Açıklama (yazar, baskı, hangi bölümler)</label><input id="ka" value="${esc(k ? k.aciklama : '')}">
     <label class="lbl">Dosya yükle (EPUB, TXT, HTML) ya da metni aşağıya yapıştır</label><input type="file" id="kf" accept=".epub,.txt,.md,.html,.htm">
     <span class="ip" id="kfs"></span>
     <textarea id="km" rows="12" style="width:100%" placeholder="Kaynağın metni">${esc(k ? k.metin : '')}</textarea>
-    <div class="fbtn"><button class="btn2" id="vazA">Vazgeç</button><button class="btn ana" id="kayA">Arşive kaydet</button></div></div>`;
+    <div class="fbtn"><button class="btn2" id="vazA">Vazgeç</button><button class="btn ana kayA">💾 Arşive kaydet</button></div></div>`;
   $('#geriA').onclick = $('#vazA').onclick = () => (k ? sArsiv(k.id) : sArsiv());
   $('#kf').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; $('#kfs').textContent = 'Okunuyor...';
     try { const t = await dosyaOku(f); $('#km').value = t; if (!$('#kb').value) $('#kb').value = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '); $('#kfs').textContent = t.length.toLocaleString('tr-TR') + ' karakter okundu'; } catch (er) { $('#kfs').textContent = 'Dosya okunamadı. Metni kopyalayıp yapıştırabilirsin.'; } };
-  $('#kayA').onclick = async () => {
+  const kb = P().querySelectorAll('.kayA');
+  const kayDurum = (on) => kb.forEach((b) => { b.disabled = on; b.textContent = on ? 'Kaydediliyor...' : '💾 Arşive kaydet'; });
+  const kaydetA = async () => {
     const p = { id: k ? k.id : '', baslik: $('#kb').value, tur: $('#kt').value, aciklama: $('#ka').value, metin: $('#km').value };
     if (!p.baslik.trim()) return toast('Başlık gerekli'); if (!p.metin.trim()) return toast('Metin boş');
-    $('#kayA').disabled = true; $('#kayA').textContent = 'Kaydediliyor...';
-    try { const id = await Veri.rpc('kaynak_kaydet', { s: SIR, p }); await bankaYukle(); toast('Arşive kaydedildi'); sArsiv(id); } catch (e) { toast('Kaydedilemedi: ' + e.message); $('#kayA').disabled = false; $('#kayA').textContent = 'Arşive kaydet'; }
+    kayDurum(true);
+    try { const id = await Veri.rpc('kaynak_kaydet', { s: SIR, p }); await bankaYukle(); toast('Arşive kaydedildi'); sArsiv(id); } catch (e) { toast('Kaydedilemedi: ' + e.message); kayDurum(false); }
   };
+  kb.forEach((b) => (b.onclick = kaydetA));
 }
 
 /* Sınıf listesi: tek tek ekle ve çıkar, toplu yapıştır */
