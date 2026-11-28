@@ -118,7 +118,7 @@ function yayinla() {
   if (G.ph === 'lobi') m.oy = oyuncuListesi();
   if (G.ph === 'hazir') { m.cift = ciftMi(); m.konu = G.sorular[G.qi].konu; }
   if (G.ph === 'oku') { m.soru = G.sorular[G.qi].t; m.kalan = Math.max(0, G.okuBitis - Date.now()); m.cift = ciftMi(); }
-  if (G.ph === 'soru') { const q = G.sorular[G.qi]; m.soru = q.t; m.sik = q.o; m.kalan = Math.max(0, G.qBas + G.sure * 1000 - Date.now()); m.cift = ciftMi(); }
+  if (G.ph === 'soru') { const q = G.sorular[G.qi]; m.soru = q.t; m.sik = q.o; m.kalan = Math.min(G.sure * 1000, Math.max(0, G.qBas + G.sure * 1000 - Date.now())); m.cift = ciftMi(); }
   if (G.ph === 'son') m.rozet = rozetHesapla();
   if (G.ph === 'cevap' || G.ph === 'sira' || G.ph === 'son') { m.sonuc = G.sonuc; if (G.ph === 'cevap') { const q = G.sorular[G.qi]; m.dogru = q.c; m.dogruMetin = q.o[q.c]; m.why = q.why; } }
   ch.gonder(m);
@@ -216,7 +216,7 @@ function lobi() {
   const l = oyuncuListesi(), link = katilmaLinki(), kisa = link.replace(/^https?:\/\//, '').replace(/\?.*$/, '');
   E.innerHTML = `<div class="lobi">
     <div style="display:flex;flex-direction:column;gap:3vh;min-height:0">
-      <div class="join"><div><div class="u">Telefondan ya da bilgisayardan gir:<b>${esc(kisa)}</b></div><div class="u" style="margin-top:2vh">Yarışma kodu</div></div></div>
+      <div class="join"><img class="llogo pop" src="${KOK}logo.png" alt=""><div><div class="u">Telefondan ya da bilgisayardan gir:<b>${esc(kisa)}</b></div><div class="u" style="margin-top:2vh">Yarışma kodu</div></div></div>
       <div class="join"><div class="k pop">${G.kod}</div><div class="qr pop" title="Büyütmek için tıkla">${qrSvg(link)}</div></div>
       <div class="oy" id="oy">${l.map(([id, ad, av]) => `<span data-id="${id}" title="Çıkarmak için tıkla"><i>${av}</i>${esc(ad)}</span>`).join('')}</div>
     </div>
@@ -344,7 +344,7 @@ function iskelet() {
   APP.className = 'Y';
   APP.innerHTML = `<div class="bg" aria-hidden="true"><i style="width:40vw;height:40vw;left:-10vw;top:-10vw"></i><i style="width:30vw;height:30vw;right:-8vw;bottom:-8vw;animation-delay:-5s"></i><i style="width:14vw;height:14vw;right:20vw;top:6vh;animation-delay:-9s"></i></div>
   <main id="ekran"></main>
-  <div class="bar"><button id="ses" title="Ses (M)">${Ses.ac ? '🔊 Ses' : '🔇 Sessiz'}</button><button id="muz" title="Müzik">${Muzik.ac ? '🎵 Müzik' : '🎵 Kapalı'}</button><button id="tam" title="Tam ekran (F)">⛶ Tam ekran</button><span class="sp"></span><span id="durum" style="font-weight:800;opacity:.8"></span><button id="sifirla" title="Yarışmayı kapat">✕ Yeni yarışma</button><button id="cikis" title="Oturumu kapat">⎋ Çıkış</button></div>`;
+  <div class="bar"><img class="blogo" src="${KOK}logo.png" alt="Dersevim"><button id="ses" title="Ses (M)">${Ses.ac ? '🔊 Ses' : '🔇 Sessiz'}</button><button id="muz" title="Müzik">${Muzik.ac ? '🎵 Müzik' : '🎵 Kapalı'}</button><button id="tam" title="Tam ekran (F)">⛶ Tam ekran</button><span class="sp"></span><span id="durum" style="font-weight:800;opacity:.8"></span><button id="sifirla" title="Yarışmayı kapat">✕ Yeni yarışma</button><button id="cikis" title="Oturumu kapat">⎋ Çıkış</button></div>`;
   E = $('#ekran');
   $('#ses').onclick = () => { Ses.ac = !Ses.ac; $('#ses').textContent = Ses.ac ? '🔊 Ses' : '🔇 Sessiz'; };
   $('#muz').onclick = () => { Muzik.ac = !Muzik.ac; $('#muz').textContent = Muzik.ac ? '🎵 Müzik' : '🎵 Kapalı'; if (!Muzik.ac) Muzik.dur(); else if (G && G.ph === 'lobi') Muzik.cal('lobi'); else if (G && G.ph === 'soru') Muzik.cal('soru'); };

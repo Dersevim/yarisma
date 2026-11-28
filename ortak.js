@@ -5,10 +5,10 @@ const YEREL = new URLSearchParams(location.search).has('yerel'); // test: aynı 
 
 /* Şık renkleri ve simgeleri */
 const SIK = [
-  { r: '#E8505B', s: '★' },
-  { r: '#2F9BD8', s: '♥' },
-  { r: '#F2A922', s: '●' },
-  { r: '#22A06B', s: '▲' },
+  { r: '#E42E16', s: '★' },
+  { r: '#2C5AA0', s: '♥' },
+  { r: '#CA8E0B', s: '●' },
+  { r: '#7A3E8E', s: '▲' },
 ];
 
 /* Kanal: kod başına bir yayın kanalı. onMsg(m) her gelen mesajda çağrılır. */
@@ -63,7 +63,7 @@ const Ses = {
 /* Konfeti */
 function konfeti(n = 120) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const renk = ['#E8505B', '#2F9BD8', '#F2A922', '#22A06B', '#9B6BDF', '#FF8FB1'];
+  const renk = ['#E42E16', '#117884', '#CA8E0B', '#FFFFFF', '#F4C24E', '#F08A6B'];
   for (let i = 0; i < n; i++) {
     const e = document.createElement('i');
     const s = 6 + Math.random() * 9;
@@ -100,8 +100,8 @@ const Muzik = {
 function onay(metin, evet = 'Evet') {
   return new Promise((coz) => {
     const d = document.createElement('div');
-    d.style.cssText = 'position:fixed;inset:0;z-index:90;background:rgba(31,26,51,.6);display:grid;place-items:center;padding:16px';
-    d.innerHTML = `<div style="background:#fff;color:#1F1A33;border-radius:22px;padding:24px;max-width:420px;width:100%;font:700 18px/1.4 Nunito,system-ui,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.35)"><p style="margin:0 0 18px">${esc(metin)}</p><div style="display:flex;gap:10px;justify-content:flex-end"><button data-v="0" style="font:800 16px Nunito,system-ui;border:0;border-radius:12px;padding:11px 16px;background:#EEEAF8;color:#1F1A33;cursor:pointer">Vazgeç</button><button data-v="1" style="font:800 16px Nunito,system-ui;border:0;border-radius:12px;padding:11px 18px;background:#5B3FD6;color:#fff;cursor:pointer">${esc(evet)}</button></div></div>`;
+    d.style.cssText = 'position:fixed;inset:0;z-index:90;background:rgba(10,40,44,.6);display:grid;place-items:center;padding:16px';
+    d.innerHTML = `<div style="background:#fff;color:#12302F;border-radius:22px;padding:24px;max-width:420px;width:100%;font:700 18px/1.4 Nunito,system-ui,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.35)"><p style="margin:0 0 18px">${esc(metin)}</p><div style="display:flex;gap:10px;justify-content:flex-end"><button data-v="0" style="font:800 16px Nunito,system-ui;border:0;border-radius:12px;padding:11px 16px;background:#E6F1F2;color:#12302F;cursor:pointer">Vazgeç</button><button data-v="1" style="font:800 16px Nunito,system-ui;border:0;border-radius:12px;padding:11px 18px;background:#0E6B75;color:#fff;cursor:pointer">${esc(evet)}</button></div></div>`;
     d.onclick = (e) => { const b = e.target.closest('button'); if (!b && e.target !== d) return; d.remove(); coz(!!b && b.dataset.v === '1'); };
     document.body.appendChild(d); d.querySelector('[data-v="1"]').focus();
   });

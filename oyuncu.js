@@ -141,7 +141,7 @@ window.Oyuncu = {
   kayitliOku,
   basla(b) {
     APP.className = 'O';
-    APP.innerHTML = `<div class="conn" id="conn" hidden>Bağlantı kuruluyor...</div><div class="top" id="top" hidden><div class="me" id="me"></div><div class="pt" id="pt">0 puan</div></div><main id="ekran"></main><div class="foot">Bilgi Yarışması</div>`;
+    APP.innerHTML = `<div class="conn" id="conn" hidden>Bağlantı kuruluyor...</div><div class="top" id="top" hidden><div class="me" id="me"></div><div class="pt" id="pt">0 puan</div></div><main id="ekran"></main><div class="foot"><img src="${KOK}logo.png" alt="" style="width:22px;height:22px;background:#fff;border-radius:6px;padding:2px;vertical-align:middle;margin-right:6px">Dersevim · Bilgi Yarışması</div>`;
     E = $('#ekran'); ben = b; toplam = 0; sonDurum = null; kayitliYaz(); baglan();
   },
 };
