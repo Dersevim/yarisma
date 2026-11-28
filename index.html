@@ -464,6 +464,30 @@ body{font-family:var(--body);color:#fff;background:linear-gradient(160deg,var(--
 .Y .bfl .cb small{background:#0E6B75;color:#fff;border-radius:99px;padding:1px 8px;font-size:12px;margin-left:4px}
 .Y .bfl .cb.yok{opacity:.55}
 .Y .bfl .cb.yok small{background:#9DB3B4}
+/* kaynak arama motoru */
+.Y .kara-ust{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.Y .kara-ust .arak{flex:1;min-width:240px}
+.Y .kara-ust #araS{font-weight:800;color:#0E6B75 !important}
+.Y .kara-g{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:10px}
+.Y .kara-g.iki{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}
+@media (max-width:900px){.Y .kara-g.iki{grid-template-columns:minmax(0,1fr)}.Y .kliste{max-height:40vh !important}}
+.Y .kliste{display:flex;flex-direction:column;gap:6px;max-height:62vh;overflow-y:auto;padding-right:4px}
+.Y .kliste[hidden]{display:none}
+.Y .kl{display:flex;gap:10px;align-items:flex-start;text-align:left;border:0;border-radius:12px;background:#F3F8F8;padding:10px 12px;cursor:pointer;font:500 14px/1.5 var(--body);color:var(--ink);border-left:4px solid transparent}
+.Y .kl:hover{background:#E6F1F2}
+.Y .kl.on{background:#FFF6DD;border-left-color:#CA8E0B}
+.Y .kl .kn{flex:none;min-width:28px;height:24px;border-radius:8px;background:#0E6B75;color:#fff;font:800 12px/24px var(--body);text-align:center}
+.Y .kl .kc{min-width:0;overflow-wrap:anywhere}
+.Y .kl .ks{color:#7A8B8C}
+.Y .kl mark{background:#F4C24E;border-radius:3px;padding:0 1px;font-weight:800}
+.Y .kdaha{align-self:center;margin:4px 0}
+.Y .okuyucu{display:flex;flex-direction:column;gap:6px;min-width:0}
+.Y .okb{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.Y .okb #oKonum{font-weight:800;color:#5E6F70;font-size:14px;text-align:center;flex:1}
+.Y .okuyucu .metin{max-height:62vh}
+.Y .metin mark{cursor:pointer}
+.Y .metin mark.cur{background:#E42E16;color:#fff;box-shadow:0 0 0 3px rgba(228,46,22,.25)}
+.Y .metin .ok-ust{color:#7A8B8C;font-style:italic;font-size:13px;margin:4px 0}
 
 </style>
 </head>
@@ -474,7 +498,7 @@ body{font-family:var(--body);color:#fff;background:linear-gradient(160deg,var(--
 <script src="./ortak.js?v=aef61c2f"></script>
 <script>const APP = document.getElementById('app'); const MOD = 'oyuncu'; const KOK = './';</script>
 <script src="./oyuncu.js?v=b96c8d11"></script>
-<script src="./yonetici.js?v=ef780181"></script>
+<script src="./yonetici.js?v=4fd69ef6"></script>
 <script>
 /* Giriş: ana adres yarışmacı girişi, /yonetici adresi yönetici girişi */
 const LOGO = `<div class="logo" aria-hidden="true"><img src="${KOK}logo.png" alt=""></div>`;
