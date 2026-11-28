@@ -243,7 +243,7 @@ const Giris = {
       $('#goz').onclick = () => { const p = $('#pw'); p.type = p.type === 'password' ? 'text' : 'password'; };
       $('#fm').onsubmit = async (e) => {
         e.preventDefault(); Ses._c();
-        const sir = $('#ku').value.trim().toLocaleLowerCase('tr') + ':' + $('#pw').value;
+        const sir = $('#ku').value.trim().toLocaleLowerCase('tr') + ':' + $('#pw').value.trim().toLocaleLowerCase('tr');
         $('#git').disabled = true; $('#git').textContent = 'Kontrol ediliyor...';
         try { const bank = await Yonetici.coz(sir); Yonetici.sirYaz(sir, $('#hat').checked); kuYaz($('#hat').checked ? $('#ku').value.trim() : ''); Yonetici.basla(bank); }
         catch (er) { $('#git').disabled = false; $('#git').textContent = 'Giriş yap ›'; hataGoster('Kullanıcı adı ya da şifre yanlış'); }
