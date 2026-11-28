@@ -2,220 +2,257 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#5B3FD6">
-<title>Bilgi Yarışması · Katıl</title>
+<title>Bilgi Yarışması</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap">
 <style>
 :root{--bg1:#5B3FD6;--bg2:#8A4FE0;--ink:#1F1A33;--card:#fff;--muted:#6B6585;--ok:#22A06B;--bad:#E8505B;--disp:"Baloo 2",system-ui,sans-serif;--body:"Nunito",system-ui,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%}
-body{font-family:var(--body);color:#fff;background:linear-gradient(160deg,var(--bg1),var(--bg2));min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
-body.ok{background:linear-gradient(160deg,#1E9E66,#2CC07E)} body.bad{background:linear-gradient(160deg,#D8434E,#EF6B5F)}
-.top{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;font-weight:800}
-.top .me{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);padding:6px 12px 6px 8px;border-radius:99px;max-width:60vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.top .pt{background:rgba(0,0,0,.18);padding:6px 12px;border-radius:99px;font-variant-numeric:tabular-nums}
-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:18px;text-align:center}
-h1{font-family:var(--disp);font-size:44px;line-height:1;margin:0}
-h2{font-family:var(--disp);font-size:30px;line-height:1.1;margin:0}
-p{margin:0;font-size:18px;font-weight:700;opacity:.92}
-.card{background:var(--card);color:var(--ink);border-radius:24px;padding:22px;width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px;box-shadow:0 14px 40px rgba(0,0,0,.25)}
-input{font:800 24px var(--body);text-align:center;border:3px solid #E3DEF5;border-radius:16px;padding:14px;width:100%;color:var(--ink);outline:none}
-input:focus{border-color:var(--bg1)}
-input.kod{letter-spacing:10px;font-size:32px}
-button.ana{font:800 22px var(--disp);background:var(--ink);color:#fff;border:0;border-radius:16px;padding:14px;cursor:pointer}
-button.ana:disabled{opacity:.4}
-.av{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
-.av button{font-size:26px;border:3px solid transparent;background:#F3F0FB;border-radius:12px;padding:4px 0;cursor:pointer}
-.av button.on{border-color:var(--bg1);background:#E8E1FF;transform:scale(1.08)}
-.lbl{font-weight:800;color:var(--muted);font-size:14px;text-align:left}
-.err{color:var(--bad);font-weight:800;min-height:20px}
-.big{font-size:90px;line-height:1;animation:bob 1.6s ease-in-out infinite}
+html,body{margin:0;min-height:100%}
+body{font-family:var(--body);color:#fff;background:linear-gradient(160deg,var(--bg1),var(--bg2));min-height:100dvh}
+.Y{height:100dvh}
+/* ---------- giriş ---------- */
+.G{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:70px 16px 24px;gap:14px}
+.G .kart{width:min(420px,100%);background:#fff;color:var(--ink);border-radius:28px;padding:30px 24px 22px;box-shadow:0 24px 60px rgba(0,0,0,.3);display:flex;flex-direction:column;align-items:center;gap:6px}
+.G .logo{width:86px;height:86px;border-radius:24px;background:linear-gradient(150deg,var(--bg1),var(--bg2));display:grid;place-items:center;box-shadow:0 8px 20px rgba(91,63,214,.35);margin-top:-72px;animation:bobG 3s ease-in-out infinite}
+.G .logo svg{width:56px;height:56px}
+@keyframes bobG{50%{transform:translateY(-6px) rotate(-3deg)}}
+.G h1{font:800 36px/1 var(--disp);margin:10px 0 0}
+.G .alt{margin:0 0 8px;font-weight:800;color:var(--muted);min-height:20px}
+.G form{width:100%;display:flex;flex-direction:column;gap:8px;text-align:left}
+.G .lbl{font-weight:800;color:var(--muted);font-size:14px}
+.G .fld{display:flex;align-items:center;gap:8px;border:3px solid #E3DEF5;border-radius:14px;padding:0 10px;transition:border-color .2s}
+.G .fld:focus-within{border-color:var(--bg1)}
+.G .fld span{font-size:18px}
+.G input{font:800 20px var(--body);border:0;flex:1;padding:12px 4px;min-width:0;color:var(--ink);outline:none;background:none}
+.G input.kod{letter-spacing:8px;font-size:26px}
+.G .goz{border:0;background:none;cursor:pointer;font-size:18px;opacity:.6}
+.G .av{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.G .av button{font-size:24px;border:3px solid transparent;background:#F3F0FB;border-radius:12px;padding:3px 0;cursor:pointer}
+.G .av button.on{border-color:var(--bg1);background:#E8E1FF;transform:scale(1.08)}
+.G .hat{display:flex;gap:8px;align-items:center;font-weight:700;color:var(--muted);cursor:pointer}
+.G .hat input{width:18px;height:18px;flex:none;accent-color:var(--bg1)}
+.G .err{color:var(--bad);font-weight:800;min-height:20px}
+.G .gir{font:800 22px var(--disp);background:var(--bg1);color:#fff;border:0;border-radius:16px;padding:13px;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.G .gir:disabled{opacity:.5}
+.G .gir.admin{background:var(--ink)}
+.G .lnk{border:0;background:none;color:var(--bg1);font:800 14px var(--body);cursor:pointer;padding:4px;align-self:center}
+.G [hidden]{display:none!important}
+.G .salla{animation:salla .45s}
+@keyframes salla{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.O{font-family:var(--body);color:#fff;background:linear-gradient(160deg,var(--bg1),var(--bg2));min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
+.O.ok{background:linear-gradient(160deg,#1E9E66,#2CC07E)}
+.O.bad{background:linear-gradient(160deg,#D8434E,#EF6B5F)}
+.O .top{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;font-weight:800}
+.O .top .me{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);padding:6px 12px 6px 8px;border-radius:99px;max-width:60vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.O .top .pt{background:rgba(0,0,0,.18);padding:6px 12px;border-radius:99px;font-variant-numeric:tabular-nums}
+.O main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:18px;text-align:center}
+.O h1{font-family:var(--disp);font-size:44px;line-height:1;margin:0}
+.O h2{font-family:var(--disp);font-size:30px;line-height:1.1;margin:0}
+.O p{margin:0;font-size:18px;font-weight:700;opacity:.92}
+.O .card{background:var(--card);color:var(--ink);border-radius:24px;padding:22px;width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px;box-shadow:0 14px 40px rgba(0,0,0,.25)}
+.O input{font:800 24px var(--body);text-align:center;border:3px solid #E3DEF5;border-radius:16px;padding:14px;width:100%;color:var(--ink);outline:none}
+.O input:focus{border-color:var(--bg1)}
+.O input.kod{letter-spacing:10px;font-size:32px}
+.O button.ana{font:800 22px var(--disp);background:var(--ink);color:#fff;border:0;border-radius:16px;padding:14px;cursor:pointer}
+.O button.ana:disabled{opacity:.4}
+.O .av{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.O .av button{font-size:26px;border:3px solid transparent;background:#F3F0FB;border-radius:12px;padding:4px 0;cursor:pointer}
+.O .av button.on{border-color:var(--bg1);background:#E8E1FF;transform:scale(1.08)}
+.O .lbl{font-weight:800;color:var(--muted);font-size:14px;text-align:left}
+.O .err{color:var(--bad);font-weight:800;min-height:20px}
+.O .big{font-size:90px;line-height:1;animation:bob 1.6s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-10px) rotate(-4deg)}}
-.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:560px;flex:1;max-height:520px}
-.opts.n3 .o:last-child{grid-column:span 2}
-.o{border:0;border-radius:20px;color:#fff;font:800 20px var(--body);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.22);transition:transform .08s;min-height:120px}
-.o .s{font-size:40px;line-height:1}
-.o:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.22)}
-.o.dim{opacity:.25} .o.sec{outline:5px solid #fff}
-.q{font:800 20px var(--body);background:rgba(255,255,255,.14);border-radius:16px;padding:12px 16px;max-width:560px}
-.timer{font:800 22px var(--disp);background:rgba(0,0,0,.2);border-radius:99px;padding:4px 16px;font-variant-numeric:tabular-nums}
-.res{font-size:100px;line-height:1}
-.pill{background:rgba(255,255,255,.2);border-radius:99px;padding:8px 18px;font-weight:800;font-size:20px}
-.rank{font:800 64px var(--disp);line-height:1}
-.mv{font-weight:800;font-size:20px}
-.spin{width:46px;height:46px;border:6px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}
+.O .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:560px;flex:1;max-height:520px}
+.O .opts.n3 .o:last-child{grid-column:span 2}
+.O .o{border:0;border-radius:20px;color:#fff;font:800 20px var(--body);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.22);transition:transform .08s;min-height:120px}
+.O .o .s{font-size:40px;line-height:1}
+.O .o:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.22)}
+.O .o.dim{opacity:.25}
+.O .o.sec{outline:5px solid #fff}
+.O .q{font:800 20px var(--body);background:rgba(255,255,255,.14);border-radius:16px;padding:12px 16px;max-width:560px}
+.O .timer{font:800 22px var(--disp);background:rgba(0,0,0,.2);border-radius:99px;padding:4px 16px;font-variant-numeric:tabular-nums}
+.O .res{font-size:100px;line-height:1}
+.O .pill{background:rgba(255,255,255,.2);border-radius:99px;padding:8px 18px;font-weight:800;font-size:20px}
+.O .rank{font:800 64px var(--disp);line-height:1}
+.O .mv{font-weight:800;font-size:20px}
+.O .spin{width:46px;height:46px;border:6px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
-.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}
+.O .pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes pop{from{transform:scale(.4);opacity:0}}
-.foot{text-align:center;font-size:12px;opacity:.6;padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
-.conn{position:fixed;top:0;left:0;right:0;background:#F2A922;color:#1F1A33;font-weight:800;text-align:center;padding:4px;font-size:14px;z-index:9}
+.O .foot{text-align:center;font-size:12px;opacity:.6;padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+.O .conn{position:fixed;top:0;left:0;right:0;background:#F2A922;color:#1F1A33;font-weight:800;text-align:center;padding:4px;font-size:14px;z-index:9}
+.Y{font-family:var(--body);color:#fff;background:linear-gradient(160deg,var(--bg1),var(--bg2));display:flex;flex-direction:column;overflow:hidden}
+.Y .bg i{position:fixed;border-radius:50%;background:rgba(255,255,255,.07);z-index:0;animation:fl 14s ease-in-out infinite alternate}
+@keyframes fl{to{transform:translate(40px,-30px) scale(1.1)}}
+.Y main{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;padding:2.2vh 3vw;gap:2vh;min-height:0}
+.Y h1{font-family:var(--disp);margin:0;line-height:1}
+.Y .bar{position:relative;z-index:2;display:flex;align-items:center;gap:10px;padding:8px 16px;background:rgba(0,0,0,.18)}
+.Y .bar button,.Y .btn{font:800 16px var(--body);border:0;border-radius:12px;padding:10px 16px;cursor:pointer;background:rgba(255,255,255,.18);color:#fff}
+.Y .bar .sp{flex:1}
+.Y .btn.ana{background:#fff;color:var(--ink);font:800 clamp(18px,1.6vw,26px) var(--disp);padding:12px 28px;border-radius:16px;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+.Y .btn.ana:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.Y .btn.ana:disabled{opacity:.5}
+.Y .card{background:#fff;color:var(--ink);border-radius:24px;padding:24px;box-shadow:0 14px 40px rgba(0,0,0,.25)}
+.Y input,.Y textarea,.Y select{font:700 18px var(--body);border:3px solid #E3DEF5;border-radius:12px;padding:10px 12px;color:var(--ink);outline:none}
+.Y input:focus,.Y textarea:focus{border-color:var(--bg1)}
+.Y .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh;text-align:center}
+.Y .pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.Y .up{animation:up .5s ease both;animation-delay:calc(var(--i,0)*70ms)}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+.Y /* kurulum */
+.setup{width:min(760px,94vw);display:flex;flex-direction:column;gap:16px;text-align:left;max-height:84vh;overflow:auto}
+.Y .sets{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.Y .sets label{display:flex;gap:10px;align-items:center;background:#F3F0FB;border-radius:14px;padding:12px;font-weight:800;cursor:pointer}
+.Y .sets input{width:22px;height:22px;accent-color:var(--bg1)}
+.Y .row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.Y .lbl{font-weight:800;color:var(--muted);font-size:14px}
+.Y .err{color:var(--bad);font-weight:800}
+.Y /* lobi */
+.lobi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3vw;flex:1;min-height:0}
+.Y .join{display:flex;align-items:center;gap:3vw}
+.Y .join .k{font:800 clamp(80px,11vw,180px)/1 var(--disp);letter-spacing:.06em;background:#fff;color:var(--ink);border-radius:28px;padding:1vh 2.4vw}
+.Y .join .u{font-size:clamp(18px,1.6vw,26px);font-weight:800;opacity:.95}
+.Y .join .u b{display:block;font:800 clamp(22px,2.2vw,36px) var(--disp);background:rgba(0,0,0,.2);border-radius:12px;padding:4px 14px;margin-top:6px;word-break:break-all}
+.Y .qr{background:#fff;border-radius:18px;padding:12px;width:clamp(150px,14vw,240px);aspect-ratio:1}
+.Y .qr svg{width:100%;height:100%;display:block}
+.Y .oy{display:flex;flex-wrap:wrap;gap:12px;align-content:flex-start;overflow:auto;padding:4px}
+.Y .oy span{background:#fff;color:var(--ink);border-radius:99px;padding:8px 18px 8px 10px;font:800 clamp(16px,1.5vw,24px) var(--body);display:flex;align-items:center;gap:8px;cursor:pointer;animation:pop .5s cubic-bezier(.2,1.6,.4,1) both}
+.Y .oy span:hover{text-decoration:line-through}
+.Y .oy span i{font-style:normal;font-size:1.3em}
+.Y .say{font:800 clamp(30px,3vw,50px) var(--disp)}
+.Y /* soru */
+.qh{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.Y .pill{background:rgba(0,0,0,.2);border-radius:99px;padding:8px 20px;font:800 clamp(16px,1.5vw,24px) var(--body)}
+.Y .qt{background:#fff;color:var(--ink);border-radius:24px;padding:3vh 3vw;font:800 clamp(28px,3.6vw,60px)/1.15 var(--disp);text-align:center;text-wrap:balance}
+.Y .mid{flex:1;display:flex;align-items:center;justify-content:space-between;gap:3vw;min-height:0}
+.Y .ring{position:relative;width:clamp(110px,11vw,180px);aspect-ratio:1}
+.Y .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.Y .ring b{position:absolute;inset:0;display:grid;place-items:center;font:800 clamp(40px,4.6vw,76px) var(--disp)}
+.Y .cnt{text-align:center;font:800 clamp(18px,1.6vw,26px) var(--body)}
+.Y .cnt b{display:block;font:800 clamp(40px,4.6vw,76px)/1 var(--disp)}
+.Y .opts{display:grid;grid-template-columns:1fr 1fr;gap:1.6vh 1.2vw}
+.Y .opts.n3 .o:last-child{grid-column:span 2}
+.Y .o{position:relative;border-radius:20px;color:#fff;font:800 clamp(20px,2.2vw,36px)/1.15 var(--body);display:flex;align-items:center;gap:1.2vw;padding:2.2vh 1.6vw;min-height:11vh;box-shadow:0 6px 0 rgba(0,0,0,.2);overflow:hidden}
+.Y .o .s{font-size:1.5em;flex:none;width:1.4em;text-align:center}
+.Y .o .t{flex:1;position:relative;z-index:1}
+.Y .o .n{position:relative;z-index:1;font:800 1.1em var(--disp);background:rgba(0,0,0,.2);border-radius:12px;padding:0 12px}
+.Y .o .fill{position:absolute;left:0;top:0;bottom:0;background:rgba(255,255,255,.22);width:0;transition:width 1s ease}
+.Y .o.dim{opacity:.28;filter:grayscale(.6)}
+.Y .o.ok{outline:6px solid #fff;transform:scale(1.02)}
+.Y .o.ok::after{content:"✓";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:1.6em;opacity:0}
+.Y .why{background:rgba(255,255,255,.16);border-radius:16px;padding:1.4vh 1.6vw;font:700 clamp(16px,1.5vw,24px)/1.35 var(--body)}
+.Y .bil{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;font-weight:800}
+.Y .bil span{background:rgba(255,255,255,.2);border-radius:99px;padding:4px 12px}
+.Y /* sıralama */
+.lb{width:min(1000px,92vw);margin:0 auto;display:flex;flex-direction:column;gap:1vh;position:relative}
+.Y .lb .r{display:grid;grid-template-columns:3em 2.2em 1fr auto 4.5em;align-items:center;gap:12px;background:#fff;color:var(--ink);border-radius:16px;padding:1vh 18px;font:800 clamp(18px,1.8vw,30px) var(--body);transition:transform .8s cubic-bezier(.3,1.3,.5,1)}
+.Y .lb .r .no{font-family:var(--disp);color:var(--muted)}
+.Y .lb .r .p{font-family:var(--disp);font-variant-numeric:tabular-nums}
+.Y .lb .r .mv{font-size:.75em;text-align:right}
+.Y .lb .r .mv.u{color:var(--ok)}
+.Y .lb .r .mv.d{color:var(--bad)}
+.Y .lb .r:nth-child(1){background:#FFE9A8}
+.Y .lb .r:nth-child(2){background:#EEF0F5}
+.Y .lb .r:nth-child(3){background:#FBD9C4}
+.Y /* podyum */
+.pod{display:flex;align-items:flex-end;justify-content:center;gap:2vw;flex:1;min-height:0}
+.Y .pod .c{display:flex;flex-direction:column;align-items:center;gap:1vh;width:min(22vw,300px)}
+.Y .pod .a{font-size:clamp(50px,6vw,100px);line-height:1}
+.Y .pod .nm{font:800 clamp(20px,2vw,34px) var(--disp);text-align:center;word-break:break-word}
+.Y .pod .st{width:100%;border-radius:20px 20px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:2vh;font:800 clamp(40px,5vw,90px)/1 var(--disp);color:var(--ink);transform-origin:bottom;animation:grow 1s cubic-bezier(.2,1.2,.4,1) both}
+.Y .pod .st small{font:800 clamp(16px,1.5vw,24px) var(--body);margin-top:1vh}
+@keyframes grow{from{transform:scaleY(0)}}
+.Y .rest{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;font-weight:800}
+.Y .rest span{background:rgba(255,255,255,.18);border-radius:99px;padding:6px 14px}
+.Y .toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;z-index:50}
 </style>
 </head>
 <body>
-<div class="conn" id="conn" hidden>Bağlantı kuruluyor...</div>
-<div class="top" id="top" hidden><div class="me" id="me"></div><div class="pt" id="pt">0 puan</div></div>
-<main id="ekran"></main>
-<div class="foot">Bilgi Yarışması</div>
+<div id="app"></div>
 <script src="supabase.js"></script>
+<script src="qr.js"></script>
 <script src="ortak.js"></script>
+<script>const APP = document.getElementById('app');</script>
+<script src="oyuncu.js"></script>
+<script src="yonetici.js"></script>
 <script>
-const $ = (s) => document.querySelector(s), E = $('#ekran');
-const P = new URLSearchParams(location.search);
-let ben = null;          // {kod,id,ad,av}
-let ch = null, sonDurum = null, secim = null, qiAktif = -1, gonderTimer = null, bitis = 0, sayac = null, toplam = 0, hostGordu = false;
-
-function kayitliOku() { try { return JSON.parse(localStorage.getItem('yarisma-ben') || 'null'); } catch (e) { return null; } }
-function kayitliYaz() { try { localStorage.setItem('yarisma-ben', JSON.stringify(ben)); } catch (e) {} }
-function arkaplan(c) { document.body.className = c || ''; }
-
-/* 1) Giriş formu */
-function girisEkrani(hata) {
-  arkaplan(); $('#top').hidden = true;
-  const k = kayitliOku();
-  let av = k?.av || AVATAR[Math.floor(Math.random() * AVATAR.length)];
-  E.innerHTML = `<h1 class="pop">Bilgi<br>Yarışması</h1>
-  <div class="card pop">
-    <div class="lbl">Yarışma kodu</div>
-    <input class="kod" id="kod" inputmode="numeric" maxlength="4" placeholder="••••" value="${esc(P.get('kod') || k?.kod || '')}">
-    <div class="lbl">Rumuzun</div>
-    <input id="ad" maxlength="16" placeholder="ör. Hızlı Kedi" value="${esc(k?.ad || '')}" autocomplete="off">
-    <div class="lbl">Simgen</div>
-    <div class="av" id="avs">${AVATAR.map((a) => `<button type="button" data-a="${a}" class="${a === av ? 'on' : ''}">${a}</button>`).join('')}</div>
-    <div class="err" id="err">${esc(hata || '')}</div>
-    <button class="ana" id="git">Katıl ›</button>
-  </div>`;
-  $('#avs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; av = b.dataset.a; $('#avs').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); };
-  const kod = $('#kod'), ad = $('#ad');
-  kod.oninput = () => { kod.value = kod.value.replace(/\D/g, ''); if (kod.value.length === 4 && !ad.value) ad.focus(); };
-  const git = () => {
-    if (!/^\d{4}$/.test(kod.value)) return ($('#err').textContent = 'Kod 4 haneli olmalı');
-    const a = ad.value.trim().replace(/\s+/g, ' ');
-    if (a.length < 2) return ($('#err').textContent = 'Rumuz en az 2 harf olmalı');
-    Ses._c(); // sesi kullanıcı dokunuşuyla aç
-    const eski = kayitliOku();
-    ben = { kod: kod.value, ad: a, av, id: eski && eski.kod === kod.value ? eski.id : Math.random().toString(36).slice(2, 10) };
-    kayitliYaz(); baglan();
-  };
-  $('#git').onclick = git; ad.onkeydown = (e) => e.key === 'Enter' && git();
-  if (!kod.value) kod.focus(); else if (!ad.value) ad.focus();
-}
-
-/* 2) Kanala bağlan ve katıl */
-function baglan() {
-  if (ch) ch.kapat();
-  hostGordu = false;
-  bekle('Yarışmaya bağlanılıyor...');
-  ch = kanal(ben.kod, mesaj, (st) => {
-    $('#conn').hidden = st === 'SUBSCRIBED';
-    if (st === 'SUBSCRIBED') katil();
-  });
-  setTimeout(() => { if (!hostGordu) girisEkrani('Bu kodla açık bir yarışma bulunamadı. Kodu kontrol et.'); }, 7000);
-}
-function katil() { ch.gonder({ t: 'katil', id: ben.id, ad: ben.ad, av: ben.av }); }
-
-function ustBar() {
-  $('#top').hidden = false;
-  $('#me').innerHTML = `<span style="font-size:22px">${ben.av}</span>${esc(ben.ad)}`;
-  $('#pt').textContent = toplam + ' puan';
-}
-function bekle(m, alt) { arkaplan(); E.innerHTML = `<div class="spin"></div><h2>${esc(m)}</h2>${alt ? `<p>${esc(alt)}</p>` : ''}`; }
-
-/* 3) Sunucudan gelen mesajlar */
-function mesaj(m) {
-  if (!ch) return;
-  if (m.t === 'adin' && m.id === ben.id) { hostGordu = true; ben.ad = m.ad; kayitliYaz(); ustBar(); return; }
-  if (m.t === 'red' && m.id === ben.id) { hostGordu = true; ch.kapat(); ch = null; girisEkrani(m.neden); return; }
-  if (m.t === 'al' && m.id === ben.id && m.qi === qiAktif) { clearInterval(gonderTimer); gonderTimer = null; return; }
-  if (m.t === 'kim') { katil(); return; } // sunucu yeniden açıldı
-  if (m.t !== 'st') return;
-  const oyuncu = m.oy && m.oy.some((o) => o[0] === ben.id);
-  if (m.oy && !oyuncu) { katil(); return; } // listede yoksak yeniden katıl
-  hostGordu = true;
-  const anahtar = m.ph + ':' + (m.qi ?? '');
-  if (sonDurum === anahtar && m.ph !== 'soru') return;
-  const yeni = sonDurum !== anahtar; sonDurum = anahtar;
-  if (m.sonuc && m.sonuc[ben.id]) toplam = m.sonuc[ben.id][2];
-  ustBar();
-  if (m.ph === 'lobi') lobi(m);
-  else if (m.ph === 'soru') { if (yeni) soru(m); else bitis = Date.now() + m.kalan; }
-  else if (m.ph === 'cevap') cevap(m);
-  else if (m.ph === 'sira') sira(m);
-  else if (m.ph === 'son') son(m);
-}
-
-function lobi(m) {
-  arkaplan();
-  E.innerHTML = `<div class="big">${ben.av}</div><h1 class="pop">Hazırsın!</h1>
-  <p>Adın büyük ekranda görünüyor. Yarışma birazdan başlıyor.</p>
-  <div class="pill">${m.oy.length} kişi katıldı</div>`;
-}
-
-function soru(m) {
-  arkaplan(); secim = null; qiAktif = m.qi; clearInterval(gonderTimer);
-  bitis = Date.now() + m.kalan;
-  const n = m.sik.length;
-  E.innerHTML = `<div style="display:flex;gap:10px;align-items:center"><span class="pill">Soru ${m.qi + 1} / ${m.qn}</span><span class="timer" id="tm"></span></div>
-  <div class="q">${esc(m.soru)}</div>
-  <div class="opts n${n}" id="opts">${m.sik.map((s, i) => `<button class="o" data-i="${i}" style="background:${SIK[i].r}"><span class="s">${SIK[i].s}</span>${esc(s)}</button>`).join('')}</div>`;
-  $('#opts').onclick = (e) => { const b = e.target.closest('.o'); if (!b || secim !== null) return; sec(+b.dataset.i); };
-  clearInterval(sayac);
-  const tk = () => {
-    const k = Math.max(0, Math.ceil((bitis - Date.now()) / 1000)); const t = $('#tm'); if (t) t.textContent = '⏱ ' + k;
-    if (k <= 0) { clearInterval(sayac); if (secim === null) bekle('Süre doldu!', 'Cevap ekrana geliyor...'); }
-  };
-  tk(); sayac = setInterval(tk, 250);
-}
-function sec(i) {
-  secim = i; Ses.ton(700, 0.08, 'sine', 0.15);
-  document.querySelectorAll('.o').forEach((b) => b.classList.toggle(+b.dataset.i === i ? 'sec' : 'dim', true));
-  const msg = { t: 'cvp', id: ben.id, qi: qiAktif, c: i };
-  ch.gonder(msg);
-  clearInterval(gonderTimer); let say = 0;
-  gonderTimer = setInterval(() => { if (++say > 6 || Date.now() > bitis) return clearInterval(gonderTimer); ch.gonder(msg); }, 1200);
-  setTimeout(() => { if (secim === i && sonDurum && sonDurum.startsWith('soru')) E.innerHTML = `<div class="res pop">${SIK[i].s}</div><h2>Cevabın gönderildi</h2><p>Bakalım doğru mu? Herkes cevaplayınca açıklanacak.</p>`; }, 450);
-}
-
-function cevap(m) {
-  clearInterval(sayac); clearInterval(gonderTimer);
-  const r = m.sonuc[ben.id]; // [ok, puan, toplam, sira, onceki, seri]
-  if (!r || r[0] === null) {
-    arkaplan('bad');
-    E.innerHTML = `<div class="res pop">⏰</div><h1>Cevap yok</h1><p>Doğru cevap:</p><div class="pill">${SIK[m.dogru].s} ${esc(m.dogruMetin)}</div>`;
-    Ses.yanlis(); return;
+/* Tek giriş sayfası: rumuz "merve" yazılırsa yönetici girişi açılır, diğer herkes yarışmacıdır */
+const YONETICI = 'merve';
+const Giris = {
+  zorlaOyuncu: false,
+  goster(hata) {
+    const P = new URLSearchParams(location.search), k = Oyuncu.kayitliOku();
+    let av = k?.av || AVATAR[Math.floor(Math.random() * AVATAR.length)];
+    APP.className = 'G'; document.title = 'Bilgi Yarışması';
+    APP.innerHTML = `<div class="kart" id="kart">
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M20 10h24v6h10v6c0 8-6 13-12 14-2 5-5 7-8 8v6h8v6H22v-6h8v-6c-3-1-6-3-8-8-6-1-12-6-12-14v-6h10z" fill="#FFD54F"/><circle cx="32" cy="24" r="6" fill="#fff" opacity=".7"/></svg></div>
+      <h1>Bilgi Yarışması</h1>
+      <p class="alt" id="alt">Kodu ve rumuzunu yaz, katıl!</p>
+      <form id="fm" autocomplete="on">
+        <label class="lbl" for="ad">Rumuzun</label>
+        <div class="fld"><span>👤</span><input id="ad" name="username" maxlength="16" autocomplete="username" placeholder="ör. Hızlı Kedi" value="${esc(k?.ad || '')}"></div>
+        <div id="oyn">
+          <label class="lbl" for="kod">Yarışma kodu</label>
+          <div class="fld"><span>#</span><input class="kod" id="kod" inputmode="numeric" maxlength="4" placeholder="••••" value="${esc(P.get('kod') || '')}"></div>
+          <div class="lbl" style="margin-top:8px">Simgen</div>
+          <div class="av" id="avs">${AVATAR.map((a) => `<button type="button" data-a="${a}" class="${a === av ? 'on' : ''}">${a}</button>`).join('')}</div>
+        </div>
+        <div id="yon" hidden>
+          <label class="lbl" for="pw">Şifre</label>
+          <div class="fld"><span>🔒</span><input id="pw" name="password" type="password" autocomplete="current-password" placeholder="Şifre"><button type="button" class="goz" id="goz" aria-label="Şifreyi göster">👁</button></div>
+          <label class="hat" style="margin-top:8px"><input type="checkbox" id="hat"> Bu bilgisayarda beni hatırla</label>
+        </div>
+        <div class="err" id="err" role="alert">${esc(hata || '')}</div>
+        <button class="gir" id="git" type="submit">Katıl ›</button>
+        <button class="lnk" id="mod" type="button" hidden>Yarışmacı olarak katılacağım</button>
+      </form>
+    </div>`;
+    const $ = (s) => APP.querySelector(s);
+    const yoneticiMi = () => !Giris.zorlaOyuncu && $('#ad').value.trim().toLocaleLowerCase('tr') === YONETICI;
+    const mod = () => {
+      const y = yoneticiMi();
+      $('#oyn').hidden = y; $('#yon').hidden = !y; $('#mod').hidden = !y;
+      $('#git').textContent = y ? 'Yönetici olarak gir ›' : 'Katıl ›'; $('#git').classList.toggle('admin', y);
+      $('#alt').textContent = y ? 'Yönetici girişi' : 'Kodu ve rumuzunu yaz, katıl!';
+    };
+    $('#ad').oninput = () => { Giris.zorlaOyuncu = false; mod(); };
+    $('#mod').onclick = () => { Giris.zorlaOyuncu = true; mod(); $('#kod').focus(); };
+    $('#goz').onclick = () => { const p = $('#pw'); p.type = p.type === 'password' ? 'text' : 'password'; };
+    $('#avs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; av = b.dataset.a; $('#avs').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); };
+    $('#kod').oninput = () => { $('#kod').value = $('#kod').value.replace(/\D/g, ''); };
+    const hataGoster = (t) => { $('#err').textContent = t; const c = $('#kart'); c.classList.remove('salla'); void c.offsetWidth; c.classList.add('salla'); };
+    $('#fm').onsubmit = async (e) => {
+      e.preventDefault(); Ses._c();
+      const ad = $('#ad').value.trim().replace(/\s+/g, ' ');
+      if (yoneticiMi()) {
+        const sir = YONETICI + ':' + $('#pw').value;
+        $('#git').disabled = true; $('#git').textContent = 'Kontrol ediliyor...';
+        try { const bank = await Yonetici.coz(sir); Yonetici.sirYaz(sir, $('#hat').checked); Yonetici.basla(bank); }
+        catch (er) { $('#git').disabled = false; mod(); hataGoster('Şifre yanlış'); }
+        return;
+      }
+      const kod = $('#kod').value;
+      if (ad.length < 2) return hataGoster('Rumuz en az 2 harf olmalı');
+      if (!/^\d{4}$/.test(kod)) return hataGoster('Yarışma kodu 4 haneli olmalı');
+      const eski = Oyuncu.kayitliOku();
+      Oyuncu.basla({ kod, ad, av, id: eski && eski.kod === kod ? eski.id : Math.random().toString(36).slice(2, 10) });
+    };
+    mod();
+    if (!$('#ad').value) $('#ad').focus(); else if (!$('#kod').value) $('#kod').focus();
+  },
+};
+/* Açılış: QR ile gelen yarışmacı forma; yöneticinin hatırlanan oturumu varsa doğrudan yönetici ekranı */
+(async () => {
+  const sir = Yonetici.sirOku();
+  if (sir && !new URLSearchParams(location.search).has('kod')) {
+    try { return Yonetici.basla(await Yonetici.coz(sir)); } catch (e) { Yonetici.sirSil(); }
   }
-  if (r[0]) {
-    arkaplan('ok'); Ses.dogru();
-    E.innerHTML = `<div class="res pop">✓</div><h1>Doğru!</h1><div class="pill pop">+${r[1]} puan</div>${r[5] >= 2 ? `<p>🔥 ${r[5]} doğru üst üste</p>` : ''}`;
-  } else {
-    arkaplan('bad'); Ses.yanlis();
-    E.innerHTML = `<div class="res pop">✗</div><h1>Yanlış</h1><p>Doğru cevap:</p><div class="pill">${SIK[m.dogru].s} ${esc(m.dogruMetin)}</div>`;
-  }
-}
-function hareket(r) {
-  if (!r[4] || r[4] === r[3]) return '<span class="mv">= yerini korudu</span>';
-  return r[4] > r[3] ? `<span class="mv">▲ ${r[4] - r[3]} sıra yükseldin</span>` : `<span class="mv">▼ ${r[3] - r[4]} sıra düştün</span>`;
-}
-function sira(m) {
-  arkaplan(); const r = m.sonuc[ben.id];
-  if (!r) return;
-  E.innerHTML = `<p>Sıralaman</p><div class="rank pop">${r[3]}.</div>${hareket(r)}<div class="pill">${r[2]} puan</div>
-  <p>${r[3] === 1 ? 'Zirvedesin! 👑' : r[3] <= 3 ? 'Podyumdasın, bırakma!' : 'Hızlı cevap daha çok puan getirir!'}</p>`;
-}
-function son(m) {
-  const r = m.sonuc[ben.id]; arkaplan(r && r[3] <= 3 ? 'ok' : '');
-  if (r && r[3] <= 3) { konfeti(140); Ses.fanfar(); }
-  const madalya = r ? ['🥇', '🥈', '🥉'][r[3] - 1] || '🎉' : '🎉';
-  E.innerHTML = `<div class="res pop">${madalya}</div><h1>Yarışma bitti!</h1>
-  ${r ? `<div class="rank">${r[3]}.</div><div class="pill">${r[2]} puan · ${r[6] || 0} doğru</div>` : ''}
-  <p>Katıldığın için teşekkürler!</p>`;
-}
-
-/* Başlangıç: kayıtlı oturum varsa ve kod aynıysa otomatik katıl */
-const k = kayitliOku();
-if (k && (!P.get('kod') || P.get('kod') === k.kod) && P.has('devam')) { ben = k; baglan(); }
-else girisEkrani();
+  Giris.goster();
+})();
 </script>
 </body>
 </html>
