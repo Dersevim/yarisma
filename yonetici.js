@@ -238,7 +238,7 @@ function sGecmis() {
 }
 
 /* Arşiv: soruların üretildiği kaynaklar */
-const TURLER = ['Kitap', 'Sunum', 'Ders notu', 'Video özeti', 'Makale', 'Diğer'];
+const TURLER = ['Kitap', 'Site', 'Makale', 'Sohbet', 'Yazı', 'Diğer'];
 async function dosyaOku(f) {
   const ad = f.name.toLowerCase();
   if (ad.endsWith('.epub')) {
@@ -287,7 +287,7 @@ async function sArsiv(acik) {
 function kaynakForm(k) {
   P().innerHTML = `<div class="bbas"><button class="btn2" id="geriA">‹ Arşiv</button><h2>${k ? 'Kaynağı düzenle' : 'Kaynak ekle'}</h2><span class="sp"></span><button class="btn ana kayA">💾 Arşive kaydet</button></div>
   <div class="pkart"><div class="f2"><div><label class="lbl">Başlık</label><input id="kb" value="${esc(k ? k.baslik : '')}" placeholder="ör. Namaz Kitabı (Hakikat Kitabevi)"></div>
-    <div><label class="lbl">Tür</label><select id="kt">${TURLER.map((t) => `<option ${k && k.tur === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
+    <div><label class="lbl">Tür</label><select id="kt">${TURLER.concat(k && k.tur && !TURLER.includes(k.tur) ? [k.tur] : []).map((t) => `<option ${k && k.tur === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
     <label class="lbl">Açıklama (yazar, baskı, hangi bölümler)</label><input id="ka" value="${esc(k ? k.aciklama : '')}">
     <label class="lbl">Dosya yükle (EPUB, TXT, HTML) ya da metni aşağıya yapıştır</label><input type="file" id="kf" accept=".epub,.txt,.md,.html,.htm">
     <span class="ip" id="kfs"></span>
@@ -353,6 +353,7 @@ function mesaj(m) {
     if (G.ph === 'lobi') goster(); yayinla();
     return;
   }
+  if (m.t === 'ayril' && G.oy[m.id]) { delete G.oy[m.id]; if (G.cv) delete G.cv[m.id]; kaydet(); if (G.ph === 'lobi') goster(); yayinla(); return; }
   if (m.t === 'kimim' && G.oy[m.id]) { ogrAta(m.id, m.ogr, true); kaydet(); adinGonder(m.id); if (G.ph === 'lobi') goster(); return; }
   if (m.t === 'cvp' && G.ph === 'soru' && m.qi === G.qi && G.oy[m.id]) {
     ch.gonder({ t: 'al', id: m.id, qi: m.qi });
@@ -389,6 +390,7 @@ function yayinla() {
   if (G.ph === 'oku') { m.soru = G.sorular[G.qi].t; m.kalan = Math.max(0, G.okuBitis - Date.now()); m.cift = ciftMi(); }
   if (G.ph === 'soru') { const q = G.sorular[G.qi]; m.soru = q.t; m.sik = q.o; m.kalan = Math.min(G.sure * 1000, Math.max(0, G.qBas + G.sure * 1000 - Date.now())); m.cift = ciftMi(); }
   if (G.ph === 'son') m.rozet = rozetHesapla();
+  if (G.ph === 'sira' || G.ph === 'son') m.oy = oyuncuListesi();
   if (G.ph === 'cevap' || G.ph === 'sira' || G.ph === 'son') { m.sonuc = G.sonuc; if (G.ph === 'cevap') { const q = G.sorular[G.qi]; m.dogru = q.c; m.dogruMetin = q.o[q.c]; m.why = q.why; } }
   ch.gonder(m);
 }

@@ -85,12 +85,13 @@ function soru(m) {
   const n = m.sik.length;
   E.innerHTML = `<div style="display:flex;gap:10px;align-items:center"><span class="pill">Soru ${m.qi + 1} / ${m.qn}</span><span class="timer" id="tm"></span></div>
   <div class="q">${esc(m.soru)}</div>
+  <div class="gonderildi" id="gond" hidden></div>
   <div class="opts n${n}" id="opts">${m.sik.map((s, i) => `<button class="o" data-i="${i}" style="background:${SIK[i].r}"><span class="s">${SIK[i].s}</span>${esc(s)}</button>`).join('')}</div>`;
   $('#opts').onclick = (e) => { const b = e.target.closest('.o'); if (!b || secim !== null) return; sec(+b.dataset.i); };
   clearInterval(sayac);
   const tk = () => {
     const k = Math.max(0, Math.ceil((bitis - Date.now()) / 1000)); const t = $('#tm'); if (t) t.textContent = '⏱ ' + k;
-    if (k <= 0) { clearInterval(sayac); if (secim === null) bekle('Süre doldu!', 'Cevap ekrana geliyor...'); }
+    if (k <= 0) { clearInterval(sayac); if (secim === null) bekle('Süre doldu!', 'Cevap ekrana geliyor...'); else { const g = $('#gond'); if (g) g.innerHTML = '⏳ Süre doldu. Cevap birazdan açıklanıyor...'; } }
   };
   tk(); sayac = setInterval(tk, 250);
 }
@@ -101,7 +102,7 @@ function sec(i) {
   ch.gonder(msg);
   clearInterval(gonderTimer); let say = 0;
   gonderTimer = setInterval(() => { if (++say > 6 || Date.now() > bitis) return clearInterval(gonderTimer); ch.gonder(msg); }, 1200);
-  setTimeout(() => { if (secim === i && sonDurum && sonDurum.startsWith('soru')) E.innerHTML = `<div class="res pop">${SIK[i].s}</div><h2>Cevabın gönderildi</h2><p>Bakalım doğru mu? Herkes cevaplayınca açıklanacak.</p>`; }, 450);
+  const g = $('#gond'); if (g) { g.hidden = false; g.innerHTML = `<b>✓ Cevabın gönderildi</b><span>Diğerleri bekleniyor. Herkes cevaplayınca açıklanacak.</span>`; }
 }
 
 function cevap(m) {
@@ -126,11 +127,18 @@ function hareket(r) {
   if (!r[4] || r[4] === r[3]) return '<span class="mv">= yerini korudu</span>';
   return r[4] > r[3] ? `<span class="mv">▲ ${r[4] - r[3]} sıra yükseldin</span>` : `<span class="mv">▼ ${r[3] - r[4]} sıra düştün</span>`;
 }
+function liste(m) {
+  if (!m.oy || !m.sonuc) return '';
+  const l = m.oy.filter(([id]) => m.sonuc[id]).map(([id, ad, av]) => ({ id, ad, av, r: m.sonuc[id] })).sort((a, b) => a.r[3] - b.r[3]);
+  return `<div class="isl"><div class="isl-b">👥 Sıralama · ${l.length} kişi</div><ol>${l.map((o) => `<li class="${o.id === ben.id ? 'ben' : ''}${o.r[3] <= 3 ? ' ust' : ''}"><span class="isl-no">${o.r[3] === 1 ? '👑' : o.r[3]}</span><span class="isl-av">${esc(o.av)}</span><span class="isl-ad">${esc(o.ad)}${o.id === ben.id ? ' <small>(sen)</small>' : ''}</span><b class="isl-p">${o.r[2]}</b></li>`).join('')}</ol></div>`;
+}
+function benGoster() { const b = E.querySelector('.isl li.ben'); if (b) b.scrollIntoView({ block: 'nearest' }); }
 function sira(m) {
   arkaplan(); const r = m.sonuc[ben.id];
   if (!r) return;
   E.innerHTML = `<p>Sıralaman</p><div class="rank pop">${r[3]}.</div>${hareket(r)}<div class="pill">${r[2]} puan</div>
-  <p>${r[3] === 1 ? 'Zirvedesin! 👑' : r[7] ? (r[8] > 0 ? `${esc(r[7])} ile arandaki fark ${r[8]} puan. Yetişebilirsin!` : `${esc(r[7])} ile başa baş gidiyorsunuz!`) : ''}</p>`;
+  <p>${r[3] === 1 ? 'Zirvedesin! 👑' : r[7] ? (r[8] > 0 ? `${esc(r[7])} ile arandaki fark ${r[8]} puan. Yetişebilirsin!` : `${esc(r[7])} ile başa baş gidiyorsunuz!`) : ''}</p>${liste(m)}`;
+  benGoster();
 }
 function son(m) {
   const r = m.sonuc[ben.id]; arkaplan(r && r[3] <= 3 ? 'ok' : '');
@@ -140,12 +148,13 @@ function son(m) {
   if (rz.length && !(r && r[3] <= 3)) { konfeti(80); Ses.dogru(); }
   E.innerHTML = `<div class="res pop">${madalya}</div><h1>Yarışma bitti!</h1>${rz.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${rz.map((x) => `<span class="pill pop">${esc(x)}</span>`).join('')}</div>` : ''}
   ${r ? `<div class="rank">${r[3]}.</div><div class="pill">${r[2]} puan · ${r[6] || 0} doğru</div>` : ''}
-  <p>Katıldığın için teşekkürler!</p>`;
+  <p>Katıldığın için teşekkürler!</p>${liste(m)}`;
 }
 
 
 window.Oyuncu = {
   kayitliOku,
+  ayril() { try { if (ch && ben) { const c = ch; ch = null; c.gonder({ t: 'ayril', id: ben.id }); setTimeout(() => c.kapat(), 100); } localStorage.removeItem(BEN_KEY); } catch (e) {} },
   basla(b) {
     APP.className = 'O';
     APP.innerHTML = `<div class="conn" id="conn" hidden>Bağlantı kuruluyor...</div><div class="top" id="top" hidden><div class="me" id="me"></div><div class="pt" id="pt">0 puan</div></div><main id="ekran"></main><div class="foot"><img src="${KOK}logo.png" alt="" style="width:22px;height:22px;background:#fff;border-radius:6px;padding:2px;vertical-align:middle;margin-right:6px">Dersevim · Bilgi Yarışması</div>`;
