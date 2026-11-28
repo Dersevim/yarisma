@@ -103,6 +103,10 @@ body{font-family:var(--body);color:#fff;background:linear-gradient(160deg,var(--
  .O .why{max-width:720px;font-size:19px}
 }
 @media (min-width:600px) and (max-width:899px){ .O .o{font-size:22px;min-height:140px} .O .q{font-size:22px} }
+.O .adlar{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;width:100%;max-width:720px}
+.O .adlar button{font:800 18px var(--body);border:0;border-radius:14px;padding:14px 10px;background:#fff;color:var(--ink);cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.15)}
+.O .adlar button:active{transform:translateY(3px)}
+.O .adlar .mis{background:rgba(255,255,255,.2);color:#fff}
 
 .Y{font-family:var(--body);color:#fff;background:linear-gradient(160deg,var(--bg1),var(--bg2));display:flex;flex-direction:column;overflow:hidden}
 .Y .bg i{position:fixed;border-radius:50%;background:rgba(255,255,255,.07);z-index:0;animation:fl 14s ease-in-out infinite alternate}
@@ -246,6 +250,57 @@ body{font-family:var(--body);color:#fff;background:linear-gradient(160deg,var(--
 .Y .llogo{width:clamp(70px,7vw,110px);height:clamp(70px,7vw,110px);background:#fff;border-radius:22px;padding:8px;box-shadow:0 8px 20px rgba(0,0,0,.2)}
 .Y .kr.ilk{background:#FCEBC2;box-shadow:0 0 0 3px #CA8E0B}
 .Y .bant,.Y .cift{background:#F4C24E}
+.Y .panel{flex:1;display:grid;grid-template-columns:240px minmax(0,1fr);gap:2vw;min-height:0}
+.Y .pmenu{display:flex;flex-direction:column;gap:6px;overflow:auto}
+.Y .pmenu button{display:flex;gap:10px;align-items:center;text-align:left;font:800 16px var(--body);border:0;border-radius:14px;padding:12px 14px;background:rgba(255,255,255,.1);color:#fff;cursor:pointer}
+.Y .pmenu button span{font-size:20px}
+.Y .pmenu button.on{background:#fff;color:var(--ink)}
+.Y .pmenu .dongu{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;font-weight:800;opacity:.85;background:rgba(0,0,0,.15);border-radius:14px;padding:12px}
+.Y .pmenu .dongu span{background:rgba(255,255,255,.14);border-radius:99px;padding:3px 10px}
+.Y .psayfa{overflow:auto;min-height:0;display:flex;flex-direction:column;gap:14px;padding-right:6px}
+.Y .psayfa h2{font:800 32px var(--disp);margin:0}
+.Y .psayfa h3{font:800 20px var(--disp);margin:0 0 10px} .Y .psayfa h3 small{font:700 13px var(--body);color:var(--muted)}
+.Y .pkart{background:#fff;color:var(--ink);border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.Y .pkart.bos{color:var(--muted);font-weight:700}
+.Y .ip{color:var(--muted);font-weight:700;font-size:14px;margin:0}
+.Y .cb{display:flex;gap:8px;align-items:center;font-weight:800;cursor:pointer} .Y .cb input{width:20px;height:20px;accent-color:var(--bg1)}
+.Y .kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.Y .kk{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;background:#EEF6F6;border-radius:14px;padding:10px 12px;cursor:pointer}
+.Y .kk input{grid-row:span 3;width:22px;height:22px;accent-color:var(--bg1)} .Y .kk .ka{font-weight:800} .Y .kk .ks,.Y .kk .ko{font-size:13px;font-weight:800;color:var(--muted)}
+.Y .hizli{display:flex;gap:10px;flex-wrap:wrap}
+.Y .btn2{font:800 15px var(--body);border:0;border-radius:12px;padding:10px 14px;background:#EEF6F6;color:var(--ink);cursor:pointer}
+.Y .ktab{display:flex;gap:8px;flex-wrap:wrap}
+.Y .ktab button{display:flex;flex-direction:column;align-items:flex-start;font:800 15px var(--body);border:0;border-radius:14px;padding:10px 14px;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
+.Y .ktab button small{font-size:12px} .Y .ktab button.on{background:#fff;color:var(--ink)}
+.Y .slist{display:flex;flex-direction:column;gap:8px}
+.Y .sk{display:grid;grid-template-columns:auto minmax(0,1fr) 110px;gap:12px;align-items:start;background:#fff;color:var(--ink);border-radius:16px;padding:12px 14px;cursor:pointer}
+.Y .sk input{width:20px;height:20px;margin-top:3px;accent-color:var(--bg1)}
+.Y .st{font-weight:800;font-size:17px} .Y .sa{font-weight:800;color:#22A06B;font-size:14px} .Y .sw{font-weight:700;color:var(--muted);font-size:13px} .Y .sy{font-weight:700;font-size:13px;color:#4A5A5B;margin-top:2px}
+.Y .sx{display:flex;flex-direction:column;align-items:flex-end;text-align:right} .Y .sx b{font:800 24px var(--disp);color:var(--c)} .Y .sx span{font-size:12px;font-weight:800;color:var(--muted)}
+.Y .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.Y .kpi div{background:#fff;color:var(--muted);border-radius:16px;padding:12px 16px;font-weight:800;font-size:13px} .Y .kpi b{display:block;font:800 28px var(--disp);color:var(--ink)}
+.Y .kbar{display:grid;grid-template-columns:200px minmax(0,1fr) 54px;gap:4px 12px;align-items:center}
+.Y .kbar .bn{font-weight:800} .Y .kbar .bt{height:14px;background:#EEF6F6;border-radius:99px;overflow:hidden} .Y .kbar .bt i{display:block;height:100%;border-radius:99px}
+.Y .kbar b{font-family:var(--disp);text-align:right} .Y .kbar .bo{grid-column:2 / 4;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.Y .zs{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:start;border-top:1px solid #E3EEEE;padding-top:10px}
+.Y .zo{color:#fff;font:800 20px var(--disp);border-radius:12px;text-align:center;padding:8px 0}
+.Y .scroll{overflow-x:auto}
+.Y .otab{width:100%;border-collapse:collapse;font-weight:700} .Y .otab th{text-align:left;font-size:13px;color:var(--muted);padding:6px 8px;border-bottom:2px solid #E3EEEE} .Y .otab td{padding:8px;border-bottom:1px solid #EEF3F3;white-space:nowrap}
+.Y .bek{font-style:normal;font-size:.6em;background:#F4C24E;color:var(--ink);border-radius:99px;padding:2px 8px;margin-left:4px}
+.Y .yuk{padding:20px;font-weight:800;opacity:.8}
+@media (max-width:820px){.Y .panel{grid-template-columns:1fr}.Y .pmenu{flex-direction:row;overflow-x:auto}.Y .pmenu button{flex:none}.Y .pmenu .dongu{display:none}.Y .kbar{grid-template-columns:120px minmax(0,1fr) 48px}.Y .sk{grid-template-columns:auto minmax(0,1fr)}.Y .sk .sx{grid-column:2;align-items:flex-start}}
+.Y .bbas{display:flex;align-items:baseline;gap:14px}
+.Y .ktab .yeni{background:transparent;border:2px dashed rgba(255,255,255,.5);color:#fff;justify-content:center}
+.Y .kbas{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(0,0,0,.12);border-radius:14px;padding:10px 12px}
+.Y .kbas .kad{font:800 22px var(--disp)}
+.Y .kbas .cb{color:#fff}
+.Y .sbtn{display:flex;gap:8px;margin-top:6px} .Y .sbtn .btn2{padding:6px 10px;font-size:13px}
+.Y .sform{background:#fff;color:var(--ink);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 0 0 4px #F4C24E}
+.Y .sform textarea,.Y .sform input,.Y .sform select{width:100%;font:700 16px var(--body)}
+.Y .f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.Y .fbtn{display:flex;justify-content:flex-end;gap:10px}
+.Y .kk .kduz{grid-column:2;justify-self:start;margin-top:6px;font:800 13px var(--body);border:0;border-radius:10px;padding:6px 10px;background:#0E6B75;color:#fff;cursor:pointer}
+.Y .kk.kyeni{display:grid;place-items:center;border:2px dashed #9BC5C8;background:#F4F9F9;font:800 16px var(--body);color:#0E6B75;cursor:pointer;min-height:90px}
 
 </style>
 </head>
@@ -283,7 +338,7 @@ const Giris = {
         e.preventDefault(); Ses._c();
         const sir = $('#ku').value.trim().toLocaleLowerCase('tr') + ':' + $('#pw').value.trim().toLocaleLowerCase('tr');
         $('#git').disabled = true; $('#git').textContent = 'Kontrol ediliyor...';
-        try { const bank = await Yonetici.coz(sir); Yonetici.sirYaz(sir, $('#hat').checked); kuYaz($('#hat').checked ? $('#ku').value.trim() : ''); Yonetici.basla(bank); }
+        try { const bank = await Yonetici.coz(sir); Yonetici.sirYaz(sir, $('#hat').checked); kuYaz($('#hat').checked ? $('#ku').value.trim() : ''); Yonetici.basla(bank, sir); }
         catch (er) { $('#git').disabled = false; $('#git').textContent = 'Giriş yap ›'; hataGoster('Kullanıcı adı ya da şifre yanlış'); }
       };
       if ($('#ku').value) $('#pw').focus(); else $('#ku').focus();
@@ -310,7 +365,7 @@ const Giris = {
       if (!/^\d{4}$/.test(kod)) return hataGoster('Yarışma kodu 4 haneli olmalı');
       if (ad.length < 2) return hataGoster('Rumuz en az 2 harf olmalı');
       const eski = Oyuncu.kayitliOku();
-      Oyuncu.basla({ kod, ad, av, id: eski && eski.kod === kod ? eski.id : Math.random().toString(36).slice(2, 10) });
+      Oyuncu.basla({ kod, ad, av, ogr: eski?.ogr || null, id: eski && eski.kod === kod ? eski.id : Math.random().toString(36).slice(2, 10) });
     };
     if (!$('#kod').value) $('#kod').focus(); else $('#ad').focus();
   },
@@ -318,7 +373,7 @@ const Giris = {
 (async () => {
   if (MOD === 'yonetici') {
     const sir = Yonetici.sirOku();
-    if (sir) { try { return Yonetici.basla(await Yonetici.coz(sir)); } catch (e) { Yonetici.sirSil(); } }
+    if (sir) { try { return Yonetici.basla(await Yonetici.coz(sir), sir); } catch (e) { Yonetici.sirSil(); } }
   }
   Giris.goster();
 })();

@@ -20,7 +20,7 @@ function kanal(kod, onMsg, onDurum) {
     setTimeout(() => onDurum && onDurum('SUBSCRIBED'), 50);
     return { gonder: (m) => bc.postMessage(m), kapat: () => bc.close() };
   }
-  const sb = supabase.createClient(SB_URL, SB_KEY, { realtime: { params: { eventsPerSecond: 40 } } });
+  const sb = sbIstemci();
   const ch = sb.channel(ad, { config: { broadcast: { self: false, ack: false } } });
   ch.on('broadcast', { event: 'm' }, ({ payload }) => onMsg(payload));
   ch.subscribe((st) => onDurum && onDurum(st));
@@ -106,3 +106,64 @@ function onay(metin, evet = 'Evet') {
     document.body.appendChild(d); d.querySelector('[data-v="1"]').focus();
   });
 }
+
+/* ---------- Veri: geçmiş kaydı. Gerçekte Supabase fonksiyonları (şifreli), denemede (?yerel=1) tarayıcı hafızası ---------- */
+let _sb = null;
+function sbIstemci() { if (!_sb) _sb = supabase.createClient(SB_URL, SB_KEY, { realtime: { params: { eventsPerSecond: 40 } } }); return _sb; }
+const YerelDB = {
+  _o() { try { return JSON.parse(localStorage.getItem('yarisma-db') || '{"ogr":[],"yar":[],"cev":[],"son":[]}'); } catch (e) { return { ogr: [], yar: [], cev: [], son: [] }; } },
+  _y(d) { try { localStorage.setItem('yarisma-db', JSON.stringify(d)); } catch (e) {} },
+  sinif_listesi() { return this._o().ogr.filter((o) => o.aktif).map(({ id, ad, sinif }) => ({ id, ad, sinif })); },
+  sinif_kaydet({ p_sinif, adlar }) {
+    const d = this._o(); d.ogr.forEach((o) => { if (o.sinif === p_sinif) o.aktif = adlar.includes(o.ad); });
+    adlar.map((a) => a.trim()).filter(Boolean).forEach((a) => { if (!d.ogr.some((o) => o.sinif === p_sinif && o.ad === a)) d.ogr.push({ id: d.ogr.length + 1, sinif: p_sinif, ad: a, aktif: true }); });
+    this._y(d); return this.sinif_listesi();
+  },
+  sonuc_kaydet({ veri }) {
+    const d = this._o(), id = d.yar.length + 1, tarih = new Date().toISOString();
+    d.yar.push({ id, tarih, kod: veri.kod, sinif: veri.sinif, konular: veri.konular, soru_sayisi: veri.soru_sayisi });
+    veri.sonuclar.forEach((x) => d.son.push({ ...x, yarisma_id: id }));
+    veri.cevaplar.forEach((x) => d.cev.push({ ...x, yarisma_id: id, tarih }));
+    this._y(d); return id;
+  },
+  gecmis() {
+    const d = this._o(), oran = (l) => (l.length ? Math.round((100 * l.filter((c) => c.dogru_mu).length) / l.length) : null);
+    const grup = (l, k) => l.reduce((m, x) => ((m[k(x)] ||= []).push(x), m), {});
+    const ogrenciler = d.ogr.filter((o) => o.aktif).map((o) => {
+      const l = d.cev.filter((c) => String(c.ogrenci_id) === String(o.id));
+      const yg = grup(l, (c) => c.yarisma_id), kg = grup(l.filter((c) => c.konu), (c) => c.konu);
+      return { id: o.id, ad: o.ad, yarisma: Object.keys(yg).length, dogru: l.filter((c) => c.dogru_mu).length, toplam: l.length,
+        son: Object.values(yg).slice(-8).map(oran), konular: Object.fromEntries(Object.entries(kg).map(([k, v]) => [k, oran(v)])) };
+    }).sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
+    const yarismalar = d.yar.slice().reverse().map((y) => ({ ...y, katilimci: d.son.filter((s) => s.yarisma_id === y.id).length,
+      kazanan: (d.son.filter((s) => s.yarisma_id === y.id).sort((a, b) => a.sira - b.sira)[0] || {}).rumuz, oran: oran(d.cev.filter((c) => c.yarisma_id === y.id)) }));
+    const konular = Object.entries(grup(d.cev.filter((c) => c.konu), (c) => c.konu)).map(([konu, l]) => ({ konu, kez: l.length, oran: oran(l) })).sort((a, b) => a.oran - b.oran);
+    const sorular = Object.values(grup(d.cev, (c) => c.soru + '|' + c.konu)).map((l) => ({ soru: l[0].soru, konu: l[0].konu, kez: l.length, bilen: l.filter((c) => c.dogru_mu).length, oran: oran(l), son_tarih: l[l.length - 1].tarih })).sort((a, b) => a.oran - b.oran || b.kez - a.kez);
+    return { ogrenciler, yarismalar, konular, sorular };
+  },
+};
+/* Soru bankası (deneme modu): ilk açılışta gömülü bankadan doldurulur */
+Object.assign(YerelDB, {
+  _b() { try { const b = JSON.parse(localStorage.getItem('yarisma-banka') || 'null'); if (b) return b; } catch (e) {}
+    const t = window._tohum || { sets: {}, q: [] }, ids = Object.keys(t.sets), b = { konular: ids.map((k, i) => ({ id: i + 1, ad: t.sets[k], sira: i })), sorular: [], sonId: 0 };
+    t.q.forEach((q) => b.sorular.push({ id: ++b.sonId, konu_id: ids.indexOf(q.s) + 1, metin: q.t, dogru: q.o[0], yanlislar: q.o.slice(1), aciklama: q.why || '' }));
+    this._bk(b); return b; },
+  _bk(b) { try { localStorage.setItem('yarisma-banka', JSON.stringify(b)); } catch (e) {} },
+  banka_getir() { const b = this._b(); return { konular: b.konular, sorular: b.sorular }; },
+  konu_kaydet({ p_id, p_ad }) { const b = this._b(); if (!String(p_ad || '').trim()) throw new Error('Konu adı boş olamaz'); let id = p_id;
+    if (id) b.konular.find((k) => k.id === id).ad = p_ad.trim(); else { id = Math.max(0, ...b.konular.map((k) => k.id)) + 1; b.konular.push({ id, ad: p_ad.trim(), sira: b.konular.length }); } this._bk(b); return id; },
+  konu_sil({ p_id }) { const b = this._b(); b.konular = b.konular.filter((k) => k.id !== p_id); b.sorular = b.sorular.filter((q) => q.konu_id !== p_id); this._bk(b); },
+  soru_kaydet({ p }) { const b = this._b(); if (!String(p.metin || '').trim() || !String(p.dogru || '').trim()) throw new Error('Soru ve doğru cevap boş olamaz');
+    const r = { konu_id: +p.konu_id, metin: p.metin.trim(), dogru: p.dogru.trim(), yanlislar: p.yanlislar.map((x) => x.trim()).filter(Boolean), aciklama: (p.aciklama || '').trim() };
+    if (p.id) { Object.assign(b.sorular.find((q) => q.id === +p.id), r); this._bk(b); return +p.id; }
+    r.id = ++b.sonId; b.sorular.push(r); this._bk(b); return r.id; },
+  soru_sil({ p_id }) { const b = this._b(); b.sorular = b.sorular.filter((q) => q.id !== p_id); this._bk(b); },
+});
+const Veri = {
+  async rpc(fn, args) {
+    if (YEREL) return YerelDB[fn](args);
+    const { data, error } = await sbIstemci().rpc(fn, args);
+    if (error) throw new Error(error.message);
+    return data;
+  },
+};

@@ -21,7 +21,7 @@ function baglan() {
   });
   setTimeout(() => { if (!hostGordu) { if (ch) ch.kapat(); ch = null; Giris.goster('Bu kodla açık bir yarışma bulunamadı. Kodu kontrol et.'); }; }, 7000);
 }
-function katil() { ch.gonder({ t: 'katil', id: ben.id, ad: ben.ad, av: ben.av }); }
+function katil() { ch.gonder({ t: 'katil', id: ben.id, ad: ben.ad, av: ben.av, ogr: ben.ogr || null }); }
 
 function ustBar() {
   $('#top').hidden = false;
@@ -33,7 +33,7 @@ function bekle(m, alt) { arkaplan(); E.innerHTML = `<div class="spin"></div><h2>
 /* 3) Sunucudan gelen mesajlar */
 function mesaj(m) {
   if (!ch) return;
-  if (m.t === 'adin' && m.id === ben.id) { hostGordu = true; ben.ad = m.ad; kayitliYaz(); ustBar(); return; }
+  if (m.t === 'adin' && m.id === ben.id) { hostGordu = true; ben.ad = m.ad; if (m.ogr) ben.ogr = m.ogr; kayitliYaz(); ustBar(); if (m.sec) adSec(m.sec); else if (secimde) { secimde = false; sonDurum = null; bekle('Hazırsın!', 'Yarışma birazdan başlıyor.'); } return; }
   if (m.t === 'red' && m.id === ben.id) { hostGordu = true; ch.kapat(); ch = null; Giris.goster(m.neden); return; }
   if (m.t === 'al' && m.id === ben.id && m.qi === qiAktif) { clearInterval(gonderTimer); gonderTimer = null; return; }
   if (m.t === 'kim') { katil(); return; } // sunucu yeniden açıldı
@@ -46,7 +46,7 @@ function mesaj(m) {
   const yeni = sonDurum !== anahtar; sonDurum = anahtar;
   if (m.sonuc && m.sonuc[ben.id]) toplam = m.sonuc[ben.id][2];
   ustBar();
-  if (m.ph === 'lobi') lobi(m);
+  if (m.ph === 'lobi') { if (!secimde) lobi(m); }
   else if (m.ph === 'hazir') hazir(m);
   else if (m.ph === 'oku') { if (yeni) oku(m); }
   else if (m.ph === 'soru') { if (yeni) soru(m); else bitis = Date.now() + m.kalan; }
@@ -62,6 +62,13 @@ function lobi(m) {
   <div class="pill">${m.oy.length} kişi katıldı</div>`;
 }
 
+let secimde = false;
+function adSec(liste) {
+  secimde = true; arkaplan();
+  E.innerHTML = `<h2>Sen kimsin?</h2><p>Adını listeden seç. Büyük ekranda yine rumuzun görünecek.</p>
+  <div class="adlar">${liste.map((o) => `<button data-o="${o.id}">${esc(o.ad)}</button>`).join('')}<button data-o="misafir" class="mis">Listede yokum</button></div>`;
+  E.querySelector('.adlar').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const o = b.dataset.o; if (o !== 'misafir') ben.ogr = +o; kayitliYaz(); ch.gonder({ t: 'kimim', id: ben.id, ogr: o }); bekle('Kaydediliyor...'); };
+}
 function hazir(m) {
   arkaplan(); clearInterval(sayac);
   E.innerHTML = `<span class="pill">Soru ${m.qi + 1} / ${m.qn}</span>${m.konu ? `<p>${esc(m.konu)}</p>` : ''}${m.cift ? '<div class="cift pop">Son soru! Puanlar ×2</div>' : ''}<div class="geri nab" id="geri">3</div><h2>Hazır ol!</h2>`;
