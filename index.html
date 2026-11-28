@@ -431,6 +431,22 @@ body{font-family:var(--body);color:#fff;background:linear-gradient(160deg,var(--
  .Y .panel.dar .mbtn .mak{font-weight:700;opacity:.85;border-left:1px solid rgba(255,255,255,.3);padding-left:10px}
 }
 @media (min-width:700px) and (max-width:1100px){.Y .panel{grid-template-columns:210px minmax(0,1fr);gap:16px}.Y .pmenu button{font-size:15px;padding:10px 12px}}
+/* arama kutuları ve konu ekle */
+.Y .arak{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #D6E6E7;border-radius:14px;padding:0 6px 0 12px;min-height:44px;color:var(--ink)}
+.Y .arak:focus-within{border-color:#117884;box-shadow:0 0 0 3px rgba(17,120,132,.2)}
+.Y .arak input{border:0 !important;outline:0;background:transparent;flex:1;min-width:0;font:700 16px var(--body);padding:8px 0 !important;box-shadow:none !important;width:auto !important}
+.Y .arak input::-webkit-search-cancel-button{display:none}
+.Y .arasil{border:0;background:#EEF6F6;color:var(--ink);width:32px;height:32px;border-radius:10px;cursor:pointer;font-size:13px}
+.Y .kbaslik{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.Y .kbaslik h3{margin:0}
+.Y .kbaslik .arak{width:min(320px,100%)}
+.Y .kk[hidden],.Y .kyeni[hidden]{display:none !important}
+.Y .bara .arak{width:100%;min-height:50px;border-color:transparent;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.Y .bara .arak span{font-size:18px}
+.Y .kekle{display:flex}
+.Y .sonucb{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#fff;font-weight:700}
+.Y .sonucb .btn2{margin-left:auto}
+.Y .kbadge{display:inline-block;background:#E6F1F2;color:#0E6B75;font-weight:800;font-size:12px;border-radius:99px;padding:2px 10px;margin:0 6px 4px 0}
 
 </style>
 </head>
