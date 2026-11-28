@@ -75,7 +75,7 @@ function konfeti(n = 120) {
 }
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const AVATAR = ['🐱', '🐶', '🦊', '🐼', '🦁', '🐯', '🐰', '🐧', '🐙', '🐝', '🌸', '🌷', '🌻', '🌹', '🌼', '🌺'];
+const AVATAR = ['🐱', '🐶', '🦊', '🐼', '🦁', '🐯', '🐰', '🐧', '💎', '🐝', '🌸', '🌷', '🌻', '🌹', '🌼', '🌺'];
 
 /* Arka plan müziği: dosyasız, kısık sesli döngü. Okuma ve açıklama anlarında susar. */
 const Muzik = {
