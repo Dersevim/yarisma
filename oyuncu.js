@@ -1,12 +1,13 @@
 /* Katılımcı ekranı */
 (function () {
+const BEN_KEY = 'yarisma-ben' + (new URLSearchParams(location.search).get('tel') || '');
 
 const $ = (s) => document.querySelector(s); let E = null;
 let ben = null;          // {kod,id,ad,av}
 let ch = null, sonDurum = null, secim = null, qiAktif = -1, gonderTimer = null, bitis = 0, sayac = null, toplam = 0, hostGordu = false;
 
-function kayitliOku() { try { return JSON.parse(localStorage.getItem('yarisma-ben') || 'null'); } catch (e) { return null; } }
-function kayitliYaz() { try { localStorage.setItem('yarisma-ben', JSON.stringify(ben)); } catch (e) {} }
+function kayitliOku() { try { return JSON.parse(localStorage.getItem(BEN_KEY) || 'null'); } catch (e) { return null; } }
+function kayitliYaz() { try { localStorage.setItem(BEN_KEY, JSON.stringify(ben)); } catch (e) {} }
 function arkaplan(c) { APP.className = 'O ' + (c || ''); }
 
 /* 2) Kanala bağlan ve katıl */
@@ -128,7 +129,9 @@ function son(m) {
   const r = m.sonuc[ben.id]; arkaplan(r && r[3] <= 3 ? 'ok' : '');
   if (r && r[3] <= 3) { konfeti(140); Ses.fanfar(); }
   const madalya = r ? ['🥇', '🥈', '🥉'][r[3] - 1] || '🎉' : '🎉';
-  E.innerHTML = `<div class="res pop">${madalya}</div><h1>Yarışma bitti!</h1>
+  const rz = (m.rozet && m.rozet[ben.id]) || [];
+  if (rz.length && !(r && r[3] <= 3)) { konfeti(80); Ses.dogru(); }
+  E.innerHTML = `<div class="res pop">${madalya}</div><h1>Yarışma bitti!</h1>${rz.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${rz.map((x) => `<span class="pill pop">${esc(x)}</span>`).join('')}</div>` : ''}
   ${r ? `<div class="rank">${r[3]}.</div><div class="pill">${r[2]} puan · ${r[6] || 0} doğru</div>` : ''}
   <p>Katıldığın için teşekkürler!</p>`;
 }
