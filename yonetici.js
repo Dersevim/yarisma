@@ -35,7 +35,7 @@ const oranEtiket = (o) => (o == null ? 'henüz sorulmadı' : '%' + o + ' bildi')
 function soruId(q) { return q.t + '|' + (BANK.sets[q.s] || ''); }
 function bankaCevir(d) { return { sets: Object.fromEntries(d.konular.map((k) => [String(k.id), k.ad])), kaynaklar: Object.fromEntries((d.kaynaklar || []).map((k) => [String(k.id), k.baslik])), q: d.sorular.map((x) => ({ id: x.id, s: String(x.konu_id), t: x.metin, o: [x.dogru, ...(x.yanlislar || [])], why: x.aciklama || '', kid: x.kaynak_id || null, kyer: x.kaynak_yeri || '', taslak: x.durum === 'taslak' })) }; }
 async function bankaYukle() {
-  try { const d = await Veri.rpc('banka_getir', { s: SIR }); if (d && d.konular && d.konular.length) { const ilk = !BANK.q[0] || BANK.q[0].id == null; BANK = bankaCevir(d); if (ilk || !PS.secili) PS.secili = new Set(BANK.q.filter((q) => !q.taslak).map((q) => q.id)); } }
+  try { const d = await Veri.rpc('banka_getir', { s: SIR }); if (d && d.konular && d.konular.length) { const ilk = !BANK.q[0] || BANK.q[0].id == null; BANK = bankaCevir(d); if (ilk || !PS.secili) PS.secili = new Set(); } }
   catch (e) { toast('Soru bankası yüklenemedi, kayıtlı sürüm kullanılıyor'); }
   if (BANK.q[0] && BANK.q[0].id == null) BANK.q.forEach((q, i) => (q.id = 'e' + i));
 }
@@ -66,7 +66,7 @@ async function panel(sayfa) {
   $('#hcik').onclick = hesapCik;
   const yc = $('#cikis'); if (yc) yc.hidden = true;
   await veriYukle();
-  if (!PS.secili) PS.secili = new Set(BANK.q.filter((q) => !q.taslak).map((q) => q.id));
+  if (!PS.secili) PS.secili = new Set(); // başta hiçbir konu seçili gelmez
   ({ baslat: sBaslat, banka: sBanka, geri: sGeri, gecmis: sGecmis, sinif: sSinif, arsiv: sArsiv })[PS.sayfa]();
 }
 const P = () => $('#psayfa');
@@ -88,7 +88,7 @@ function sBaslat() {
   P().innerHTML = `<h2>Yarışma başlat</h2>
   <div class="pkart"><h3>📚 Konular</h3>
     <div class="kgrid">${konular.map(([k, ad]) => { const say = BANK.q.filter((q) => q.s === k).length, sec = BANK.q.filter((q) => q.s === k && PS.secili.has(q.id)).length, ki = konuIst(ad);
-      return `<label class="kk"><input type="checkbox" data-k="${k}" ${sec ? 'checked' : ''}><span class="ka">${esc(ad)}</span><span class="ks">${sec} / ${say} soru</span><span class="ko" style="color:${oranRenk(ki?.oran)}">${oranEtiket(ki?.oran)}</span><button type="button" class="kduz" data-k="${k}">✏️ Soruları gör ve düzenle</button></label>`; }).join('')}<button type="button" class="kk kyeni" id="kYeni">＋ Yeni konu</button></div>
+      return `<label class="kk"><input type="checkbox" data-k="${k}" ${sec ? 'checked' : ''}><span class="ka">${esc(ad)}</span><span class="ks">${sec} / ${say} soru</span><span class="ko" style="color:${oranRenk(ki?.oran)}">${oranEtiket(ki?.oran)}</span><button type="button" class="kduz" data-k="${k}">✏️ Soruları gör</button></label>`; }).join('')}<button type="button" class="kk kyeni" id="kYeni">＋ Yeni konu</button></div>
     <div class="hizli"><button class="btn2" id="zor10">🎯 En zor 10 soru ile tekrar yarışması</button><button class="btn2" id="hepsi">Tümünü seç</button></div>
   </div>
   <div class="pkart"><div class="row">
@@ -142,7 +142,7 @@ function sBaslat() {
   };
   $('#ac').onclick = () => {
     let havuz = BANK.q.filter((q) => PS.secili.has(q.id) && !q.taslak);
-    if (!havuz.length) return ($('#err').textContent = 'En az bir soru seç');
+    if (!havuz.length) return ($('#err').textContent = 'Önce en az bir konu ya da soru seç');
     if ($('#kar').checked) havuz = karistir(havuz);
     const adet = Math.max(1, Math.min(20, havuz.length, +$('#adet').value || 10));
     const sorular = havuz.slice(0, adet).map((q) => { const sira = karistir(q.o.map((_, i) => i)); return { t: q.t, o: sira.map((i) => q.o[i]), c: sira.indexOf(0), why: q.why, konu: BANK.sets[q.s] || 'Kendi sorum' }; });
