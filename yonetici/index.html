@@ -351,6 +351,40 @@ body{font-family:var(--body);color:#fff;background:linear-gradient(160deg,var(--
 @media (prefers-reduced-motion:reduce){.Y .pmenu{transition:none}}
 @media (max-width:1100px){.menuacik .Y .bar,.menuacik.Y .bar,.menuacik .bar{visibility:hidden}}
 @media (max-width:1100px){.Y .mbtn b{font-weight:800}.Y .mbtn .mak{font-weight:700;opacity:.85;border-left:1px solid rgba(255,255,255,.3);padding-left:10px}}
+.Y .bar .tac{background:#CA8E0B;color:#fff;font-weight:800}
+.Y .bar .tac:hover{background:#E0A11A}
+.lt-perde{position:fixed;inset:0;z-index:120;background:rgba(5,30,34,.7);display:grid;place-items:center;padding:16px;font-family:Nunito,system-ui,sans-serif}
+.lt{background:#fff;color:#12302F;border-radius:26px;width:min(860px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:clamp(16px,2.5vw,28px);box-shadow:0 30px 70px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:14px}
+.lt-bas{display:flex;align-items:center;gap:10px}
+.lt-bas h2{margin:0;font:800 clamp(24px,3vw,36px)/1.1 'Baloo 2',Nunito,system-ui,sans-serif;flex:1}
+.lt-tac{display:inline-block;animation:ltz 2.4s ease-in-out infinite}
+@keyframes ltz{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg) translateY(-3px)}}
+.lt-x{width:44px;height:44px;border:0;border-radius:14px;background:#E6F1F2;color:#12302F;font-size:18px;cursor:pointer}
+.lt-ara{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.lt-sek{display:flex;gap:4px;background:#EEF6F6;border-radius:14px;padding:4px}
+.lt-sek button{border:0;background:none;font:800 15px Nunito,system-ui;padding:9px 14px;border-radius:10px;cursor:pointer;color:#12302F;min-height:40px}
+.lt-sek button.on{background:#0E6B75;color:#fff}
+.lt-adg{font-weight:700;color:#5E6F70;display:flex;gap:6px;align-items:center;cursor:pointer}
+.lt-pod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:10px;padding-top:8px}
+.lt-p{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;min-width:0}
+.lt-p b{font-size:clamp(14px,1.8vw,19px);overflow-wrap:anywhere}
+.lt-p span{color:#5E6F70;font-weight:800;font-size:14px}
+.lt-av{font-size:clamp(30px,4vw,46px)}
+.lt-p.p1 .lt-av{animation:ltz 2.4s ease-in-out infinite}
+.lt-blok{width:100%;margin-top:6px;border-radius:14px 14px 0 0;color:#fff;font:800 28px 'Baloo 2',Nunito,system-ui,sans-serif;display:grid;place-items:center}
+.lt-p.p1 .lt-blok{height:110px;background:#CA8E0B}.lt-p.p2 .lt-blok{height:78px;background:#117884}.lt-p.p3 .lt-blok{height:56px;background:#E42E16}
+.lt-tab{overflow-x:auto}
+.lt table{width:100%;border-collapse:collapse;font-size:16px}
+.lt th{text-align:left;color:#5E6F70;font-size:13px;font-weight:800;padding:8px;border-bottom:2px solid #E6F1F2}
+.lt td{padding:9px 8px;border-bottom:1px solid #EEF3F3}
+.lt .s{text-align:right;white-space:nowrap}
+.lt tr.ilk td{background:#FFF8E6}
+.lt td small{color:#5E6F70;font-weight:700;margin-left:4px}
+.lt-bos{text-align:center;font:800 20px Nunito,system-ui,sans-serif;padding:30px 10px;color:#12302F}
+.lt-bos small{display:block;margin-top:6px;font-weight:600;color:#5E6F70;font-size:15px}
+.lt .yuk{padding:30px;text-align:center;font-weight:800}
+@media (max-width:600px){.lt table{font-size:14px}.lt th,.lt td{padding:7px 5px}}
+@media (prefers-reduced-motion:reduce){.lt-tac,.lt-p.p1 .lt-av{animation:none}}
 
 </style>
 </head>
@@ -396,12 +430,12 @@ const Giris = {
     }
     const P = new URLSearchParams(location.search), k = Oyuncu.kayitliOku();
     let av = k?.av || AVATAR[Math.floor(Math.random() * AVATAR.length)];
-    APP.innerHTML = `<div class="kart" id="kart">${LOGO}<h1>Bilgi Yarışması</h1><p class="alt">Kodu ve rumuzunu yaz, katıl!</p>
+    APP.innerHTML = `<div class="kart" id="kart">${LOGO}<h1>Bilgi Yarışması</h1><p class="alt">Kodu ve ismini yaz, katıl!</p>
       <form id="fm" autocomplete="off">
         <label class="lbl" for="kod">Yarışma kodu</label>
         <div class="fld"><span>#</span><input class="kod" id="kod" inputmode="numeric" maxlength="4" placeholder="••••" value="${esc(P.get('kod') || '')}"></div>
-        <label class="lbl" for="ad">Rumuzun</label>
-        <div class="fld"><span>👤</span><input id="ad" maxlength="16" placeholder="ör. Hızlı Kedi" value="${esc(k?.ad || '')}"></div>
+        <label class="lbl" for="ad">İsmin</label>
+        <div class="fld"><span>👤</span><input id="ad" maxlength="16" placeholder="ör. Zeynep" value="${esc(k?.ad || '')}"></div>
         <div class="lbl" style="margin-top:8px">Simgen</div>
         <div class="av" id="avs">${AVATAR.map((a) => `<button type="button" data-a="${a}" class="${a === av ? 'on' : ''}">${a}</button>`).join('')}</div>
         <div class="err" id="err" role="alert">${esc(hata || '')}</div>
@@ -413,7 +447,7 @@ const Giris = {
       e.preventDefault(); Ses._c();
       const kod = $('#kod').value, ad = $('#ad').value.trim().replace(/\s+/g, ' ');
       if (!/^\d{4}$/.test(kod)) return hataGoster('Yarışma kodu 4 haneli olmalı');
-      if (ad.length < 2) return hataGoster('Rumuz en az 2 harf olmalı');
+      if (ad.length < 2) return hataGoster('İsmin en az 2 harf olmalı');
       const eski = Oyuncu.kayitliOku();
       Oyuncu.basla({ kod, ad, av, ogr: eski?.ogr || null, id: eski && eski.kod === kod ? eski.id : Math.random().toString(36).slice(2, 10) });
     };

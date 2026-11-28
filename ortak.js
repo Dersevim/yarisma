@@ -75,7 +75,7 @@ function konfeti(n = 120) {
 }
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const AVATAR = ['🐱', '🐶', '🦊', '🐼', '🐸', '🦁', '🐯', '🐨', '🐵', '🐰', '🦄', '🐧', '🐢', '🐙', '🦉', '🐝'];
+const AVATAR = ['🐱', '🐶', '🦊', '🐼', '🦁', '🐯', '🐰', '🐧', '🐙', '🐝', '🌸', '🌷', '🌻', '🌹', '🌼', '🌺'];
 
 /* Arka plan müziği: dosyasız, kısık sesli döngü. Okuma ve açıklama anlarında susar. */
 const Muzik = {
@@ -125,6 +125,11 @@ const YerelDB = {
     veri.sonuclar.forEach((x) => d.son.push({ ...x, yarisma_id: id }));
     veri.cevaplar.forEach((x) => d.cev.push({ ...x, yarisma_id: id, tarih }));
     this._y(d); return id;
+  },
+  lider_tablosu() {
+    const d = this._o();
+    return d.son.map((x) => { const y = d.yar.find((v) => v.id === x.yarisma_id) || {}, g = d.ogr.find((o) => String(o.id) === String(x.ogrenci_id));
+      return { ogrenci_id: x.ogrenci_id || null, ad: g ? g.ad : x.rumuz, rumuz: x.rumuz, puan: x.puan, dogru: x.dogru, cevaplanan: x.cevaplanan, sira: x.sira, rozetler: x.rozetler || [], tarih: y.tarih, soru_sayisi: y.soru_sayisi, katilimci: d.son.filter((z) => z.yarisma_id === x.yarisma_id).length }; });
   },
   gecmis() {
     const d = this._o(), oran = (l) => (l.length ? Math.round((100 * l.filter((c) => c.dogru_mu).length) / l.length) : null);

@@ -630,6 +630,44 @@ function sonEkrani() {
   $('#tk').onclick = ileri;
   Ses.davul(5.6); setTimeout(() => { if (G && G.ph === 'son') { Ses.fanfar(); konfeti(220); } }, 6000);
 }
+/* 👑 Lider tablosu: kayıtlı yarışmaların toplamı; ekranda rumuz, istenirse gerçek ad */
+const LT = { donem: 'hepsi', ad: false };
+async function liderTablosu() {
+  let d = document.querySelector('.lt-perde');
+  if (!d) { d = document.createElement('div'); d.className = 'lt-perde'; document.body.appendChild(d); }
+  d.innerHTML = '<div class="lt"><div class="yuk">Yükleniyor...</div></div>';
+  const kapat = () => { d.remove(); removeEventListener('keydown', esck, true); };
+  const esck = (e) => { if (e.key === 'Escape') { e.stopPropagation(); kapat(); } };
+  addEventListener('keydown', esck, true);
+  d.onclick = (e) => { if (e.target === d) kapat(); };
+  let rows = [];
+  try { rows = (await Veri.rpc('lider_tablosu', { s: SIR, p_sinif: null })) || []; } catch (e) { d.querySelector('.lt').innerHTML = `<p>Lider tablosu açılamadı: ${esc(e.message)}</p><button class="btn" id="ltK">Kapat</button>`; $('#ltK').onclick = kapat; return; }
+  const ciz = () => {
+    const sinir = LT.donem === 'hafta' ? Date.now() - 7 * 864e5 : LT.donem === 'ay' ? Date.now() - 30 * 864e5 : 0;
+    const m = {};
+    rows.filter((r) => new Date(r.tarih).getTime() >= sinir).forEach((r) => {
+      const k = r.ogrenci_id ? 'o' + r.ogrenci_id : 'r' + String(r.rumuz || '').toLocaleLowerCase('tr');
+      const o = (m[k] ||= { ad: r.ad, rumuz: r.rumuz, puan: 0, yar: 0, bir: 0, dogru: 0, cevap: 0, soru: 0, rozet: 0, son: 0 });
+      o.puan += r.puan || 0; o.yar++; if (r.sira === 1) o.bir++; o.dogru += r.dogru || 0; o.soru += r.soru_sayisi || r.cevaplanan || 0; o.rozet += (r.rozetler || []).length;
+      const t = new Date(r.tarih).getTime(); if (t >= o.son) { o.son = t; o.rumuz = r.rumuz; }
+    });
+    const l = Object.values(m).sort((a, b) => b.puan - a.puan || b.bir - a.bir || b.dogru - a.dogru);
+    const isim = (o) => esc(LT.ad ? o.ad : o.rumuz) + (LT.ad && o.rumuz && o.rumuz !== o.ad ? ` <small>${esc(o.rumuz)}</small>` : '');
+    const oran = (o) => (o.soru ? Math.round((100 * o.dogru) / o.soru) + '%' : '-');
+    const pod = [l[1], l[0], l[2]];
+    d.querySelector('.lt').innerHTML = `<div class="lt-bas"><h2><span class="lt-tac">👑</span> Lider tablosu</h2><button class="lt-x" id="ltK" aria-label="Kapat">✕</button></div>
+      <div class="lt-ara"><div class="lt-sek">${[['hafta', 'Bu hafta'], ['ay', 'Bu ay'], ['hepsi', 'Tüm zamanlar']].map(([k, a]) => `<button data-d="${k}" class="${LT.donem === k ? 'on' : ''}">${a}</button>`).join('')}</div>
+      <label class="lt-adg"><input type="checkbox" id="ltAd" ${LT.ad ? 'checked' : ''}> Gerçek adları göster</label></div>
+      ${l.length ? `<div class="lt-pod">${pod.map((o, i) => o ? `<div class="lt-p p${[2, 1, 3][i]}"><div class="lt-av">${[2, 1, 3][i] === 1 ? '👑' : [2, 1, 3][i] === 2 ? '🥈' : '🥉'}</div><b>${isim(o)}</b><span>${o.puan} puan</span><div class="lt-blok">${[2, 1, 3][i]}</div></div>` : '<div></div>').join('')}</div>
+      <div class="lt-tab"><table><thead><tr><th>#</th><th>${LT.ad ? 'Ad' : 'Rumuz'}</th><th class="s">Puan</th><th class="s">Yarışma</th><th class="s">🥇</th><th class="s">Doğru</th><th class="s">Rozet</th></tr></thead>
+      <tbody>${l.map((o, i) => `<tr class="${i < 3 ? 'ilk' : ''}"><td>${i + 1}</td><td>${isim(o)}</td><td class="s"><b>${o.puan}</b></td><td class="s">${o.yar}</td><td class="s">${o.bir}</td><td class="s">${oran(o)}</td><td class="s">${o.rozet}</td></tr>`).join('')}</tbody></table></div>`
+      : `<div class="lt-bos">🏁 ${LT.donem === 'hepsi' ? 'Henüz kayıtlı yarışma yok.' : 'Bu dönemde yarışma yok.'}<br><small>Her yarışma bitince puanlar buraya eklenir. Provalar ve deneme oyuncuları sayılmaz.</small></div>`}`;
+    $('#ltK').onclick = kapat;
+    d.querySelectorAll('.lt-sek button').forEach((b) => (b.onclick = () => { LT.donem = b.dataset.d; ciz(); }));
+    $('#ltAd').onchange = (e) => { LT.ad = e.target.checked; ciz(); };
+  };
+  ciz();
+}
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
 
 /* ---------- başlat / kapat ---------- */
@@ -637,10 +675,9 @@ function iskelet() {
   APP.className = 'Y';
   APP.innerHTML = `<div class="bg" aria-hidden="true"><i style="width:40vw;height:40vw;left:-10vw;top:-10vw"></i><i style="width:30vw;height:30vw;right:-8vw;bottom:-8vw;animation-delay:-5s"></i><i style="width:14vw;height:14vw;right:20vw;top:6vh;animation-delay:-9s"></i></div>
   <main id="ekran"></main>
-  <div class="bar"><img class="blogo" src="${KOK}logo.png" alt="Dersevim"><button id="ses" title="Ses (M)">${Ses.ac ? '🔊 Ses' : '🔇 Sessiz'}</button><button id="muz" title="Müzik">${Muzik.ac ? '🎵 Müzik' : '🎵 Kapalı'}</button><button id="tam" title="Tam ekran (F)">⛶ Tam ekran</button><span class="sp"></span><span id="durum" style="font-weight:800;opacity:.8"></span><button id="cikis" title="Yarışmayı kapat, kontrol paneline dön" hidden>⎋ Yarışmadan çık</button></div>`;
+  <div class="bar"><img class="blogo" src="${KOK}logo.png" alt="Dersevim"><button id="lider" class="tac" title="Lider tablosu">👑 Lider tablosu</button><button id="tam" title="Tam ekran (F)">⛶ Tam ekran</button><span class="sp"></span><span id="durum" style="font-weight:800;opacity:.8"></span><button id="cikis" title="Yarışmayı kapat, kontrol paneline dön" hidden>⎋ Yarışmadan çık</button></div>`;
   E = $('#ekran');
-  $('#ses').onclick = () => { Ses.ac = !Ses.ac; $('#ses').textContent = Ses.ac ? '🔊 Ses' : '🔇 Sessiz'; };
-  $('#muz').onclick = () => { Muzik.ac = !Muzik.ac; $('#muz').textContent = Muzik.ac ? '🎵 Müzik' : '🎵 Kapalı'; if (!Muzik.ac) Muzik.dur(); else if (G && G.ph === 'lobi') Muzik.cal('lobi'); else if (G && G.ph === 'soru') Muzik.cal('soru'); };
+  $('#lider').onclick = liderTablosu;
   $('#tam').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
   $('#cikis').onclick = async () => { if (G && G.ph !== 'tekrar' && G.ph !== 'rozet' && !(await onay('Yarışmadan çıkılsın mı? Yarışma kapanır, kontrol paneline dönersin.', 'Yarışmadan çık'))) return; durdur(); try { localStorage.removeItem('yarisma-sunucu'); } catch (e) {} kurulum(); };
 }
@@ -649,7 +686,7 @@ function durdur() { clearTimeout(akisT); Muzik.dur(); clearInterval(tick); clear
 addEventListener('keydown', (e) => {
   if (!AKTIF || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); ileri(); }
-  if (e.key === 'm' || e.key === 'M') $('#ses').click();
+  if (e.key === 'm' || e.key === 'M') { Ses.ac = Muzik.ac = !Ses.ac; if (!Muzik.ac) Muzik.dur(); else if (G && G.ph === 'lobi') Muzik.cal('lobi'); else if (G && G.ph === 'soru') Muzik.cal('soru'); toast(Ses.ac ? '🔊 Ses ve müzik açık' : '🔇 Ses ve müzik kapalı'); }
   if (e.key === 'f' || e.key === 'F') $('#tam').click();
 });
 window.Yonetici = {
