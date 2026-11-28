@@ -160,7 +160,7 @@ function goster() {
   else if (G.ph === 'sira') siraEkrani();
   else if (G.ph === 'son') sonEkrani();
 }
-function katilmaLinki() { const u = new URL(location.href); u.search = ''; u.hash = ''; if (YEREL) u.searchParams.set('yerel', '1'); u.searchParams.set('kod', G.kod); return u.toString(); }
+function katilmaLinki() { const u = new URL(KOK, location.href); u.search = ''; u.hash = ''; if (YEREL) u.searchParams.set('yerel', '1'); u.searchParams.set('kod', G.kod); return u.toString(); }
 function qrSvg(t) { try { const q = qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { return ''; } }
 
 function lobi() {

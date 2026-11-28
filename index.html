@@ -173,83 +173,72 @@ body{font-family:var(--body);color:#fff;background:linear-gradient(160deg,var(--
 </head>
 <body>
 <div id="app"></div>
-<script src="supabase.js"></script>
-<script src="qr.js"></script>
-<script src="ortak.js"></script>
-<script>const APP = document.getElementById('app');</script>
-<script src="oyuncu.js"></script>
-<script src="yonetici.js"></script>
+<script src="./supabase.js"></script>
+<script src="./qr.js"></script>
+<script src="./ortak.js"></script>
+<script>const APP = document.getElementById('app'); const MOD = 'oyuncu'; const KOK = './';</script>
+<script src="./oyuncu.js"></script>
+<script src="./yonetici.js"></script>
 <script>
-/* Tek giriş sayfası: rumuz "merve" yazılırsa yönetici girişi açılır, diğer herkes yarışmacıdır */
-const YONETICI = 'merve';
+/* Giriş: ana adres yarışmacı girişi, /yonetici adresi yönetici girişi */
+const LOGO = `<div class="logo" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M20 10h24v6h10v6c0 8-6 13-12 14-2 5-5 7-8 8v6h8v6H22v-6h8v-6c-3-1-6-3-8-8-6-1-12-6-12-14v-6h10z" fill="#FFD54F"/><circle cx="32" cy="24" r="6" fill="#fff" opacity=".7"/></svg></div>`;
 const Giris = {
-  zorlaOyuncu: false,
   goster(hata) {
-    const P = new URLSearchParams(location.search), k = Oyuncu.kayitliOku();
-    let av = k?.av || AVATAR[Math.floor(Math.random() * AVATAR.length)];
-    APP.className = 'G'; document.title = 'Bilgi Yarışması';
-    APP.innerHTML = `<div class="kart" id="kart">
-      <div class="logo" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M20 10h24v6h10v6c0 8-6 13-12 14-2 5-5 7-8 8v6h8v6H22v-6h8v-6c-3-1-6-3-8-8-6-1-12-6-12-14v-6h10z" fill="#FFD54F"/><circle cx="32" cy="24" r="6" fill="#fff" opacity=".7"/></svg></div>
-      <h1>Bilgi Yarışması</h1>
-      <p class="alt" id="alt">Kodu ve rumuzunu yaz, katıl!</p>
-      <form id="fm" autocomplete="on">
-        <label class="lbl" for="ad">Rumuzun</label>
-        <div class="fld"><span>👤</span><input id="ad" name="username" maxlength="16" autocomplete="username" placeholder="ör. Hızlı Kedi" value="${esc(k?.ad || '')}"></div>
-        <div id="oyn">
-          <label class="lbl" for="kod">Yarışma kodu</label>
-          <div class="fld"><span>#</span><input class="kod" id="kod" inputmode="numeric" maxlength="4" placeholder="••••" value="${esc(P.get('kod') || '')}"></div>
-          <div class="lbl" style="margin-top:8px">Simgen</div>
-          <div class="av" id="avs">${AVATAR.map((a) => `<button type="button" data-a="${a}" class="${a === av ? 'on' : ''}">${a}</button>`).join('')}</div>
-        </div>
-        <div id="yon" hidden>
-          <label class="lbl" for="pw">Şifre</label>
-          <div class="fld"><span>🔒</span><input id="pw" name="password" type="password" autocomplete="current-password" placeholder="Şifre"><button type="button" class="goz" id="goz" aria-label="Şifreyi göster">👁</button></div>
-          <label class="hat" style="margin-top:8px"><input type="checkbox" id="hat"> Bu bilgisayarda beni hatırla</label>
-        </div>
-        <div class="err" id="err" role="alert">${esc(hata || '')}</div>
-        <button class="gir" id="git" type="submit">Katıl ›</button>
-        <button class="lnk" id="mod" type="button" hidden>Yarışmacı olarak katılacağım</button>
-      </form>
-    </div>`;
+    APP.className = 'G'; document.title = MOD === 'yonetici' ? 'Bilgi Yarışması · Yönetici' : 'Bilgi Yarışması';
     const $ = (s) => APP.querySelector(s);
-    const yoneticiMi = () => !Giris.zorlaOyuncu && $('#ad').value.trim().toLocaleLowerCase('tr') === YONETICI;
-    const mod = () => {
-      const y = yoneticiMi();
-      $('#oyn').hidden = y; $('#yon').hidden = !y; $('#mod').hidden = !y;
-      $('#git').textContent = y ? 'Yönetici olarak gir ›' : 'Katıl ›'; $('#git').classList.toggle('admin', y);
-      $('#alt').textContent = y ? 'Yönetici girişi' : 'Kodu ve rumuzunu yaz, katıl!';
-    };
-    $('#ad').oninput = () => { Giris.zorlaOyuncu = false; mod(); };
-    $('#mod').onclick = () => { Giris.zorlaOyuncu = true; mod(); $('#kod').focus(); };
-    $('#goz').onclick = () => { const p = $('#pw'); p.type = p.type === 'password' ? 'text' : 'password'; };
-    $('#avs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; av = b.dataset.a; $('#avs').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); };
-    $('#kod').oninput = () => { $('#kod').value = $('#kod').value.replace(/\D/g, ''); };
     const hataGoster = (t) => { $('#err').textContent = t; const c = $('#kart'); c.classList.remove('salla'); void c.offsetWidth; c.classList.add('salla'); };
-    $('#fm').onsubmit = async (e) => {
-      e.preventDefault(); Ses._c();
-      const ad = $('#ad').value.trim().replace(/\s+/g, ' ');
-      if (yoneticiMi()) {
-        const sir = YONETICI + ':' + $('#pw').value;
+    if (MOD === 'yonetici') {
+      APP.innerHTML = `<div class="kart" id="kart">${LOGO}<h1>Bilgi Yarışması</h1><p class="alt">Yönetici girişi</p>
+      <form id="fm" autocomplete="on">
+        <label class="lbl" for="ku">Kullanıcı adı</label>
+        <div class="fld"><span>👤</span><input id="ku" name="username" autocomplete="username" placeholder="Kullanıcı adı"></div>
+        <label class="lbl" for="pw">Şifre</label>
+        <div class="fld"><span>🔒</span><input id="pw" name="password" type="password" autocomplete="current-password" placeholder="Şifre"><button type="button" class="goz" id="goz" aria-label="Şifreyi göster">👁</button></div>
+        <label class="hat" style="margin-top:8px"><input type="checkbox" id="hat"> Bu bilgisayarda beni hatırla</label>
+        <div class="err" id="err" role="alert">${esc(hata || '')}</div>
+        <button class="gir admin" id="git" type="submit">Giriş yap ›</button>
+      </form></div>`;
+      $('#goz').onclick = () => { const p = $('#pw'); p.type = p.type === 'password' ? 'text' : 'password'; };
+      $('#fm').onsubmit = async (e) => {
+        e.preventDefault(); Ses._c();
+        const sir = $('#ku').value.trim().toLocaleLowerCase('tr') + ':' + $('#pw').value;
         $('#git').disabled = true; $('#git').textContent = 'Kontrol ediliyor...';
         try { const bank = await Yonetici.coz(sir); Yonetici.sirYaz(sir, $('#hat').checked); Yonetici.basla(bank); }
-        catch (er) { $('#git').disabled = false; mod(); hataGoster('Şifre yanlış'); }
-        return;
-      }
-      const kod = $('#kod').value;
-      if (ad.length < 2) return hataGoster('Rumuz en az 2 harf olmalı');
+        catch (er) { $('#git').disabled = false; $('#git').textContent = 'Giriş yap ›'; hataGoster('Kullanıcı adı ya da şifre yanlış'); }
+      };
+      $('#ku').focus();
+      return;
+    }
+    const P = new URLSearchParams(location.search), k = Oyuncu.kayitliOku();
+    let av = k?.av || AVATAR[Math.floor(Math.random() * AVATAR.length)];
+    APP.innerHTML = `<div class="kart" id="kart">${LOGO}<h1>Bilgi Yarışması</h1><p class="alt">Kodu ve rumuzunu yaz, katıl!</p>
+      <form id="fm" autocomplete="off">
+        <label class="lbl" for="kod">Yarışma kodu</label>
+        <div class="fld"><span>#</span><input class="kod" id="kod" inputmode="numeric" maxlength="4" placeholder="••••" value="${esc(P.get('kod') || '')}"></div>
+        <label class="lbl" for="ad">Rumuzun</label>
+        <div class="fld"><span>👤</span><input id="ad" maxlength="16" placeholder="ör. Hızlı Kedi" value="${esc(k?.ad || '')}"></div>
+        <div class="lbl" style="margin-top:8px">Simgen</div>
+        <div class="av" id="avs">${AVATAR.map((a) => `<button type="button" data-a="${a}" class="${a === av ? 'on' : ''}">${a}</button>`).join('')}</div>
+        <div class="err" id="err" role="alert">${esc(hata || '')}</div>
+        <button class="gir" id="git" type="submit">Katıl ›</button>
+      </form></div>`;
+    $('#avs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; av = b.dataset.a; $('#avs').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); };
+    $('#kod').oninput = () => { $('#kod').value = $('#kod').value.replace(/\D/g, ''); if ($('#kod').value.length === 4 && !$('#ad').value) $('#ad').focus(); };
+    $('#fm').onsubmit = (e) => {
+      e.preventDefault(); Ses._c();
+      const kod = $('#kod').value, ad = $('#ad').value.trim().replace(/\s+/g, ' ');
       if (!/^\d{4}$/.test(kod)) return hataGoster('Yarışma kodu 4 haneli olmalı');
+      if (ad.length < 2) return hataGoster('Rumuz en az 2 harf olmalı');
       const eski = Oyuncu.kayitliOku();
       Oyuncu.basla({ kod, ad, av, id: eski && eski.kod === kod ? eski.id : Math.random().toString(36).slice(2, 10) });
     };
-    mod();
-    if (!$('#ad').value) $('#ad').focus(); else if (!$('#kod').value) $('#kod').focus();
+    if (!$('#kod').value) $('#kod').focus(); else $('#ad').focus();
   },
 };
-/* Açılış: QR ile gelen yarışmacı forma; yöneticinin hatırlanan oturumu varsa doğrudan yönetici ekranı */
 (async () => {
-  const sir = Yonetici.sirOku();
-  if (sir && !new URLSearchParams(location.search).has('kod')) {
-    try { return Yonetici.basla(await Yonetici.coz(sir)); } catch (e) { Yonetici.sirSil(); }
+  if (MOD === 'yonetici') {
+    const sir = Yonetici.sirOku();
+    if (sir) { try { return Yonetici.basla(await Yonetici.coz(sir)); } catch (e) { Yonetici.sirSil(); } }
   }
   Giris.goster();
 })();
