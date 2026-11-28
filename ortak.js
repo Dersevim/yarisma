@@ -48,6 +48,15 @@ const Ses = {
   yanlis() { [330, 247].forEach((f, i) => this.ton(f, 0.28, 'sawtooth', 0.12, i * 0.16)); },
   gong() { this.ton(196, 0.9, 'sine', 0.3); this.ton(392, 0.6, 'sine', 0.12); },
   giris() { this.ton(1200, 0.08, 'sine', 0.12); this.ton(1600, 0.1, 'sine', 0.1, 0.07); },
+  davul(sure) { // podyum öncesi davul
+    if (!this.ac) return;
+    try {
+      const c = this._c(), t0 = c.currentTime, buf = c.createBuffer(1, c.sampleRate * 0.08, c.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (d.length / 4));
+      let t = 0, ara = 0.18;
+      while (t < sure) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; g.gain.value = 0.25 + 0.35 * (t / sure); s.connect(g); g.connect(c.destination); s.start(t0 + t); t += ara; ara = Math.max(0.05, ara * 0.965); }
+    } catch (e) {}
+  },
   fanfar() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.ton(f, 0.25, 'triangle', 0.22, i * 0.14)); },
 };
 
@@ -67,3 +76,22 @@ function konfeti(n = 120) {
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const AVATAR = ['🐱', '🐶', '🦊', '🐼', '🐸', '🦁', '🐯', '🐨', '🐵', '🐰', '🦄', '🐧', '🐢', '🐙', '🦉', '🐝'];
+
+/* Arka plan müziği: dosyasız, kısık sesli döngü. Okuma ve açıklama anlarında susar. */
+const Muzik = {
+  ac: true, tip: null, zaman: null, adim: 0,
+  NOTA: { lobi: [523, 659, 784, 659, 587, 698, 880, 698], soru: [392, 392, 523, 392, 440, 440, 587, 440] },
+  cal(tip) {
+    if (!this.ac || this.tip === tip) return;
+    this.dur(); this.tip = tip; this.adim = 0;
+    const ms = tip === 'soru' ? 230 : 380;
+    this.zaman = setInterval(() => {
+      if (!Ses.ac) return;
+      const n = this.NOTA[tip], f = n[this.adim % n.length];
+      Ses.ton(f, tip === 'soru' ? 0.12 : 0.3, 'triangle', 0.035);
+      if (this.adim % 4 === 0) Ses.ton(f / 2, 0.25, 'sine', 0.05);
+      this.adim++;
+    }, ms);
+  },
+  dur() { clearInterval(this.zaman); this.zaman = null; this.tip = null; },
+};

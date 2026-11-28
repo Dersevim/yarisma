@@ -46,6 +46,8 @@ function mesaj(m) {
   if (m.sonuc && m.sonuc[ben.id]) toplam = m.sonuc[ben.id][2];
   ustBar();
   if (m.ph === 'lobi') lobi(m);
+  else if (m.ph === 'hazir') hazir(m);
+  else if (m.ph === 'oku') { if (yeni) oku(m); }
   else if (m.ph === 'soru') { if (yeni) soru(m); else bitis = Date.now() + m.kalan; }
   else if (m.ph === 'cevap') cevap(m);
   else if (m.ph === 'sira') sira(m);
@@ -59,6 +61,16 @@ function lobi(m) {
   <div class="pill">${m.oy.length} kişi katıldı</div>`;
 }
 
+function hazir(m) {
+  arkaplan(); clearInterval(sayac);
+  E.innerHTML = `<span class="pill">Soru ${m.qi + 1} / ${m.qn}</span>${m.konu ? `<p>${esc(m.konu)}</p>` : ''}${m.cift ? '<div class="cift pop">Son soru! Puanlar ×2</div>' : ''}<div class="geri nab" id="geri">3</div><h2>Hazır ol!</h2>`;
+  let n = 3; sayac = setInterval(() => { n--; const g = $('#geri'); if (!g || n <= 0) return clearInterval(sayac); g.textContent = n; g.classList.remove('nab'); void g.offsetWidth; g.classList.add('nab'); }, 1000);
+}
+function oku(m) {
+  arkaplan(); clearInterval(sayac);
+  E.innerHTML = `<span class="pill">Soru ${m.qi + 1} / ${m.qn}${m.cift ? ' · ×2' : ''}</span><div class="q big pop">${esc(m.soru)}</div>
+  <div class="okubar"><i style="animation-duration:${m.kalan}ms"></i></div><p>Acele etme, soruyu oku. Şıklar birazdan geliyor.</p>`;
+}
 function soru(m) {
   arkaplan(); secim = null; qiAktif = m.qi; clearInterval(gonderTimer);
   bitis = Date.now() + m.kalan;
@@ -89,17 +101,19 @@ function cevap(m) {
   const r = m.sonuc[ben.id]; // [ok, puan, toplam, sira, onceki, seri]
   if (!r || r[0] === null) {
     arkaplan('bad');
-    E.innerHTML = `<div class="res pop">⏰</div><h1>Cevap yok</h1><p>Doğru cevap:</p><div class="pill">${SIK[m.dogru].s} ${esc(m.dogruMetin)}</div>`;
+    E.innerHTML = `<div class="res pop">⏰</div><h1>Süre yetmedi</h1><p>Doğru cevap:</p><div class="pill">${SIK[m.dogru].s} ${esc(m.dogruMetin)}</div>${aciklama(m)}`;
     Ses.yanlis(); return;
   }
   if (r[0]) {
-    arkaplan('ok'); Ses.dogru();
-    E.innerHTML = `<div class="res pop">✓</div><h1>Doğru!</h1><div class="pill pop">+${r[1]} puan</div>${r[5] >= 2 ? `<p>🔥 ${r[5]} doğru üst üste</p>` : ''}`;
+    arkaplan('ok'); Ses.dogru(); titret([60]);
+    E.innerHTML = `<div class="res pop">✓</div><h1>Doğru!</h1><div class="pill pop">+${r[1]} puan</div>${r[5] >= 2 ? `<p>🔥 ${r[5]} doğru üst üste</p>` : ''}${aciklama(m)}`;
   } else {
-    arkaplan('bad'); Ses.yanlis();
-    E.innerHTML = `<div class="res pop">✗</div><h1>Yanlış</h1><p>Doğru cevap:</p><div class="pill">${SIK[m.dogru].s} ${esc(m.dogruMetin)}</div>`;
+    arkaplan('bad'); Ses.yanlis(); titret([120, 80, 120]);
+    E.innerHTML = `<div class="res pop">✗</div><h1>Bu sefer olmadı</h1><p>Doğru cevap:</p><div class="pill">${SIK[m.dogru].s} ${esc(m.dogruMetin)}</div>${aciklama(m)}<p>Bir sonrakinde yaparsın!</p>`;
   }
 }
+function aciklama(m) { return m.why ? `<div class="why">💡 ${esc(m.why)}</div>` : ''; }
+function titret(d) { try { navigator.vibrate && navigator.vibrate(d); } catch (e) {} }
 function hareket(r) {
   if (!r[4] || r[4] === r[3]) return '<span class="mv">= yerini korudu</span>';
   return r[4] > r[3] ? `<span class="mv">▲ ${r[4] - r[3]} sıra yükseldin</span>` : `<span class="mv">▼ ${r[3] - r[4]} sıra düştün</span>`;
@@ -108,7 +122,7 @@ function sira(m) {
   arkaplan(); const r = m.sonuc[ben.id];
   if (!r) return;
   E.innerHTML = `<p>Sıralaman</p><div class="rank pop">${r[3]}.</div>${hareket(r)}<div class="pill">${r[2]} puan</div>
-  <p>${r[3] === 1 ? 'Zirvedesin! 👑' : r[3] <= 3 ? 'Podyumdasın, bırakma!' : 'Hızlı cevap daha çok puan getirir!'}</p>`;
+  <p>${r[3] === 1 ? 'Zirvedesin! 👑' : r[7] ? (r[8] > 0 ? `${esc(r[7])} ile arandaki fark ${r[8]} puan. Yetişebilirsin!` : `${esc(r[7])} ile başa baş gidiyorsunuz!`) : ''}</p>`;
 }
 function son(m) {
   const r = m.sonuc[ben.id]; arkaplan(r && r[3] <= 3 ? 'ok' : '');
