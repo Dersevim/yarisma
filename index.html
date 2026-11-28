@@ -222,6 +222,8 @@ body{font-family:var(--body);color:#fff;background:linear-gradient(160deg,var(--
 <script>
 /* Giriş: ana adres yarışmacı girişi, /yonetici adresi yönetici girişi */
 const LOGO = `<div class="logo" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M20 10h24v6h10v6c0 8-6 13-12 14-2 5-5 7-8 8v6h8v6H22v-6h8v-6c-3-1-6-3-8-8-6-1-12-6-12-14v-6h10z" fill="#FFD54F"/><circle cx="32" cy="24" r="6" fill="#fff" opacity=".7"/></svg></div>`;
+function kuOku() { try { return localStorage.getItem('yarisma-ku') || ''; } catch (e) { return ''; } }
+function kuYaz(v) { try { v ? localStorage.setItem('yarisma-ku', v) : localStorage.removeItem('yarisma-ku'); } catch (e) {} }
 const Giris = {
   goster(hata) {
     APP.className = 'G'; document.title = MOD === 'yonetici' ? 'Bilgi Yarışması · Yönetici' : 'Bilgi Yarışması';
@@ -231,10 +233,10 @@ const Giris = {
       APP.innerHTML = `<div class="kart" id="kart">${LOGO}<h1>Bilgi Yarışması</h1><p class="alt">Yönetici girişi</p>
       <form id="fm" autocomplete="on">
         <label class="lbl" for="ku">Kullanıcı adı</label>
-        <div class="fld"><span>👤</span><input id="ku" name="username" autocomplete="username" placeholder="Kullanıcı adı"></div>
+        <div class="fld"><span>👤</span><input id="ku" name="username" autocomplete="username" placeholder="Kullanıcı adı" value="${esc(kuOku())}"></div>
         <label class="lbl" for="pw">Şifre</label>
         <div class="fld"><span>🔒</span><input id="pw" name="password" type="password" autocomplete="current-password" placeholder="Şifre"><button type="button" class="goz" id="goz" aria-label="Şifreyi göster">👁</button></div>
-        <label class="hat" style="margin-top:8px"><input type="checkbox" id="hat"> Bu bilgisayarda beni hatırla</label>
+        <label class="hat" style="margin-top:8px"><input type="checkbox" id="hat" ${kuOku() ? 'checked' : ''}> Bu bilgisayarda beni hatırla</label>
         <div class="err" id="err" role="alert">${esc(hata || '')}</div>
         <button class="gir admin" id="git" type="submit">Giriş yap ›</button>
       </form></div>`;
@@ -243,10 +245,10 @@ const Giris = {
         e.preventDefault(); Ses._c();
         const sir = $('#ku').value.trim().toLocaleLowerCase('tr') + ':' + $('#pw').value;
         $('#git').disabled = true; $('#git').textContent = 'Kontrol ediliyor...';
-        try { const bank = await Yonetici.coz(sir); Yonetici.sirYaz(sir, $('#hat').checked); Yonetici.basla(bank); }
+        try { const bank = await Yonetici.coz(sir); Yonetici.sirYaz(sir, $('#hat').checked); kuYaz($('#hat').checked ? $('#ku').value.trim() : ''); Yonetici.basla(bank); }
         catch (er) { $('#git').disabled = false; $('#git').textContent = 'Giriş yap ›'; hataGoster('Kullanıcı adı ya da şifre yanlış'); }
       };
-      $('#ku').focus();
+      if ($('#ku').value) $('#pw').focus(); else $('#ku').focus();
       return;
     }
     const P = new URLSearchParams(location.search), k = Oyuncu.kayitliOku();
