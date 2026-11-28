@@ -49,7 +49,7 @@ function soruIst(q) { const k = BANK.sets[q.s] || ''; return (PS.gecmis?.sorular
 function konuIst(k) { return (PS.gecmis?.konular || []).find((x) => x.konu === k); }
 function kurulum() { panel(PS.sayfa); }
 async function panel(sayfa) {
-  PS.sayfa = sayfa || 'baslat'; document.documentElement.classList.remove('menuacik');
+  PS.sayfa = sayfa || 'baslat'; document.documentElement.classList.remove('menuacik'); if (PS.sayfa === 'baslat') PS.ysKonu = null; // kaydedilecek konu her açılışta bilinçli seçilir
   const M = [['baslat', '🚀', 'Yarışma başlat'], ['banka', '📚', 'Soru bankası'], ['arsiv', '🗄️', 'Arşiv (kaynaklar)'], ['geri', '🌱', 'Geri bildirim'], ['gecmis', '🕘', 'Geçmiş yarışmalar'], ['sinif', '👩‍🎓', 'Sınıf listesi']];
   const aktifAd = (M.find((m) => m[0] === PS.sayfa) || M[0]);
   let dar = !matchMedia('(min-width:1101px)').matches; try { const v = localStorage.getItem('yarisma-menu'); if (v) dar = v === 'kapali'; } catch (e) {}
@@ -110,7 +110,7 @@ function sBaslat() {
     <label class="lbl">Soru</label><textarea id="ys-metin" rows="2" placeholder="ör. Abdestin farzı kaçtır?"></textarea>
     <div class="f2"><div><label class="lbl">✓ Doğru cevap</label><input id="ys-dogru"></div>${[1, 2, 3].map((k) => `<div><label class="lbl">✗ Yanlış ${k}${k > 1 ? ' (isteğe bağlı)' : ''}</label><input class="ys-yan"></div>`).join('')}</div>
     <label class="lbl">💡 Açıklama (isteğe bağlı)</label><input id="ys-aciklama">
-    <div class="ekleb"><span class="lbl">Kaydedilecek konu</span><select id="ys-konu">${Object.entries(BANK.sets).map(([k, ad]) => `<option value="${k}" ${k === PS.ysKonu ? 'selected' : ''}>${esc(ad)}</option>`).join('')}<option value="__yeni">＋ Yeni konu oluştur...</option></select><button class="btn ana" id="ys-ekle">＋ Ekle</button></div>
+    <div class="ekleb"><span class="lbl">Kaydedilecek konu</span><select id="ys-konu"><option value="" ${PS.ysKonu && BANK.sets[PS.ysKonu] ? '' : 'selected'} disabled>Seç...</option>${Object.entries(BANK.sets).map(([k, ad]) => `<option value="${k}" ${k === PS.ysKonu ? 'selected' : ''}>${esc(ad)}</option>`).join('')}<option value="__yeni">＋ Yeni konu oluştur...</option></select><button class="btn ana" id="ys-ekle">＋ Ekle</button></div>
     <p class="ip">Soru seçtiğin konuya kalıcı olarak kaydedilir ve bu yarışmaya da seçilir.</p>
     <details><summary class="lbl" style="cursor:pointer">Toplu ekle (her satıra: Soru | Doğru | Yanlış | Yanlış)</summary>
       <textarea id="ek" rows="4" style="width:100%;margin-top:6px" placeholder="Kur'an kaç sureden oluşur? | 114 | 110 | 120">${esc(PS.ekSorular)}</textarea>
@@ -133,8 +133,8 @@ function sBaslat() {
     PS.secili = new Set(sirali.map((x) => x.i)); sBaslatKoru(); $('#adet').value = sirali.length; $('#kar').checked = false; toast('En az bilinen ' + sirali.length + ' soru seçildi');
   };
   $('#ek').oninput = () => (PS.ekSorular = $('#ek').value);
-  const konuSec = async () => { let k = $('#ys-konu').value; if (k !== '__yeni') return k; const ad = await sor('Yeni konunun adı', ''); if (!ad) return null; const id = await Veri.rpc('konu_kaydet', { s: SIR, p_id: null, p_ad: ad }); return String(id); };
-  $('#ys-konu').onchange = async (e) => { if (e.target.value === '__yeni') { try { const k = await konuSec(); if (k) { await bankaYukle(); PS.ysKonu = k; sBaslatKoru(); } else e.target.value = Object.keys(BANK.sets)[0]; } catch (er) { toast(er.message); } } else PS.ysKonu = e.target.value; };
+  const konuSec = async () => { let k = $('#ys-konu').value; if (!k) { toast('Önce kaydedilecek konuyu seç'); $('#ys-konu').focus(); return null; } if (k !== '__yeni') return k; const ad = await sor('Yeni konunun adı', ''); if (!ad) return null; const id = await Veri.rpc('konu_kaydet', { s: SIR, p_id: null, p_ad: ad }); return String(id); };
+  $('#ys-konu').onchange = async (e) => { if (e.target.value === '__yeni') { try { const k = await konuSec(); if (k) { await bankaYukle(); PS.ysKonu = k; sBaslatKoru(); } else e.target.value = PS.ysKonu && BANK.sets[PS.ysKonu] ? PS.ysKonu : ''; } catch (er) { toast(er.message); } } else PS.ysKonu = e.target.value; };
   const ekle = async (liste) => {
     const k = await konuSec(); if (!k) return; let n = 0;
     for (const p of liste) { try { const id = await Veri.rpc('soru_kaydet', { s: SIR, p: { ...p, konu_id: +k } }); PS.secili.add(id); n++; } catch (e) { toast(e.message); } }
