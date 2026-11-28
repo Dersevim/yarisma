@@ -52,9 +52,11 @@ async function panel(sayfa) {
   PS.sayfa = sayfa || 'baslat';
   const M = [['baslat', '🚀', 'Yarışma başlat'], ['banka', '📚', 'Soru bankası'], ['geri', '🌱', 'Geri bildirim'], ['gecmis', '🕘', 'Geçmiş yarışmalar'], ['sinif', '👩‍🎓', 'Sınıf listesi'], ['arsiv', '🗄️', 'Arşiv (kaynaklar)']];
   E.innerHTML = `<div class="panel"><nav class="pmenu">${M.map(([k, i, a]) => `<button data-s="${k}" class="${k === PS.sayfa ? 'on' : ''}"><span>${i}</span>${a}</button>`).join('')}
-    <div class="dongu"><b>Öğrenme döngüsü</b><span>Yarışma</span>↓<span>Sonuç kaydı</span>↓<span>Geri bildirim</span>↓<span>Tekrar ve yeni soru</span></div></nav>
+    <div class="dongu"><b>Öğrenme döngüsü</b><span>Yarışma</span>↓<span>Sonuç kaydı</span>↓<span>Geri bildirim</span>↓<span>Tekrar ve yeni soru</span></div><button class="hcik" id="hcik"><span>⎋</span>Hesaptan çık</button></nav>
     <section class="psayfa" id="psayfa"><div class="yuk">Yükleniyor...</div></section></div>`;
-  E.querySelector('.pmenu').onclick = (e) => { const b = e.target.closest('button'); if (b) panel(b.dataset.s); };
+  E.querySelector('.pmenu').onclick = (e) => { const b = e.target.closest('button'); if (b && b.dataset.s) panel(b.dataset.s); };
+  $('#hcik').onclick = hesapCik;
+  const yc = $('#cikis'); if (yc) yc.hidden = true;
   await veriYukle();
   if (!PS.secili) PS.secili = new Set(BANK.q.filter((q) => !q.taslak).map((q) => q.id));
   ({ baslat: sBaslat, banka: sBanka, geri: sGeri, gecmis: sGecmis, sinif: sSinif, arsiv: sArsiv })[PS.sayfa]();
@@ -407,7 +409,7 @@ function sikBaslat() {
   G.ph = 'soru'; G.qBas = Date.now() + 300; kaydet();
   goster(); yayinla(); Ses.ton(880, 0.15, 'triangle', 0.15); Muzik.cal('soru');
   const qi = G.qi; // deneme oyuncuları birkaç saniye içinde rastgele cevap verir (%60 doğru)
-  Object.entries(G.oy).filter(([, o]) => o.bot).forEach(([id]) => setTimeout(() => {
+  Object.entries(G.oy).filter(([, o]) => o.bot && !o.ben).forEach(([id]) => setTimeout(() => {
     if (!G || G.ph !== 'soru' || G.qi !== qi) return; const q = G.sorular[qi];
     const c = Math.random() < 0.6 ? q.c : Math.floor(Math.random() * q.o.length);
     mesaj({ t: 'cvp', id, qi, c });
@@ -448,7 +450,7 @@ function cevapla() {
 }
 async function ileri() {
   if (!G) return;
-  if (G.ph === 'lobi') { if (!Object.keys(G.oy).length) { if (!(await onay('Henüz katılan yok. Yarışmayı prova olarak baştan sona görmek ister misin?', 'Prova yap'))) return; G.prova = true; } soruBaslat(); }
+  if (G.ph === 'lobi') { if (!Object.values(G.oy).some((o) => !o.bot)) { if (!(await onay('Henüz katılan yok. Prova yapmak ister misin? Şıklara tıklayarak sen de cevap verebilirsin.', 'Prova yap'))) return; G.prova = true; G.oy.prova = { ad: 'Sen (prova)', av: '🎤', top: 0, seri: 0, dogru: 0, sira: 0, bot: true, ben: true }; } soruBaslat(); }
   else if (G.ph === 'hazir' || G.ph === 'oku') { clearTimeout(akisT); sikBaslat(); }
   else if (G.ph === 'soru') cevapla();
   else if (G.ph === 'cevap') { G.ph = 'sira'; kaydet(); goster(); yayinla(); }
@@ -459,6 +461,7 @@ async function ileri() {
 
 /* ---------- ekranlar ---------- */
 function goster() {
+  const yc = $('#cikis'); if (yc) yc.hidden = false;
   if (G.ph === 'lobi') lobi();
   else if (G.ph === 'soru') soruEkrani();
   else if (G.ph === 'cevap') cevapEkrani();
@@ -520,7 +523,7 @@ function tekrarEkrani() {
   <div class="tekrar">${l.map((x, k) => `<div class="tk up" style="--i:${k}"><div class="tq">${esc(x.q.t)}</div><div class="ta">✓ ${esc(x.q.o[x.q.c])}</div>${x.q.why ? `<div class="tw">💡 ${esc(x.q.why)}</div>` : ''}<div class="tp">${x.s.bilen} / ${x.s.cevap} kişi bildi</div></div>`).join('') || '<p style="text-align:center">Tekrar edilecek soru yok.</p>'}</div>
   <div style="display:flex;justify-content:space-between;margin-top:auto"><button class="btn" id="geriP">‹ Podyuma dön</button><button class="btn ana" id="yeni">Yeni yarışma</button></div>`;
   $('#geriP').onclick = () => { G.ph = 'son'; kaydet(); goster(); };
-  $('#yeni').onclick = () => $('#sifirla').click();
+  $('#yeni').onclick = () => $('#cikis').click();
 }
 function soruEkrani() {
   const q = G.sorular[G.qi];
@@ -534,6 +537,13 @@ function soruEkrani() {
   ${sikHtml(q, false)}
   <div style="display:flex;justify-content:flex-end"><button class="btn" id="atla">Süreyi bitir ›</button></div>`;
   $('#atla').onclick = cevapla;
+  if (G.oy.prova) {
+    const ops = document.querySelectorAll('#E .opts .o, .opts .o');
+    const sec = (i) => { ops.forEach((o, j) => o.classList.toggle(j === i ? 'secildi' : 'dim', true)); };
+    if (G.cv.prova) sec(G.cv.prova.c);
+    ops.forEach((o, i) => { o.classList.add('tik'); o.onclick = () => { if (G.ph !== 'soru' || G.cv.prova) return; sec(i); mesaj({ t: 'cvp', id: 'prova', qi: G.qi, c: i }); }; });
+    E.insertAdjacentHTML('beforeend', '<p class="provaip">🎤 Prova: bir şıkka tıklayarak cevap ver</p>');
+  }
 }
 function cevapEkrani() {
   const q = G.sorular[G.qi];
@@ -620,14 +630,14 @@ function iskelet() {
   APP.className = 'Y';
   APP.innerHTML = `<div class="bg" aria-hidden="true"><i style="width:40vw;height:40vw;left:-10vw;top:-10vw"></i><i style="width:30vw;height:30vw;right:-8vw;bottom:-8vw;animation-delay:-5s"></i><i style="width:14vw;height:14vw;right:20vw;top:6vh;animation-delay:-9s"></i></div>
   <main id="ekran"></main>
-  <div class="bar"><img class="blogo" src="${KOK}logo.png" alt="Dersevim"><button id="ses" title="Ses (M)">${Ses.ac ? '🔊 Ses' : '🔇 Sessiz'}</button><button id="muz" title="Müzik">${Muzik.ac ? '🎵 Müzik' : '🎵 Kapalı'}</button><button id="tam" title="Tam ekran (F)">⛶ Tam ekran</button><span class="sp"></span><span id="durum" style="font-weight:800;opacity:.8"></span><button id="sifirla" title="Yarışmayı kapat">✕ Yeni yarışma</button><button id="cikis" title="Oturumu kapat">⎋ Çıkış</button></div>`;
+  <div class="bar"><img class="blogo" src="${KOK}logo.png" alt="Dersevim"><button id="ses" title="Ses (M)">${Ses.ac ? '🔊 Ses' : '🔇 Sessiz'}</button><button id="muz" title="Müzik">${Muzik.ac ? '🎵 Müzik' : '🎵 Kapalı'}</button><button id="tam" title="Tam ekran (F)">⛶ Tam ekran</button><span class="sp"></span><span id="durum" style="font-weight:800;opacity:.8"></span><button id="cikis" title="Yarışmayı kapat, kontrol paneline dön" hidden>⎋ Yarışmadan çık</button></div>`;
   E = $('#ekran');
   $('#ses').onclick = () => { Ses.ac = !Ses.ac; $('#ses').textContent = Ses.ac ? '🔊 Ses' : '🔇 Sessiz'; };
   $('#muz').onclick = () => { Muzik.ac = !Muzik.ac; $('#muz').textContent = Muzik.ac ? '🎵 Müzik' : '🎵 Kapalı'; if (!Muzik.ac) Muzik.dur(); else if (G && G.ph === 'lobi') Muzik.cal('lobi'); else if (G && G.ph === 'soru') Muzik.cal('soru'); };
   $('#tam').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
-  $('#sifirla').onclick = async () => { if (G && !(await onay('Bu yarışma kapatılsın mı? Puanlar silinir.', 'Kapat'))) return; durdur(); try { localStorage.removeItem('yarisma-sunucu'); } catch (e) {} kurulum(); };
-  $('#cikis').onclick = async () => { if (G && !(await onay('Çıkış yapılsın mı? Açık yarışma kapanır.', 'Çıkış yap'))) return; durdur(); BANK = null; sirSil(); try { localStorage.removeItem('yarisma-sunucu'); } catch (e) {} AKTIF = false; Giris.goster(); };
+  $('#cikis').onclick = async () => { if (G && G.ph !== 'tekrar' && G.ph !== 'rozet' && !(await onay('Yarışmadan çıkılsın mı? Yarışma kapanır, kontrol paneline dönersin.', 'Yarışmadan çık'))) return; durdur(); try { localStorage.removeItem('yarisma-sunucu'); } catch (e) {} kurulum(); };
 }
+async function hesapCik() { if (!(await onay('Hesaptan çıkılsın mı? Tekrar girmek için kullanıcı adı ve şifre gerekir.', 'Hesaptan çık'))) return; durdur(); BANK = null; sirSil(); try { localStorage.removeItem('yarisma-sunucu'); } catch (e) {} AKTIF = false; Giris.goster(); }
 function durdur() { clearTimeout(akisT); Muzik.dur(); clearInterval(tick); clearInterval(yayinT); if (ch) ch.kapat(); ch = null; G = null; const d = $('#durum'); if (d) d.textContent = ''; }
 addEventListener('keydown', (e) => {
   if (!AKTIF || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
