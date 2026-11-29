@@ -40,10 +40,24 @@ async function bankaYukle() {
   if (BANK.q[0] && BANK.q[0].id == null) BANK.q.forEach((q, i) => (q.id = 'e' + i));
 }
 async function veriYukle(zorla) {
-  await bankaYukle(); PS.bankaHazir = true; // her sayfa açılışında güncel banka (başka yerden eklenen sorular da görünür)
-  if (PS.gecmis && !zorla) return;
-  try { const [g, l] = await Promise.all([Veri.rpc('gecmis', { s: SIR, p_sinif: SINIF }), Veri.rpc('sinif_listesi', { s: SIR })]); PS.gecmis = g; PS.liste = l || []; }
-  catch (e) { PS.gecmis = { ogrenciler: [], yarismalar: [], konular: [], sorular: [] }; PS.liste = PS.liste || []; toast('Geçmiş yüklenemedi'); }
+  // banka ile geçmiş aynı anda istenir (girişte bir ağ turu kazanılır)
+  const gerek = !PS.gecmis || zorla;
+  const [, gl] = await Promise.all([bankaYukle(), gerek ? Promise.all([Veri.rpc('gecmis', { s: SIR, p_sinif: SINIF }), Veri.rpc('sinif_listesi', { s: SIR })]).catch((e) => e) : null]);
+  PS.bankaHazir = true;
+  if (!gerek) return;
+  if (gl instanceof Error || !gl) { PS.gecmis = { ogrenciler: [], yarismalar: [], konular: [], sorular: [] }; PS.liste = PS.liste || []; toast('Geçmiş yüklenemedi'); }
+  else { PS.gecmis = gl[0]; PS.liste = gl[1] || []; }
+}
+/* sayfa geçişinde banka arkada yenilenir; değiştiyse ve sayfada yazılmış bir şey yoksa sayfa yeniden çizilir */
+let arkaNo = 0;
+async function arkaYenile(sayfaCiz) {
+  const no = ++arkaNo, sayfa = PS.sayfa, once = JSON.stringify(BANK);
+  await veriYukle();
+  if (no !== arkaNo || sayfa !== PS.sayfa || G || JSON.stringify(BANK) === once) return;
+  const kutu = P(); if (!kutu || sayfa === 'arsiv') return;
+  const yaziyor = [...kutu.querySelectorAll('input,textarea')].some((e) => (e.type === 'checkbox' || e.type === 'radio' ? e.checked !== e.defaultChecked : e.value !== e.defaultValue));
+  if (yaziyor || (document.activeElement && kutu.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) return;
+  sayfaCiz();
 }
 function soruIst(q) { const k = BANK.sets[q.s] || ''; return (PS.gecmis?.sorular || []).find((x) => x.soru === q.t && x.konu === k); }
 function konuIst(k) { return (PS.gecmis?.konular || []).find((x) => x.konu === k); }
@@ -65,9 +79,13 @@ async function panel(sayfa) {
   $('#mgizle').onclick = () => sabitle(true); $('#mperde').onclick = $('#mkapa').onclick = () => menuAc(false);
   $('#hcik').onclick = hesapCik;
   const yc = $('#cikis'); if (yc) yc.hidden = true; const lb = $('#lider'); if (lb) lb.hidden = true; // panelde lider tablosu sol menüde
-  await veriYukle();
+  if (bekleyenOku() && !bekGonderiliyor) bekleyenGonder(); // önceki yarışmadan kalan kaydedilmemiş sonuç
+  const ciz = () => ({ baslat: sBaslat, banka: sBanka, geri: sGeri, gecmis: sGecmis, sinif: sSinif, arsiv: sArsiv })[PS.sayfa]();
+  const ilk = !PS.bankaHazir || !PS.gecmis; // geçmiş silindiyse (yarışma kaydı sonrası) yine beklenir
+  if (ilk) await veriYukle(); // girişte bir kez beklenir; sonraki geçişler eldeki bankayla anında açılır
   if (!PS.secili) PS.secili = new Set(); // başta hiçbir konu seçili gelmez
-  ({ baslat: sBaslat, banka: sBanka, geri: sGeri, gecmis: sGecmis, sinif: sSinif, arsiv: sArsiv })[PS.sayfa]();
+  ciz();
+  if (!ilk) arkaYenile(ciz);
 }
 const P = () => $('#psayfa');
 
@@ -780,8 +798,28 @@ async function sonucKaydet() {
   const veri = { kod: G.kod, sinif: SINIF, konular: [...new Set(G.sorular.map((q) => q.konu))], soru_sayisi: G.sorular.length, puan_modu: G.pmod,
     sonuclar: Object.entries(G.oy).filter(([, o]) => !o.bot).map(([id, o]) => ({ ogrenci_id: o.ogr || '', uye: o.uye || '', rumuz: o.ad, puan: o.top, dogru: o.dogru, cevaplanan: o.cevapSay || 0, sira: o.sira, rozetler: R[id] || [], sure_ms: o.sureT || 0 })),
     cevaplar: G.kayit };
-  try { await Veri.rpc('sonuc_kaydet', { s: SIR, veri }); G.kaydedildi = true; kaydet(); PS.gecmis = null; toast('✓ Sonuçlar geçmişe kaydedildi'); }
-  catch (e) { toast('Sonuçlar kaydedilemedi: ' + e.message); }
+  G.kaydedildi = true; kaydet(); // tekrar tekrar kaydedilmesin; asıl güvence bekleyen kayıt
+  bekleyenYaz(veri); bekleyenGonder();
+}
+/* kayıt güvenliği: sonuç önce tarayıcıya yazılır, buluta gidince silinir; 3 deneme, olmazsa ekranda tekrar butonu kalır */
+const BEK_KEY = 'yarisma-bekleyen-sonuc';
+function bekleyenOku() { try { return JSON.parse(localStorage.getItem(BEK_KEY) || 'null'); } catch (e) { return null; } }
+function bekleyenYaz(v) { try { v ? localStorage.setItem(BEK_KEY, JSON.stringify(v)) : localStorage.removeItem(BEK_KEY); } catch (e) {} }
+let bekGonderiliyor = false;
+async function bekleyenGonder(elle) {
+  const veri = bekleyenOku(); if (!veri || bekGonderiliyor || !SIR) return;
+  bekGonderiliyor = true; bekButon(false);
+  for (let i = 0; i < (elle ? 1 : 3); i++) {
+    try { await Veri.rpc('sonuc_kaydet', { s: SIR, veri }); bekleyenYaz(null); bekGonderiliyor = false; PS.gecmis = null; toast('✓ Sonuçlar geçmişe kaydedildi'); return; }
+    catch (e) { if (i < (elle ? 0 : 2)) await new Promise((r) => setTimeout(r, [2000, 5000][i])); else toast('Sonuçlar kaydedilemedi: ' + e.message); }
+  }
+  bekGonderiliyor = false; bekButon(true);
+}
+function bekButon(goster) {
+  let b = document.getElementById('bekBtn');
+  if (!goster) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('button'); b.id = 'bekBtn'; b.type = 'button'; document.body.appendChild(b); b.onclick = () => bekleyenGonder(true); }
+  b.textContent = '⚠ Sonuçlar kaydedilemedi · Tekrar kaydet';
 }
 function sonEkrani() {
   Muzik.dur(); sonucKaydet();
