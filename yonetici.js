@@ -344,7 +344,7 @@ async function sArsiv(acik, araIlk) {
     const ciz = () => { const bx = $('#metin'); bx.innerHTML = isaretle(m, 0, true); bx.scrollTop = 0;
       P().querySelector('.okb').classList.toggle('sonuclu', !!bul.length); konum(); };
     const oku = () => ciz();
-    const git = (n) => { if (n < 0 || n >= bul.length) return; aktif = n; P().querySelectorAll('.kl').forEach((e) => e.classList.toggle('on', +e.dataset.n === n)); const e = P().querySelector(`.kl[data-n="${n}"]`); if (e) e.scrollIntoView({ block: 'nearest' });
+    const git = (n) => { if (n < 0 || n >= bul.length) return; aktif = n; P().querySelectorAll('.kl').forEach((e) => e.classList.toggle('on', +e.dataset.n === n)); const e = P().querySelector(`.kl[data-n="${n}"]`), kl = $('#kliste'); if (e && kl) { const ky = e.offsetTop; if (ky < kl.scrollTop || ky + e.offsetHeight > kl.scrollTop + kl.clientHeight) kl.scrollTop = Math.max(0, ky - 8); }
       const bx = $('#metin'); bx.querySelectorAll('mark.cur').forEach((x) => x.classList.remove('cur')); const mk = bx.querySelector(`mark[data-n="${n}"]`);
       if (mk) { mk.classList.add('cur'); bx.scrollTop = Math.max(0, mk.offsetTop - bx.clientHeight / 2); } konum(); };
     const liste = () => {
@@ -374,6 +374,13 @@ async function sArsiv(acik, araIlk) {
     P().querySelector('.arasil[data-for=ara]').onclick = () => { $('#ara').value = ''; ara(''); $('#ara').focus(); };
     $('#oGeri').onclick = () => { if (bul.length) git(aktif > 0 ? aktif - 1 : bul.length - 1); };
     $('#oIleri').onclick = () => { if (bul.length) git(aktif < bul.length - 1 ? aktif + 1 : 0); };
+    /* iç kutular: tekerlek önce sayfayı kaydırır, kutu tam görünür olunca kutunun içi kayar; kutu ucuna gelince sayfa devam eder */
+    const ps = P().closest('.psayfa') || P();
+    const icKaydir = (el) => el && el.addEventListener('wheel', (e) => { let d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? ps.clientHeight : 1); if (!d) return;
+      const pr = ps.getBoundingClientRect(), br = el.getBoundingClientRect();
+      if (d > 0 && br.bottom > pr.bottom + 1 && ps.scrollTop + ps.clientHeight < ps.scrollHeight - 1) { e.preventDefault(); ps.scrollTop += Math.min(d, br.bottom - pr.bottom); }
+      else if (d < 0 && br.top < pr.top - 1 && ps.scrollTop > 0) { e.preventDefault(); ps.scrollTop += Math.max(d, br.top - pr.top); } }, { passive: false });
+    icKaydir($('#metin')); icKaydir($('#kliste'));
     let kT = 0; $('#metin').onscroll = () => { if (kT) return; kT = requestAnimationFrame(() => { kT = 0; konum(); }); };
     $('#metin').onclick = (e) => { const mk = e.target.closest('mark[data-n]'); if (mk) git(+mk.dataset.n); };
     ara(araIlk || '');
