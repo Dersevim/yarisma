@@ -218,8 +218,8 @@ function sBanka(duzen) {
       <div><label class="lbl">📖 Kaynak (Arşiv)</label><select class="f-kaynak"><option value="">Kaynak yok</option>${Object.entries(BANK.kaynaklar || {}).map(([k, b]) => `<option value="${k}" ${q && String(q.kid) === k ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></div>
       <div><label class="lbl">Kaynaktaki yeri (sayfa, madde)</label><input class="f-kyer" value="${esc(q ? q.kyer : '')}" placeholder="ör. Küfr bahsi, madde 88"></div></div>
     <div class="fbtn"><button class="btn2 f-vaz">Vazgeç</button><button class="btn ana f-kay">Kaydet</button></div></div>`;
-  P().innerHTML = `<div class="bara">${araKutu('bAra', PS.bAra, 'Soru bankasında ara: soru, cevap, açıklama ya da konu')}</div>
-  <div class="bbas"><h2>Soru bankası</h2><span class="ip">${BANK.q.length} soru, ${konular.length} konu</span></div>
+  P().innerHTML = `<div class="bbas"><h2>Soru bankası</h2><span class="ip">${BANK.q.length} soru, ${konular.length} konu</span></div>
+  <div class="bara">${araKutu('bAra', PS.bAra, 'Soru bankasında ara: soru, cevap, açıklama ya da konu')}</div>
   ${ysHtml(!!PS.ysAcikS, 'Soru seçtiğin konuya kalıcı olarak kaydedilir.')}
   <div class="kekle"><button class="btn ana" id="kEkle">＋ Konu ekle</button><button class="btn tbtn ${tMod ? 'on' : ''} ${taslaklar.length ? '' : 'bos'}" id="tGoster" ${taslaklar.length ? '' : 'aria-disabled="true" title="Onay bekleyen soru yok"'}>${taslaklar.length ? '📝' : '✓'} Onay bekleyen sorular <b>${taslaklar.length}</b></button></div>
   <div class="ktab">${konular.map(([k, ad]) => { const ki = konuIst(ad); return `<button data-k="${k}" class="${k === PS.konu && !coklu ? 'on' : ''}">${esc(ad)}<small ${ki ? `style="color:${oranRenk(ki.oran)}"` : ''}>${BANK.q.filter((q) => q.s === k).length} soru${BANK.q.some((q) => q.s === k && q.taslak) ? ', ' + BANK.q.filter((q) => q.s === k && q.taslak).length + ' taslak' : ''}${ki ? ', %' + ki.oran + ' bilindi' : ''}</small></button>`; }).join('')}</div>
@@ -414,8 +414,8 @@ async function sArsiv(acik, araIlk) {
     P().querySelectorAll('.kDuzA').forEach((b) => (b.onclick = () => kaynakForm(k)));
     return;
   }
-  P().innerHTML = `<div class="bara">${araKutu('aAra', PS.aAra, 'Arşivde ara: kitap adı ya da metnin içinde bir kelime')}</div>
-  <div class="bbas"><h2>Arşiv</h2><span class="ip">Soruların üretildiği kaynaklar. Sorular yalnız buradaki bilgilerden hazırlanır.</span></div>
+  P().innerHTML = `<div class="bbas"><h2>Arşiv</h2><span class="ip">Soruların üretildiği kaynaklar. Sorular yalnız buradaki bilgilerden hazırlanır.</span></div>
+  <div class="bara">${araKutu('aAra', PS.aAra, 'Arşivde ara: kitap adı ya da metnin içinde bir kelime')}</div>
   <div style="display:flex;justify-content:flex-end"><button class="btn ana" id="kEkleA">＋ Kaynak ekle</button></div>
   <div class="kaynaklar">${l.map((k) => `<button class="kyn" data-id="${k.id}" data-ara="${esc(norm([k.baslik, k.tur, k.aciklama].join(' ')))}"><span class="kt">${esc(k.tur)}</span><b>${esc(k.baslik)}</b><span class="ip kac"${k.aciklama ? ` title="${esc(k.aciklama)}"` : ''}>${k.soru} soru${k.taslak ? ', ' + k.taslak + ' taslak' : ''}${k.aciklama ? ', ' + esc(k.aciklama) : ''}</span></button>`).join('') || '<div class="pkart bos">Arşiv boş. "＋ Kaynak ekle" ile kitap, sunum ya da ders notu ekleyebilirsin. EPUB, TXT ve HTML dosyası yüklenebilir ya da metin yapıştırılabilir.</div>'}</div>`;
   P().querySelector('.kaynaklar').insertAdjacentHTML('afterend', '<div id="aMetin"></div>');
