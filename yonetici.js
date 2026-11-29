@@ -324,7 +324,7 @@ async function sArsiv(acik, araIlk) {
     <div class="pkart kara"><div class="kara-ust">${araKutu('ara', araIlk || '', 'Kaynakta ara: kelime ya da ifade')}<span class="ip" id="araS"></span></div>
       <div class="kara-g"><div class="kliste" id="kliste" hidden></div>
         <div class="okuyucu"><div class="okb"><button class="btn2" id="oGeri">‹ Önceki</button><span id="oKonum"></span><button class="btn2" id="oIleri">Sonraki ›</button></div><div class="metin" id="metin"></div></div></div></div>
-    <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn2 kDuzA">✏️ Bilgileri düzenle</button><button class="btn2 kSilA">🗑 Arşivden kaldır</button></div>`;
+    <div class="kbtn2 kalt"><button class="btn2 kDuzA">✏️ Bilgileri düzenle</button><button class="btn2 kSilA">🗑 Arşivden kaldır</button></div>`;
     /* arama motoru: her geçiş bulunduğu cümle + önceki ve sonraki cümle ile listelenir; tıklanınca okuyucu o yere gider */
     const m = k.metin || '', ML = harfDuz(m), PEN = 14000, SAYFA = 100;
     const AY = new Set(['.', '!', '?', '…']); // tek satır sonu cümleyi bölmez, boş satır (paragraf) böler
