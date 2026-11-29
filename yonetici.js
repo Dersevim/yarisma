@@ -71,7 +71,7 @@ async function panel(sayfa) {
     <nav class="pmenu" id="pmenu"><div class="mbas"><img src="${KOK}logo.png" alt=""><b>Yönetici</b><button class="mkapa" id="mkapa" aria-label="Menüyü kapat">✕</button></div><div class="must"><span><span class="hb">☰</span> Menü</span><button class="mgizle" id="mgizle" title="Menüyü gizle" aria-label="Menüyü gizle">«</button></div>${M.map(([k, i, a]) => `<button data-s="${k}" class="${k === PS.sayfa ? 'on' : ''}"><span>${i}</span>${a}</button>`).join('')}
     <button class="hcik" id="hcik"><span>⎋</span>Hesaptan çık</button></nav>
     <section class="psayfa" id="psayfa"><div class="yuk">Yükleniyor...</div></section></div>`;
-  E.querySelector('.pmenu').onclick = (e) => { const b = e.target.closest('button'); if (!b || !b.dataset.s) return; if (b.dataset.s === 'lider') { E.querySelector('.panel').classList.remove('acik'); document.documentElement.classList.remove('menuacik'); return liderTablosu(); } panel(b.dataset.s); };
+  E.querySelector('.pmenu').onclick = (e) => { const b = e.target.closest('button'); if (!b || !b.dataset.s) return; panel(b.dataset.s); };
   const pnl = E.querySelector('.panel'), menuAc = (on) => { pnl.classList.toggle('acik', on); document.documentElement.classList.toggle('menuacik', on); $('#mbtn').setAttribute('aria-expanded', on); };
   const genis = () => matchMedia('(min-width:700px)').matches;
   const sabitle = (kapali) => { pnl.classList.toggle('dar', kapali); try { localStorage.setItem('yarisma-menu', kapali ? 'kapali' : 'acik'); } catch (e) {} };
@@ -80,7 +80,7 @@ async function panel(sayfa) {
   $('#hcik').onclick = hesapCik;
   const yc = $('#cikis'); if (yc) yc.hidden = true; const lb = $('#lider'); if (lb) lb.hidden = true; // panelde lider tablosu sol menüde
   if (bekleyenOku() && !bekGonderiliyor) bekleyenGonder(); // önceki yarışmadan kalan kaydedilmemiş sonuç
-  const ciz = () => ({ baslat: sBaslat, banka: sBanka, geri: sGeri, gecmis: sGecmis, sinif: sSinif, arsiv: sArsiv })[PS.sayfa]();
+  const ciz = () => ({ baslat: sBaslat, banka: sBanka, geri: sGeri, gecmis: sGecmis, sinif: sSinif, arsiv: sArsiv, lider: sLider })[PS.sayfa]();
   const ilk = !PS.bankaHazir || !PS.gecmis; // geçmiş silindiyse (yarışma kaydı sonrası) yine beklenir
   if (ilk) await veriYukle(); // girişte bir kez beklenir; sonraki geçişler eldeki bankayla anında açılır
   if (!PS.secili) PS.secili = new Set(); // başta hiçbir konu seçili gelmez
@@ -851,16 +851,17 @@ function sonEkrani() {
 }
 /* 👑 Lider tablosu: kayıtlı yarışmaların toplamı; ekranda rumuz, istenirse gerçek ad */
 const LT = { donem: 'hepsi', ad: false };
-async function liderTablosu() {
-  let d = document.querySelector('.lt-perde');
+/* Lider tablosu: menüde sabit sayfa (sLider); yarışma sırasında alt çubuktaki 👑 açılır pencere olarak açar */
+function sLider() { P().innerHTML = '<h2>Lider tablosu</h2><div class="lt ltSayfa"><div class="yuk">Yükleniyor...</div></div>'; liderTablosu(P()); }
+async function liderTablosu(sayfa) {
+  let d = sayfa || document.querySelector('.lt-perde');
   if (!d) { d = document.createElement('div'); d.className = 'lt-perde'; document.body.appendChild(d); }
-  d.innerHTML = '<div class="lt"><div class="yuk">Yükleniyor...</div></div>';
-  const kapat = () => { d.remove(); removeEventListener('keydown', esck, true); };
+  if (!sayfa) d.innerHTML = '<div class="lt"><div class="yuk">Yükleniyor...</div></div>';
   const esck = (e) => { if (e.key === 'Escape') { e.stopPropagation(); kapat(); } };
-  addEventListener('keydown', esck, true);
-  d.onclick = (e) => { if (e.target === d) kapat(); };
+  const kapat = () => { if (sayfa) return; d.remove(); removeEventListener('keydown', esck, true); };
+  if (!sayfa) { addEventListener('keydown', esck, true); d.onclick = (e) => { if (e.target === d) kapat(); }; }
   let rows = [];
-  try { rows = (await Veri.rpc('lider_tablosu', { s: SIR, p_sinif: null })) || []; } catch (e) { d.querySelector('.lt').innerHTML = `<p>Lider tablosu açılamadı: ${esc(e.message)}</p><button class="btn" id="ltK">Kapat</button>`; $('#ltK').onclick = kapat; return; }
+  try { rows = (await Veri.rpc('lider_tablosu', { s: SIR, p_sinif: null })) || []; } catch (e) { d.querySelector('.lt').innerHTML = `<p>Lider tablosu açılamadı: ${esc(e.message)}</p>${sayfa ? '' : '<button class="btn" id="ltK">Kapat</button>'}`; if (!sayfa) $('#ltK').onclick = kapat; return; }
   const ciz = () => {
     const sinir = LT.donem === 'hafta' ? Date.now() - 7 * 864e5 : LT.donem === 'ay' ? Date.now() - 30 * 864e5 : 0;
     const m = {};
@@ -874,14 +875,14 @@ async function liderTablosu() {
     const isim = (o) => esc(LT.ad ? o.ad : o.rumuz) + (LT.ad && o.rumuz && o.rumuz !== o.ad ? ` <small>${esc(o.rumuz)}</small>` : '');
     const oran = (o) => (o.soru ? Math.round((100 * o.dogru) / o.soru) + '%' : '-');
     const pod = [l[1], l[0], l[2]];
-    d.querySelector('.lt').innerHTML = `<div class="lt-bas"><h2><span class="lt-tac">👑</span> Lider tablosu</h2><button class="lt-x" id="ltK" aria-label="Kapat">✕</button></div>
+    d.querySelector('.lt').innerHTML = `${sayfa ? '' : '<div class="lt-bas"><h2><span class="lt-tac">👑</span> Lider tablosu</h2><button class="lt-x" id="ltK" aria-label="Kapat">✕</button></div>'}
       <div class="lt-ara"><div class="lt-sek">${[['hafta', 'Bu hafta'], ['ay', 'Bu ay'], ['hepsi', 'Tüm zamanlar']].map(([k, a]) => `<button data-d="${k}" class="${LT.donem === k ? 'on' : ''}">${a}</button>`).join('')}</div>
       <label class="lt-adg"><input type="checkbox" id="ltAd" ${LT.ad ? 'checked' : ''}> Gerçek adları göster</label></div>
       ${l.length ? `<div class="lt-pod">${pod.map((o, i) => o ? `<div class="lt-p p${[2, 1, 3][i]}"><div class="lt-av">${[2, 1, 3][i] === 1 ? '👑' : [2, 1, 3][i] === 2 ? '🥈' : '🥉'}</div><b>${isim(o)}</b><span>${o.puan} puan</span><div class="lt-blok">${[2, 1, 3][i]}</div></div>` : '<div></div>').join('')}</div>
       <div class="lt-tab"><table><thead><tr><th>#</th><th>${LT.ad ? 'Ad' : 'Rumuz'}</th><th class="s">Puan</th><th class="s">Yarışma</th><th class="s">🥇</th><th class="s">Doğru</th><th class="s">Rozet</th></tr></thead>
       <tbody>${l.map((o, i) => `<tr class="${i < 3 ? 'ilk' : ''}"><td>${i + 1}</td><td>${isim(o)}</td><td class="s"><b>${o.puan}</b></td><td class="s">${o.yar}</td><td class="s">${o.bir}</td><td class="s">${oran(o)}</td><td class="s">${o.rozet}</td></tr>`).join('')}</tbody></table></div>`
       : `<div class="lt-bos">🏁 ${LT.donem === 'hepsi' ? 'Henüz kayıtlı yarışma yok.' : 'Bu dönemde yarışma yok.'}<br><small>Her yarışma bitince puanlar buraya eklenir. Provalar ve deneme oyuncuları sayılmaz.</small></div>`}`;
-    $('#ltK').onclick = kapat;
+    if (!sayfa) $('#ltK').onclick = kapat;
     d.querySelectorAll('.lt-sek button').forEach((b) => (b.onclick = () => { LT.donem = b.dataset.d; ciz(); }));
     $('#ltAd').onchange = (e) => { LT.ad = e.target.checked; ciz(); };
   };
@@ -896,7 +897,7 @@ function iskelet() {
   <main id="ekran"></main>
   <div class="bar"><img class="blogo" src="${KOK}logo.png" alt="Dersevim"><button id="lider" class="tac" title="Lider tablosu" hidden>👑 Lider tablosu</button><span class="sp"></span><span id="durum" style="font-weight:800;opacity:.8"></span><button id="cikis" title="Yarışmayı kapat, kontrol paneline dön" hidden>⎋ Yarışmadan çık</button><button id="tam" title="Tam ekran (F)">⛶ Tam ekran</button></div>`;
   E = $('#ekran');
-  $('#lider').onclick = liderTablosu;
+  $('#lider').onclick = () => liderTablosu();
   $('#tam').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
   $('#cikis').onclick = async () => { if (G && G.ph !== 'tekrar' && G.ph !== 'rozet' && !(await onay('Yarışmadan çıkılsın mı? Yarışma kapanır, kontrol paneline dönersin.', 'Yarışmadan çık'))) return; havaiFisekDur(); durdur(); try { localStorage.removeItem('yarisma-sunucu'); } catch (e) {} kurulum(); };
 }
