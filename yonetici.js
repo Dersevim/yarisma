@@ -712,7 +712,7 @@ function lobi() {
       <div class="oy" id="oy">${l.map(([id, ad, av]) => `<span data-id="${id}"><i>${av}</i>${esc(ad)}${G.oy[id] && G.oy[id].uye ? ' <em class="uyeI" title="Kayıtlı yarışmacı">✓</em>' : ''}${G.liste && G.oy[id] && !G.oy[id].ogr && !G.oy[id].bot ? ' <em class="bek">ad seçiyor</em>' : ''}<button class="cik" title="${esc(ad)} yarışmadan çıkar" aria-label="${esc(ad)} çıkar">✕</button></span>`).join('') || '<p class="lbBos">Henüz kimse yok. Kodu yazan burada görünür.</p>'}</div>
     </div>
     <div class="lbOrta">
-      <div class="lbHos"><div class="lbHosY">Hoş geldiniz!</div><div class="lbLale">${karakter('kirmizi', 'selam')}${karakter('sari', 'selam')}</div></div>
+      <div class="lbHos"><div class="lbHosY">Hoş geldiniz!</div><div class="lbLale"><img class="laleDans" src="${KOK}karakter/lale-dans.webp" alt="" draggable="false"></div></div>
       <div class="lbKod"><span>Yarışma kodu</span><div class="k pop">${G.kod}</div></div>
       <div class="qr pop" title="Büyütmek için tıkla">${qrSvg(link)}</div>
     </div>
