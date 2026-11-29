@@ -668,9 +668,12 @@ input:focus-visible{outline:none}
 .Y .kSahne .kar{--kb:clamp(100px,11vw,190px)}
 .O .kar{--kb:130px}
 .kSahne.kLobi{top:20vh;bottom:auto;right:3vw}
-@media (max-width:1100px){.kSahne.kLobi{top:15vh;right:2vw;gap:6px}.Y .kSahne.kLobi .kar{--kb:clamp(80px,10vw,110px)}}
-@media (max-width:1100px){.Y .kSahne:not(.kLobi) .kar{--kb:90px}}
-@media (max-width:820px){.Y .kSahne:not(.kLobi){display:none}}
+@media (min-width:821px){
+ .Y .join:has(.kLobi){position:relative;width:max-content;max-width:100%}
+ .kSahne.kLobi{position:absolute;left:calc(100% + 1.6vw);right:auto;top:50%;bottom:auto;transform:translateY(-50%);gap:.6vw}
+ .Y .kSahne.kLobi .kar{--kb:clamp(150px,13vw,240px)}
+}
+@media (min-width:821px) and (max-width:1100px){.Y .kSahne.kLobi .kar{--kb:clamp(100px,12vw,135px)}}
 @media (max-width:820px){.kSahne.kLobi{position:static;align-self:flex-start;margin-top:8px}.Y .kSahne.kLobi .kar{--kb:110px}}
 .kBalon{z-index:3}
 .k-sevinc .kBalon{margin-bottom:34px}
