@@ -236,10 +236,16 @@ function giris(hata) {
     <button class="gir" id="git" type="submit">Giriş yap</button>
   </form>
   <button class="lnk" id="unut">Şifremi unuttum</button>
-  <div class="bilgi" id="unutB" hidden>🔑 Yarışma yöneticisine söyle. Sana yeni bir şifre verir. Girdikten sonra <b>Profilim</b> sayfasından kendi şifreni koyabilirsin.</div>
+  <div class="bilgi" id="unutB" role="status" hidden></div>
   <div class="altlnk"><button class="lnk" id="geri">‹ Geri</button><button class="lnk" id="hKayit">Hesabın yok mu? Kaydol</button></div>`);
   gozBagla(); kq('#geri').onclick = () => yolSec(); kq('#hKayit').onclick = () => kayit();
-  kq('#unut').onclick = () => { kq('#unutB').hidden = !kq('#unutB').hidden; };
+  kq('#unut').onclick = async () => {
+    const b = kq('#unutB'), ku = kadiDuz(kq('#ku').value); b.hidden = false;
+    if (ku.length < 3) { b.innerHTML = '🔑 Önce yukarıya <b>kullanıcı adını</b> yaz, sonra yine <b>Şifremi unuttum</b>a bas.'; kq('#ku').focus(); return; }
+    b.textContent = 'Gönderiliyor...';
+    try { await Veri.rpc('uye_sifre_talep', { p_kadi: ku }); b.innerHTML = '✓ <b>Yöneticiye yeni şifre talebin iletildi.</b> Yönetici sana yeni şifreni söyleyecek. Girdikten sonra Profilim sayfasından kendi şifreni koyabilirsin.'; }
+    catch (er) { b.textContent = 'Talep gönderilemedi. İnternet bağlantını kontrol edip tekrar dene.'; }
+  };
   kq('#ku').oninput = () => { const k = kq('#ku'); k.value = kadiDuz(k.value); };
   kq('#fm').onsubmit = async (e) => {
     e.preventDefault(); Ses._c();

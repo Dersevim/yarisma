@@ -39,7 +39,16 @@ async function bankaYukle() {
   catch (e) { toast('Soru bankası yüklenemedi, kayıtlı sürüm kullanılıyor'); }
   if (BANK.q[0] && BANK.q[0].id == null) BANK.q.forEach((q, i) => (q.id = 'e' + i));
 }
+/* şifre yenileme talepleri: menüde Sınıf listesi yanında bildirim */
+function talepYukle() { Veri.rpc('uye_listesi', { s: SIR }).then((l) => { PS.uyeler = l || []; rozetGuncelle(); }).catch(() => {}); }
+const talepSay = () => (PS.uyeler || []).filter((u) => u.sifre_talep).length;
+function rozetGuncelle() {
+  const n = talepSay(), e = document.getElementById('mTalep'), mb = document.getElementById('mbtn');
+  if (e) { e.hidden = !n; e.textContent = n; e.title = n + ' yarışmacı yeni şifre istiyor'; }
+  if (mb) mb.classList.toggle('talepVar', !!n);
+}
 async function veriYukle(zorla) {
+  talepYukle();
   // banka ile geçmiş aynı anda istenir (girişte bir ağ turu kazanılır)
   const gerek = !PS.gecmis || zorla;
   const [, gl] = await Promise.all([bankaYukle(), gerek ? Promise.all([Veri.rpc('gecmis', { s: SIR, p_sinif: SINIF }), Veri.rpc('sinif_listesi', { s: SIR })]).catch((e) => e) : null]);
@@ -67,8 +76,8 @@ async function panel(sayfa) {
   const M = [['baslat', '🚀', 'Yarışma başlat'], ['banka', '📚', 'Soru bankası'], ['arsiv', '🗄️', 'Arşiv (kaynaklar)'], ['geri', '🌱', 'Geri bildirim'], ['gecmis', '🕘', 'Geçmiş yarışmalar'], ['lider', '👑', 'Lider tablosu'], ['sinif', '👩‍🎓', 'Sınıf listesi']];
   const aktifAd = (M.find((m) => m[0] === PS.sayfa) || M[0]);
   let dar = !matchMedia('(min-width:1101px)').matches; try { const v = localStorage.getItem('yarisma-menu'); if (v) dar = v === 'kapali'; } catch (e) {}
-  E.innerHTML = `<div class="panel${dar ? ' dar' : ''}"><button class="mbtn" id="mbtn" aria-label="Menüyü aç" aria-expanded="false"><span class="hb">☰</span><b>Menü</b><span class="mak">${aktifAd[1]} ${aktifAd[2]}</span></button><div class="mperde" id="mperde"></div>
-    <nav class="pmenu" id="pmenu"><div class="mbas"><img src="${KOK}logo.png" alt=""><b>Yönetici</b><button class="mkapa" id="mkapa" aria-label="Menüyü kapat">✕</button></div><div class="must"><span><span class="hb">☰</span> Menü</span><button class="mgizle" id="mgizle" title="Menüyü gizle" aria-label="Menüyü gizle">«</button></div>${M.map(([k, i, a]) => `<button data-s="${k}" class="${k === PS.sayfa ? 'on' : ''}"><span>${i}</span>${a}</button>`).join('')}
+  E.innerHTML = `<div class="panel${dar ? ' dar' : ''}"><button class="mbtn${talepSay() ? ' talepVar' : ''}" id="mbtn" aria-label="Menüyü aç" aria-expanded="false"><span class="hb">☰</span><b>Menü</b><span class="mak">${aktifAd[1]} ${aktifAd[2]}</span></button><div class="mperde" id="mperde"></div>
+    <nav class="pmenu" id="pmenu"><div class="mbas"><img src="${KOK}logo.png" alt=""><b>Yönetici</b><button class="mkapa" id="mkapa" aria-label="Menüyü kapat">✕</button></div><div class="must"><span><span class="hb">☰</span> Menü</span><button class="mgizle" id="mgizle" title="Menüyü gizle" aria-label="Menüyü gizle">«</button></div>${M.map(([k, i, a]) => `<button data-s="${k}" class="${k === PS.sayfa ? 'on' : ''}"><span>${i}</span>${a}${k === 'sinif' ? `<em class="mRozet" id="mTalep" ${talepSay() ? '' : 'hidden'}>${talepSay() || ''}</em>` : ''}</button>`).join('')}
     <button class="hcik" id="hcik"><span>⎋</span>Hesaptan çık</button></nav>
     <section class="psayfa" id="psayfa"><div class="yuk">Yükleniyor...</div></section></div>`;
   E.querySelector('.pmenu').onclick = (e) => { const b = e.target.closest('button'); if (!b || !b.dataset.s) return; panel(b.dataset.s); };
@@ -476,7 +485,7 @@ function sSinif() {
     <div class="ip">${l.length} kişi</div>
     <details><summary class="lbl" style="cursor:pointer">Toplu ekle (her satıra bir ad)</summary><textarea id="toplu" rows="6" style="width:100%;margin-top:8px"></textarea><div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn2" id="topluK">Listeye ekle</button></div></details>
   </div>
-  <div class="pkart"><h3 style="margin:0">👤 Kayıtlı yarışmacılar</h3><p class="ip">Kendi hesabıyla giren yarışmacılar. Şifresini unutan olursa "Şifre sıfırla" ile yeni şifre ver ve ona söyle.</p>
+  <div class="pkart"><h3 style="margin:0">👤 Kayıtlı yarışmacılar</h3><p class="ip">Kendi hesabıyla giren yarışmacılar. "Şifremi unuttum" diyenler en üstte sarı görünür: "Şifre sıfırla" ile yeni şifre ver ve kendisine söyle.</p>
     <div id="uyeL"><p class="ip">Yükleniyor...</p></div></div>`;
   const kaydetListe = async (adlar, msg) => { try { PS.liste = await Veri.rpc('sinif_kaydet', { s: SIR, p_sinif: SINIF, adlar: [...new Set(adlar.map((x) => x.trim().replace(/\s+/g, ' ')).filter(Boolean))] }); toast(msg); sSinif(); } catch (e) { toast('Kaydedilemedi'); } };
   const mevcut = () => (PS.liste || []).map((o) => o.ad);
@@ -490,9 +499,11 @@ function sSinif() {
 async function uyeListesiCiz(not) {
   const kutu = $('#uyeL'); if (!kutu) return;
   let l; try { l = (await Veri.rpc('uye_listesi', { s: SIR })) || []; } catch (e) { kutu.innerHTML = `<p class="ip">Liste açılamadı: ${esc(e.message)}</p>`; return; }
+  PS.uyeler = l; rozetGuncelle(); const talep = l.filter((u) => u.sifre_talep).length;
   const tarih = (t) => (t ? new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) : '-');
-  kutu.innerHTML = (not ? `<div class="sifreNot">${not}</div>` : '') + (l.length ? `<div class="uyeT">${l.map((u) => `<div class="uyeR" data-id="${u.id}">
-      <span class="uyeA">${esc(u.av)}</span><span class="uyeN"><b>${esc(u.ad)}</b><small>@${esc(u.kadi)}</small></span>
+  const saat = (t) => new Date(t).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  kutu.innerHTML = (not ? `<div class="sifreNot">${not}</div>` : '') + (talep ? `<div class="talepNot">🔑 <b>${talep} yarışmacı yeni şifre istiyor.</b> "Şifre sıfırla" ile yeni şifre ver ve kendisine söyle.</div>` : '') + (l.length ? `<div class="uyeT">${l.map((u) => `<div class="uyeR ${u.sifre_talep ? 'talep' : ''}" data-id="${u.id}">
+      <span class="uyeA">${esc(u.av)}</span><span class="uyeN"><b>${esc(u.ad)}</b><small>@${esc(u.kadi)}${u.sifre_talep ? ` <span class="talepE">🔑 Şifre istiyor, ${saat(u.sifre_talep)}</span>` : ''}</small></span>
       <span class="uyeB"><b>${u.yarisma}</b><small>yarışma</small></span><span class="uyeB"><b>${tarih(u.son_giris)}</b><small>son giriş</small></span>
       <button class="btn2 sfr" data-id="${u.id}" data-ad="${esc(u.ad)}" data-k="${esc(u.kadi)}">🔑 Şifre sıfırla</button></div>`).join('')}</div><div class="ip">${l.length} kayıtlı yarışmacı</div>` : '<p class="ip">Henüz kayıtlı yarışmacı yok.</p>');
   kutu.querySelectorAll('.sfr').forEach((b) => (b.onclick = () => {

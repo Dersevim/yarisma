@@ -739,16 +739,25 @@ input:focus-visible{outline:none}
 .Y #ac.acBuyuk:active{transform:translateY(4px);box-shadow:0 2px 0 #8E1C0C}
 @media (max-width:699px){.Y #ac.acBuyuk{width:100%}}
 .Y .lt.ltSayfa{width:100%;max-height:none;overflow:visible;box-shadow:none;display:flex;flex-direction:column;gap:14px}
+/* şifre yenileme talebi */
+.Y .pmenu button .mRozet{margin-left:auto;font-style:normal;background:#C42812;color:#fff;font:800 13px var(--body);min-width:22px;height:22px;border-radius:11px;display:inline-grid;place-items:center;padding:0 6px;box-shadow:0 0 0 2px #fff}
+.Y .pmenu button .mRozet[hidden]{display:none}
+.Y #mbtn.talepVar{position:relative}
+.Y #mbtn.talepVar::after{content:"";position:absolute;top:6px;right:6px;width:11px;height:11px;border-radius:50%;background:#C42812;box-shadow:0 0 0 2px #fff}
+.Y .uyeR.talep{background:#FFF1CC;box-shadow:inset 0 0 0 2px #E0B24A}
+.Y .talepE{display:inline-block;margin-left:6px;background:#C42812;color:#fff;border-radius:99px;padding:1px 8px;font-weight:800}
+.Y .talepNot{background:#FFF1CC;color:#5A3D00;border-radius:12px;padding:10px 12px;font-weight:700;margin-bottom:8px}
+.G .bilgi b{font-weight:800}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script src="../supabase.js?v=8816af04"></script>
 <script src="../qr.js?v=79ec86f8"></script>
-<script src="../ortak.js?v=e6856c3d"></script>
+<script src="../ortak.js?v=d9983468"></script>
 <script>const APP = document.getElementById('app'); const MOD = 'yonetici'; const KOK = '../';</script>
-<script src="../oyuncu.js?v=242caefd"></script>
-<script src="../yonetici.js?v=281462a9"></script>
+<script src="../oyuncu.js?v=aacfc48d"></script>
+<script src="../yonetici.js?v=c2787e9a"></script>
 <script>
 /* Giriş: ana adres yarışmacı girişi, /yonetici adresi yönetici girişi */
 const LOGO = `<div class="logo" aria-hidden="true"><img src="${KOK}logo.png" alt=""></div>`;

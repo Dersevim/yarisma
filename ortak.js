@@ -316,13 +316,14 @@ Object.assign(YerelDB, {
   uye_giris({ p_kadi, p_sifre, p_hatirla }) {
     const d = this._u(), u = d.uyeler.find((x) => x.kadi === String(p_kadi || '').trim().toLocaleLowerCase('tr'));
     if (!u || u.sifre !== p_sifre) throw new Error('Kullanıcı adı ya da şifre yanlış');
-    u.son_giris = new Date().toISOString(); return this._uj(u, this._ua(d, u, p_hatirla)); },
+    u.son_giris = new Date().toISOString(); delete u.sifre_talep; return this._uj(u, this._ua(d, u, p_hatirla)); },
   uye_ben({ p_token }) { return this._uj(this._ub(this._u(), p_token), p_token); },
   uye_guncelle({ p_token, p_ad, p_av }) { const d = this._u(), u = this._ub(d, p_token), a = String(p_ad || '').trim().replace(/\s+/g, ' ');
     if (a.length < 2 || a.length > 16) throw new Error('İsmin 2-16 harf olmalı'); u.ad = a; if (p_av) u.av = p_av; this._uy(d); return this._uj(u, p_token); },
-  uye_listesi() { const d = this._u(), o = this._o(); return d.uyeler.map((u) => ({ id: u.id, kadi: u.kadi, ad: u.ad, av: u.av, olusma: u.olusma, son_giris: u.son_giris || null, yarisma: o.son.filter((x) => x.uye === u.kod).length })).sort((a, b) => a.ad.localeCompare(b.ad, 'tr')); },
+  uye_listesi() { const d = this._u(), o = this._o(); return d.uyeler.map((u) => ({ id: u.id, kadi: u.kadi, ad: u.ad, av: u.av, olusma: u.olusma, son_giris: u.son_giris || null, sifre_talep: u.sifre_talep || null, yarisma: o.son.filter((x) => x.uye === u.kod).length })).sort((a, b) => (!a.sifre_talep - !b.sifre_talep) || a.ad.localeCompare(b.ad, 'tr')); },
+  uye_sifre_talep({ p_kadi }) { const d = this._u(), u = d.uyeler.find((x) => x.kadi === String(p_kadi || '').trim().toLocaleLowerCase('tr')); if (u) { u.sifre_talep = new Date().toISOString(); this._uy(d); } },
   uye_sifre_sifirla({ p_id, p_yeni }) { const d = this._u(), u = d.uyeler.find((x) => x.id === p_id); if (!u) throw new Error('Yarışmacı bulunamadı'); if (String(p_yeni || '').length < 4) throw new Error('Şifre en az 4 karakter olmalı');
-    u.sifre = p_yeni; Object.keys(d.oturum).forEach((t) => { if (d.oturum[t].id === u.id) delete d.oturum[t]; }); this._uy(d); },
+    u.sifre = p_yeni; delete u.sifre_talep; Object.keys(d.oturum).forEach((t) => { if (d.oturum[t].id === u.id) delete d.oturum[t]; }); this._uy(d); },
   uye_sifre_degistir({ p_token, p_eski, p_yeni }) { const d = this._u(), u = this._ub(d, p_token); if (u.sifre !== p_eski) throw new Error('Şu anki şifren yanlış'); if (String(p_yeni || '').length < 4) throw new Error('Yeni şifre en az 4 karakter olmalı');
     u.sifre = p_yeni; Object.keys(d.oturum).forEach((t) => { if (d.oturum[t].id === u.id && t !== p_token) delete d.oturum[t]; }); this._uy(d); },
   uye_cikis({ p_token }) { const d = this._u(); delete d.oturum[p_token]; this._uy(d); },
