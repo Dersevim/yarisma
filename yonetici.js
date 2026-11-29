@@ -517,7 +517,8 @@ async function uyeListesiCiz(not) {
       <span class="uyeA">${esc(u.av)}</span><span class="uyeN"><b>${esc(u.ad)}</b><small>@${esc(u.kadi)}${u.sifre_talep ? ` <span class="talepE">🔑 Şifre istiyor, ${saat(u.sifre_talep)}</span>` : ''}</small></span>
       <span class="uyeB"><b>${u.yarisma}</b><small>yarışma</small></span><span class="uyeB"><b>${tarih(u.son_giris)}</b><small>son giriş</small></span>
       <span class="uyeS"><button type="button" class="sfrG" data-id="${u.id}">🔒 ••••</button><small>şifre</small></span>
-      <button class="btn2 sfr" data-id="${u.id}" data-ad="${esc(u.ad)}" data-k="${esc(u.kadi)}" aria-label="Şifre sıfırla">🔑<span class="sfrMet"> Şifre sıfırla</span></button></div>`).join('')}</div><div class="ip">${l.length} kayıtlı yarışmacı</div>` : '<p class="ip">Henüz kayıtlı yarışmacı yok.</p>');
+      <button class="btn2 sfr" data-id="${u.id}" data-ad="${esc(u.ad)}" data-k="${esc(u.kadi)}" aria-label="Şifre sıfırla">🔑<span class="sfrMet"> Şifre sıfırla</span></button>
+      <button class="btn2 usil" data-id="${u.id}" data-ad="${esc(u.ad)}" data-k="${esc(u.kadi)}" aria-label="Kaydı sil" title="Kaydı sil">🗑<span class="sfrMet"> Kaydı sil</span></button></div>`).join('')}</div><div class="ip">${l.length} kayıtlı yarışmacı</div>` : '<p class="ip">Henüz kayıtlı yarışmacı yok.</p>');
   const hep = kutu.querySelector('#sfrHep');
   const hepYaz = () => { if (hep) hep.textContent = sfrHepsi ? '🙈 Şifreleri gizle' : '👁 Şifreleri göster'; };
   const goster = async (ac, butonlar) => {
@@ -529,7 +530,7 @@ async function uyeListesiCiz(not) {
   if (sfrHepsi) await goster(true, kutu.querySelectorAll('.sfrG'));
   hepYaz();
   kutu.querySelectorAll('.sfr').forEach((b) => (b.onclick = () => {
-    kutu.querySelectorAll('.sfrF').forEach((f) => f.remove());
+    kutu.querySelectorAll('.sfrF,.silF').forEach((f) => f.remove());
     const oneri = String(1000 + Math.floor(Math.random() * 9000));
     b.closest('.uyeR').insertAdjacentHTML('afterend', `<form class="sfrF"><span>${esc(b.dataset.ad)} için yeni şifre</span><input id="sfrY" value="${oneri}" maxlength="30" autocomplete="off"><button class="btn ana" type="submit">Kaydet</button><button class="btn2" type="button" id="sfrV">Vazgeç</button></form>`);
     const f = kutu.querySelector('.sfrF'); f.querySelector('#sfrY').select();
@@ -540,6 +541,19 @@ async function uyeListesiCiz(not) {
       try { await Veri.rpc('uye_sifre_sifirla', { s: SIR, p_id: +b.dataset.id, p_yeni: yeni }); SFR = null;
         uyeListesiCiz(`✓ <b>${esc(b.dataset.ad)}</b> (@${esc(b.dataset.k)}) yeni şifresi: <b class="sfrK">${esc(yeni)}</b>. Bunu kendisine söyle. Açık oturumları kapandı, girince Profilim'den kendi şifresini koyabilir.`); }
       catch (er) { toast('Şifre sıfırlanamadı: ' + er.message); }
+    };
+  }));
+  /* kaydı sil: 1. satır içi onay kutusu, 2. son onay penceresi (yanlış basıma karşı iki adım) */
+  kutu.querySelectorAll('.usil').forEach((b) => (b.onclick = () => {
+    kutu.querySelectorAll('.sfrF,.silF').forEach((f) => f.remove());
+    const ad = esc(b.dataset.ad), k = esc(b.dataset.k);
+    b.closest('.uyeR').insertAdjacentHTML('afterend', `<div class="silF" role="alertdialog"><span>🗑 <b>${ad}</b> (@${k}) kaydı silinsin mi?</span><button class="btn sil" type="button" id="silE">Evet, sil</button><button class="btn2" type="button" id="silV">Vazgeç</button></div>`);
+    const f = kutu.querySelector('.silF'); f.querySelector('#silV').onclick = () => f.remove(); f.querySelector('#silV').focus();
+    f.querySelector('#silE').onclick = async () => {
+      if (!(await onay(`Son onay: ${b.dataset.ad} (@${b.dataset.k}) kaydı kalıcı olarak silinecek.\nBu kullanıcı adıyla bir daha giriş yapılamaz, açık oturumu kapanır. Yarışma sonuçları geçmişte kalır ama hesabına bağlı olmaz.\nBu işlem geri alınamaz.`, 'Kalıcı olarak sil'))) { f.remove(); return; }
+      try { await Veri.rpc('uye_sil', { s: SIR, p_id: +b.dataset.id }); SFR = null;
+        uyeListesiCiz(`✓ <b>${ad}</b> (@${k}) kaydı silindi.`); }
+      catch (er) { toast('Kayıt silinemedi: ' + er.message); }
     };
   }));
 }

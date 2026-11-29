@@ -333,6 +333,8 @@ Object.assign(YerelDB, {
   uye_sifre_talep({ p_kadi }) { const d = this._u(), u = d.uyeler.find((x) => x.kadi === String(p_kadi || '').trim().toLocaleLowerCase('tr')); if (u) { u.sifre_talep = new Date().toISOString(); this._uy(d); } },
   uye_sifre_sifirla({ p_id, p_yeni }) { const d = this._u(), u = d.uyeler.find((x) => x.id === p_id); if (!u) throw new Error('Yarışmacı bulunamadı'); if (String(p_yeni || '').length < 4) throw new Error('Şifre en az 4 karakter olmalı');
     u.sifre = p_yeni; delete u.sifre_talep; Object.keys(d.oturum).forEach((t) => { if (d.oturum[t].id === u.id) delete d.oturum[t]; }); this._uy(d); },
+  uye_sil({ p_id }) { const d = this._u(), i = d.uyeler.findIndex((x) => x.id === p_id); if (i < 0) throw new Error('Yarışmacı bulunamadı');
+    d.uyeler.splice(i, 1); Object.keys(d.oturum).forEach((t) => { if (d.oturum[t].id === p_id) delete d.oturum[t]; }); this._uy(d); },
   uye_sifre_degistir({ p_token, p_eski, p_yeni }) { const d = this._u(), u = this._ub(d, p_token); if (u.sifre !== p_eski) throw new Error('Şu anki şifren yanlış'); if (String(p_yeni || '').length < 4) throw new Error('Yeni şifre en az 4 karakter olmalı');
     u.sifre = p_yeni; Object.keys(d.oturum).forEach((t) => { if (d.oturum[t].id === u.id && t !== p_token) delete d.oturum[t]; }); this._uy(d); },
   uye_cikis({ p_token }) { const d = this._u(); delete d.oturum[p_token]; this._uy(d); },
