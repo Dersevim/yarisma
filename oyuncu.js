@@ -76,7 +76,7 @@ function hazir(m) {
 }
 function oku(m) {
   arkaplan(); clearInterval(sayac);
-  E.innerHTML = `<span class="pill">Soru ${m.qi + 1} / ${m.qn}${m.cift ? ' · ×2' : ''}</span><div class="q big pop">${esc(m.soru)}</div>
+  E.innerHTML = `<span class="pill">Soru ${m.qi + 1} / ${m.qn}${m.cift ? ', puanlar ×2' : ''}</span><div class="q big pop">${esc(m.soru)}</div>
   <div class="okubar"><i style="animation-duration:${m.kalan}ms"></i></div><p>Acele etme, soruyu oku. Şıklar birazdan geliyor.</p>`;
 }
 function soru(m) {
@@ -130,7 +130,7 @@ function hareket(r) {
 function liste(m) {
   if (!m.oy || !m.sonuc) return '';
   const l = m.oy.filter(([id]) => m.sonuc[id]).map(([id, ad, av]) => ({ id, ad, av, r: m.sonuc[id] })).sort((a, b) => a.r[3] - b.r[3]);
-  return `<div class="isl"><div class="isl-b">👥 Sıralama · ${l.length} kişi</div><ol>${l.map((o) => `<li class="${o.id === ben.id ? 'ben' : ''}${o.r[3] <= 3 ? ' ust' : ''}"><span class="isl-no">${o.r[3] === 1 ? '👑' : o.r[3]}</span><span class="isl-av">${esc(o.av)}</span><span class="isl-ad">${esc(o.ad)}${o.id === ben.id ? ' <small>(sen)</small>' : ''}</span><b class="isl-p">${o.r[2]}</b></li>`).join('')}</ol></div>`;
+  return `<div class="isl"><div class="isl-b">👥 Sıralama (${l.length} kişi)</div><ol>${l.map((o) => `<li class="${o.id === ben.id ? 'ben' : ''}${o.r[3] <= 3 ? ' ust' : ''}"><span class="isl-no">${o.r[3] === 1 ? '👑' : o.r[3]}</span><span class="isl-av">${esc(o.av)}</span><span class="isl-ad">${esc(o.ad)}${o.id === ben.id ? ' <small>(sen)</small>' : ''}</span><b class="isl-p">${o.r[2]}</b></li>`).join('')}</ol></div>`;
 }
 function benGoster() { const b = E.querySelector('.isl li.ben'); if (b) b.scrollIntoView({ block: 'nearest' }); }
 function sira(m) {
@@ -147,9 +147,9 @@ function son(m) {
   const rz = (m.rozet && m.rozet[ben.id]) || [];
   if (rz.length && !(r && r[3] <= 3)) Ses.dogru();
   E.innerHTML = `<div class="res pop">${madalya}</div><h1>Yarışma bitti!</h1>${rz.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${rz.map((x) => `<span class="pill pop">${esc(x)}</span>`).join('')}</div>` : ''}
-  ${r ? `<div class="rank">${r[3]}.</div><div class="pill">${r[2]} puan · ${r[6] || 0} doğru</div>` : ''}
+  ${r ? `<div class="rank">${r[3]}.</div><div class="pill">${r[2]} puan, ${r[6] || 0} doğru</div>` : ''}
   <p>Katıldığın için teşekkürler!</p>
-  ${ben.uye ? '<button class="gbtn" id="sGecmis">📜 Geçmişimi gör</button>' : '<button class="gbtn" id="sKayit">✨ Hesap oluştur, bundan sonraki yarışmaların saklansın</button>'}${liste(m)}`;
+  ${ben.uye ? '<button class="gbtn" id="sGecmis">📜 Geçmişimi gör</button>' : '<button class="gbtn" id="sKayit">✨ Hesap oluştur, sonraki yarışmaların saklansın</button>'}${liste(m)}`;
   const g = $('#sGecmis'), k = $('#sKayit');
   if (g) g.onclick = () => { birak(); havaiFisekDur(); Hesap.gecmis(); };
   if (k) k.onclick = () => { birak(); havaiFisekDur(); Hesap.kayit(); };
@@ -181,7 +181,7 @@ function yolSec(hata) {
   kartAc(`<h1>Bilgi Yarışması</h1><p class="alt">Hoş geldin! Nasıl devam etmek istersin?</p>
   <div class="secim">
     <button class="gir" id="hKayit">✨ Kullanıcı kaydı oluştur<small>Puanların, rozetlerin ve geçmişin saklanır</small></button>
-    <button class="gir ikinci" id="hMisafir">Kayıt olmadan devam et ›<small>Sadece bu yarışmaya katıl</small></button>
+    <button class="gir ikinci" id="hMisafir">Kayıt olmadan devam et<small>Sadece bu yarışmaya katıl</small></button>
   </div>
   <div class="err" id="err" role="alert">${esc(hata || '')}</div>
   <button class="lnk" id="hGiris">Hesabın var mı? <u>Giriş yap</u></button>`);
@@ -203,7 +203,7 @@ function kayit(hata) {
     <div class="lbl" style="margin-top:4px">Simgen</div>${avIzgara(av)}
     <label class="hat" style="margin-top:6px"><input type="checkbox" id="hat"> Bu cihazda beni hatırla</label>
     <div class="err" id="err" role="alert">${esc(hata || '')}</div>
-    <button class="gir" id="git" type="submit">Kaydol ›</button>
+    <button class="gir" id="git" type="submit">Kaydol</button>
   </form>
   <div class="altlnk"><button class="lnk" id="geri">‹ Geri</button><button class="lnk" id="hGiris">Hesabın var mı? Giriş yap</button></div>`);
   avBagla((a) => (av = a)); gozBagla();
@@ -218,7 +218,7 @@ function kayit(hata) {
     if (pw.length < 4) return hataVer('Şifre en az 4 karakter olmalı');
     const b = kq('#git'); b.disabled = true; b.textContent = 'Kaydediliyor...';
     try { const hat = kq('#hat').checked, u = await Veri.rpc('uye_kayit', { p_kadi: ku, p_sifre: pw, p_ad: ad, p_av: av, p_hatirla: hat }); uyeYaz(u, hat); HS.dogrulandi = true; hesapAna(null, 'Kaydın oluşturuldu 🎉 Kodu yaz, katıl!'); }
-    catch (er) { b.disabled = false; b.textContent = 'Kaydol ›'; hataVer(er.message); }
+    catch (er) { b.disabled = false; b.textContent = 'Kaydol'; hataVer(er.message); }
   };
   kq('#ad').focus();
 }
@@ -233,7 +233,7 @@ function giris(hata) {
     <div class="fld"><span>🔒</span><input id="pw" name="password" type="password" autocomplete="current-password" placeholder="Şifre"><button type="button" class="goz" id="goz" aria-label="Şifreyi göster">👁</button></div>
     <label class="hat" style="margin-top:6px"><input type="checkbox" id="hat"> Bu cihazda beni hatırla</label>
     <div class="err" id="err" role="alert">${esc(hata || '')}</div>
-    <button class="gir" id="git" type="submit">Giriş yap ›</button>
+    <button class="gir" id="git" type="submit">Giriş yap</button>
   </form>
   <button class="lnk" id="unut">Şifremi unuttum</button>
   <div class="bilgi" id="unutB" hidden>🔑 Yarışma yöneticisine söyle. Sana yeni bir şifre verir. Girdikten sonra <b>Profilim</b> sayfasından kendi şifreni koyabilirsin.</div>
@@ -245,7 +245,7 @@ function giris(hata) {
     e.preventDefault(); Ses._c();
     const b = kq('#git'); b.disabled = true; b.textContent = 'Kontrol ediliyor...';
     try { const hat = kq('#hat').checked, u = await Veri.rpc('uye_giris', { p_kadi: kadiDuz(kq('#ku').value), p_sifre: kq('#pw').value, p_hatirla: hat }); uyeYaz(u, hat); HS.dogrulandi = true; hesapAna(null, 'Tekrar hoş geldin! Kodu yaz, katıl!'); }
-    catch (er) { b.disabled = false; b.textContent = 'Giriş yap ›'; hataVer(er.message); }
+    catch (er) { b.disabled = false; b.textContent = 'Giriş yap'; hataVer(er.message); }
   };
   kq('#ku').focus();
 }
@@ -262,7 +262,7 @@ function misafir(hata) {
     <div class="fld"><span>👤</span><input id="ad" maxlength="16" placeholder="ör. Zeynep" value="${esc((k && !k.uye && k.ad) || '')}"></div>
     <div class="lbl" style="margin-top:8px">Simgen</div>${avIzgara(av)}
     <div class="err" id="err" role="alert">${esc(hata || '')}</div>
-    <button class="gir" id="git" type="submit">Katıl ›</button>
+    <button class="gir" id="git" type="submit">Katıl</button>
   </form>
   <div class="altlnk"><button class="lnk" id="geri">‹ Geri</button><button class="lnk" id="hKayit">Geçmişini saklamak için kaydol</button></div>`);
   avBagla((a) => (av = a)); kq('#geri').onclick = () => yolSec(); kq('#hKayit').onclick = () => kayit();
@@ -288,7 +288,7 @@ function hesapAna(hata, mesaj) {
     <label class="lbl" for="kod">Yarışma kodu</label>
     <div class="fld"><span>#</span><input class="kod" id="kod" inputmode="numeric" maxlength="4" placeholder="••••" value="${esc(kodAl())}"></div>
     <div class="err" id="err" role="alert">${esc(hata || '')}</div>
-    <button class="gir" id="git" type="submit">Katıl ›</button>
+    <button class="gir" id="git" type="submit">Katıl</button>
   </form>
   <button class="gir ikinci genis" id="hGecmis">📜 Geçmişim</button>
   <div class="altlnk"><button class="lnk" id="hProfil">✏️ Profilim</button><button class="lnk" id="hCik">Çıkış yap</button></div>`);
@@ -345,7 +345,7 @@ async function cikis() {
 }
 
 /* 6) Geçmişim */
-const ayTarih = (t) => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); };
+const ayTarih = (t) => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) + ', saat ' + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); };
 const oranRenk = (o) => (o >= 70 ? '#22A06B' : o >= 40 ? '#CA8E0B' : '#E42E16');
 async function gecmis() {
   const u = uyeOku(); if (!u) return yolSec();
@@ -362,7 +362,7 @@ async function gecmis() {
   const gor = new Set(), tekrar = [];
   Y.forEach((y) => (y.cevaplar || []).forEach((c) => { if (c.dogru_mu || gor.has(c.soru) || tekrar.length >= 3) return; gor.add(c.soru); tekrar.push(c); }));
   const soruSatir = (c) => `<li><span class="d" style="background:${c.dogru_mu ? '#22A06B' : c.cevap_verdi ? '#E42E16' : '#9AA8A9'}">${c.dogru_mu ? '✓' : c.cevap_verdi ? '✗' : '⏰'}</span><div><div>${esc(c.soru)}</div>${!c.dogru_mu && c.dogru_cevap ? `<div class="dc">Doğru cevap: ${esc(c.dogru_cevap)}</div>` : ''}</div></li>`;
-  kartAc(`<div class="gBas"><span class="uyeAv">${esc(me.av)}</span><div class="gAd"><h2>${esc(me.ad)}</h2><small>@${esc(me.kadi)} · Geçmişim</small></div><button class="lnk" id="geri">‹ Geri</button></div>
+  kartAc(`<div class="gBas"><span class="uyeAv">${esc(me.av)}</span><div class="gAd"><h2>${esc(me.ad)}</h2><small>@${esc(me.kadi)}</small></div><button class="lnk" id="geri">‹ Geri</button></div>
   ${Y.length ? `
   <div class="kpi4"><div><b>${Y.length}</b><span>Yarışma</span></div><div><b>${top}</b><span>Toplam puan</span></div><div><b>%${oran}</b><span>Doğru</span></div><div><b>${bir}</b><span>👑 Birincilik</span></div></div>
   ${Object.keys(rz).length ? `<h3>🏅 Rozetlerim</h3><div class="rzs">${Object.entries(rz).map(([r, n]) => `<span class="rz">${esc(r)}${n > 1 ? ` ×${n}` : ''}</span>`).join('')}</div>` : ''}
@@ -371,7 +371,7 @@ async function gecmis() {
     <div class="ic">${(y.rozetler || []).length ? `<div class="rzs">${y.rozetler.map((r) => `<span class="rz">${esc(r)}</span>`).join('')}</div>` : ''}${(y.cevaplar || []).length ? `<ol>${y.cevaplar.map(soruSatir).join('')}</ol>` : '<p class="bos">Bu yarışmanın soru ayrıntısı yok.</p>'}</div></details>`).join('')}
   ${konular.length ? `<h3>📚 Konulara göre</h3>${konular.map((x) => `<div class="kbar"><span>${esc(x.k)}</span><i><b style="width:${x.o}%;background:${oranRenk(x.o)}"></b></i><span>%${x.o}</span></div>`).join('')}` : ''}
   ${tekrar.length ? `<h3>🔁 Birlikte tekrar edelim</h3>${tekrar.map((c) => `<div class="tk"><div class="q">${esc(c.soru)}</div>${c.dogru_cevap ? `<div class="dc">✓ ${esc(c.dogru_cevap)}</div>` : ''}${c.aciklama ? `<div class="ac">💡 ${esc(c.aciklama)}</div>` : ''}</div>`).join('')}` : ''}`
-  : `<div class="bos">🌱 Henüz kayıtlı yarışman yok.<br>Hesabınla katıldığın yarışmalar burada görünecek.</div><button class="gir" id="hKatil">Yarışmaya katıl ›</button>`}`, true);
+  : `<div class="bos">🌱 Henüz kayıtlı yarışman yok.<br>Hesabınla katıldığın yarışmalar burada görünecek.</div><button class="gir" id="hKatil">Yarışmaya katıl</button>`}`, true);
   kq('#geri').onclick = () => hesapAna(); const k = kq('#hKatil'); if (k) k.onclick = () => hesapAna();
 }
 
@@ -385,7 +385,7 @@ window.Oyuncu = {
   ayril() { try { if (ch && ben) { const c = ch; ch = null; c.gonder({ t: 'ayril', id: ben.id }); setTimeout(() => c.kapat(), 100); } localStorage.removeItem(BEN_KEY); } catch (e) {} },
   basla(b) {
     APP.className = 'O';
-    APP.innerHTML = `<div class="conn" id="conn" hidden>Bağlantı kuruluyor...</div><div class="top" id="top" hidden><div class="me" id="me"></div><div class="pt" id="pt">0 puan</div></div><main id="ekran"></main><div class="foot"><img src="${KOK}logo.png" alt="" style="width:22px;height:22px;background:#fff;border-radius:6px;padding:2px;vertical-align:middle;margin-right:6px">Dersevim · Bilgi Yarışması</div>`;
+    APP.innerHTML = `<div class="conn" id="conn" hidden>Bağlantı kuruluyor...</div><div class="top" id="top" hidden><div class="me" id="me"></div><div class="pt" id="pt">0 puan</div></div><main id="ekran"></main><div class="foot"><img src="${KOK}logo.png" alt="" style="width:22px;height:22px;background:#fff;border-radius:6px;padding:2px;vertical-align:middle;margin-right:6px">Dersevim Bilgi Yarışması</div>`;
     E = $('#ekran'); ben = b; toplam = 0; sonDurum = null; kayitliYaz(); baglan();
   },
 };

@@ -148,7 +148,7 @@ function sBaslat() {
   P().innerHTML = `<h2>Yarışma başlat</h2>
   <div class="pkart"><div class="kbaslik"><h3>📚 Konular</h3>${araKutu('kAra', PS.konuAra, 'Konu ara')}</div>
     <div class="kgrid">${konular.map(([k, ad]) => { const say = BANK.q.filter((q) => q.s === k && !q.taslak).length, tsay = BANK.q.filter((q) => q.s === k && q.taslak).length, sec = BANK.q.filter((q) => q.s === k && !q.taslak && PS.secili.has(q.id)).length, ki = konuIst(ad);
-      return `<label class="kk" data-ara="${esc(norm(ad))}"><input type="checkbox" data-k="${k}" ${sec ? 'checked' : ''}><span class="ka">${esc(ad)}</span><span class="ks">${sec} / ${say} soru${tsay ? ` · ${tsay} taslak` : ''}</span><span class="ko" style="color:${oranRenk(ki?.oran)}">${oranEtiket(ki?.oran)}</span><button type="button" class="kduz" data-k="${k}">✏️ Soruları gör</button></label>`; }).join('')}<button type="button" class="kk kyeni" id="kYeni">＋ Yeni konu</button></div>
+      return `<label class="kk" data-ara="${esc(norm(ad))}"><input type="checkbox" data-k="${k}" ${sec ? 'checked' : ''}><span class="ka">${esc(ad)}</span><span class="ks">${sec} / ${say} soru${tsay ? `, ${tsay} taslak` : ''}</span><span class="ko" style="color:${oranRenk(ki?.oran)}">${oranEtiket(ki?.oran)}</span><button type="button" class="kduz" data-k="${k}">✏️ Soruları gör</button></label>`; }).join('')}<button type="button" class="kk kyeni" id="kYeni">＋ Yeni konu</button></div>
     <div class="pkart bos" id="kBos" hidden>Eşleşen konu yok.</div>
     <div class="hizli"><button class="btn2" id="zor10">🎯 En zor 10 soru ile tekrar yarışması</button><button class="btn2" id="hepsi">Tümünü seç</button></div>
   </div>
@@ -164,7 +164,7 @@ function sBaslat() {
   </div>
   ${ysHtml(PS.ysAcikB, 'Soru seçtiğin konuya kalıcı olarak kaydedilir ve bu yarışmaya da seçilir.')}
   <div class="err" id="err"></div>
-  <div style="display:flex;justify-content:flex-end"><button class="btn ana" id="ac">Yarışmayı aç ›</button></div>`;
+  <div style="display:flex;justify-content:flex-end"><button class="btn ana" id="ac">Yarışmayı aç</button></div>`;
   const kSuz = () => { const v = norm(PS.konuAra).trim(); let n = 0; P().querySelectorAll('.kk[data-ara]').forEach((e) => { const g = !v || e.dataset.ara.includes(v); e.hidden = !g; if (g) n++; });
     const y = $('#kYeni'); if (y) y.hidden = !!v; const b = $('#kBos'); if (b) b.hidden = !v || n > 0; const x = P().querySelector('.arasil[data-for=kAra]'); if (x) x.hidden = !v; };
   $('#kAra').oninput = (e) => { PS.konuAra = e.target.value; kSuz(); };
@@ -216,10 +216,10 @@ function sBanka(duzen) {
       <div><label class="lbl">Kaynaktaki yeri (sayfa, madde)</label><input class="f-kyer" value="${esc(q ? q.kyer : '')}" placeholder="ör. Küfr bahsi, madde 88"></div></div>
     <div class="fbtn"><button class="btn2 f-vaz">Vazgeç</button><button class="btn ana f-kay">Kaydet</button></div></div>`;
   P().innerHTML = `<div class="bara">${araKutu('bAra', PS.bAra, 'Soru bankasında ara: soru, cevap, açıklama ya da konu')}</div>
-  <div class="bbas"><h2>Soru bankası</h2><span class="ip">${BANK.q.length} soru · ${konular.length} konu</span></div>
+  <div class="bbas"><h2>Soru bankası</h2><span class="ip">${BANK.q.length} soru, ${konular.length} konu</span></div>
   ${ysHtml(!!PS.ysAcikS, 'Soru seçtiğin konuya kalıcı olarak kaydedilir.')}
   <div class="kekle"><button class="btn ana" id="kEkle">＋ Konu ekle</button><button class="btn tbtn ${tMod ? 'on' : ''} ${taslaklar.length ? '' : 'bos'}" id="tGoster" ${taslaklar.length ? '' : 'aria-disabled="true" title="Onay bekleyen soru yok"'}>${taslaklar.length ? '📝' : '✓'} Onay bekleyen sorular <b>${taslaklar.length}</b></button></div>
-  <div class="ktab">${konular.map(([k, ad]) => { const ki = konuIst(ad); return `<button data-k="${k}" class="${k === PS.konu && !coklu ? 'on' : ''}">${esc(ad)}<small ${ki ? `style="color:${oranRenk(ki.oran)}"` : ''}>${BANK.q.filter((q) => q.s === k).length} soru${BANK.q.some((q) => q.s === k && q.taslak) ? ' · ' + BANK.q.filter((q) => q.s === k && q.taslak).length + ' taslak' : ''}${ki ? ' · %' + ki.oran : ''}</small></button>`; }).join('')}</div>
+  <div class="ktab">${konular.map(([k, ad]) => { const ki = konuIst(ad); return `<button data-k="${k}" class="${k === PS.konu && !coklu ? 'on' : ''}">${esc(ad)}<small ${ki ? `style="color:${oranRenk(ki.oran)}"` : ''}>${BANK.q.filter((q) => q.s === k).length} soru${BANK.q.some((q) => q.s === k && q.taslak) ? ', ' + BANK.q.filter((q) => q.s === k && q.taslak).length + ' taslak' : ''}${ki ? ', %' + ki.oran + ' bilindi' : ''}</small></button>`; }).join('')}</div>
   ${ara ? `<div class="sonucb">🔍 "${esc(PS.bAra.trim())}" için ${PS.bFiltre.size ? `seçili ${PS.bFiltre.size} konuda` : 'tüm konularda'} <b>${qs.length}</b> soru bulundu<span class="sp"></span><button class="btn2 ${PS.bFiltre.size ? 'aktif' : ''}" id="bFiltre" aria-expanded="${!!PS.bFiltreAcik}">⚙️ Filtrele${PS.bFiltre.size ? ` (${PS.bFiltre.size})` : ''}</button><button class="btn2" id="bAraSil">Aramayı temizle</button></div>
   ${PS.bFiltreAcik ? `<div class="pkart bfiltre"><div class="bfb"><b>Hangi konulardan sonuç gelsin?</b><span class="sp"></span><button class="btn2" id="bfHepsi">Tümü</button><button class="btn2" id="bfHic">Temizle</button></div>
     <div class="bfl">${konular.map(([k, ad]) => `<label class="cb ${konuSay[k] ? '' : 'yok'}"><input type="checkbox" data-k="${k}" ${PS.bFiltre.has(k) ? 'checked' : ''}> ${esc(ad)} <small>${konuSay[k] || 0}</small></label>`).join('')}</div>
@@ -228,8 +228,8 @@ function sBanka(duzen) {
   ${PS.konu || coklu ? `${coklu ? '' : `<div class="kbas"><div class="kad" id="kAd">${esc(BANK.sets[PS.konu])}</div><button class="btn2" id="kDuz">✏️ Adını değiştir</button><button class="btn2" id="kSil">🗑 Konuyu sil</button><span style="flex:1"></span><label class="cb"><input type="checkbox" id="szor" ${PS.siraZor ? 'checked' : ''}> En az bilinen önce</label><button class="btn ana" id="sEkle">＋ Yeni soru</button></div>`}
   ${duzen === 'yeni' ? form(null) : ''}
   <div class="slist">${sirala.map(({ q, st }) => duzen === q.id ? form(q) : `<div class="sk ${q.taslak ? 'taslak' : ''}"><input type="checkbox" data-id="${q.id}" ${PS.secili.has(q.id) ? 'checked' : ''} ${q.taslak ? 'disabled title="Önce onayla"' : 'title="Yarışmaya girsin"'}>
-    <div>${coklu ? `<span class="kbadge">${esc(BANK.sets[q.s] || '')}</span>` : ''}${q.taslak ? '<span class="tbadge">Taslak: kontrol et ve onayla</span>' : ''}<div class="st">${esc(q.t)}</div><div class="sa">✓ ${esc(q.o[0])}</div><div class="sw">✗ ${q.o.slice(1).map(esc).join(' · ')}</div>${q.why ? `<div class="sy">💡 ${esc(q.why)}</div>` : ''}
-    ${q.kid ? `<div class="skay">📖 ${esc((BANK.kaynaklar || {})[q.kid] || 'Kaynak')}${q.kyer ? ' · ' + esc(q.kyer) : ''}</div>` : ''}
+    <div>${coklu ? `<span class="kbadge">${esc(BANK.sets[q.s] || '')}</span>` : ''}${q.taslak ? '<span class="tbadge">Taslak: kontrol et ve onayla</span>' : ''}<div class="st">${esc(q.t)}</div><div class="sa">✓ ${esc(q.o[0])}</div><div class="sw">✗ ${q.o.slice(1).map(esc).join(', ')}</div>${q.why ? `<div class="sy">💡 ${esc(q.why)}</div>` : ''}
+    ${q.kid ? `<div class="skay">📖 ${esc((BANK.kaynaklar || {})[q.kid] || 'Kaynak')}${q.kyer ? ', ' + esc(q.kyer) : ''}</div>` : ''}
     <div class="sbtn">${q.taslak ? `<button class="btn2 s-onay" data-id="${q.id}">✓ Onayla</button>` : ''}<button class="btn2 s-duz" data-id="${q.id}">✏️ Düzenle</button><button class="btn2 s-sil" data-id="${q.id}">🗑 Sil</button></div></div>
     <div class="sx" style="--c:${oranRenk(st?.oran)}"><b>${st ? '%' + st.oran : '·'}</b><span>${st ? `${st.bilen} / ${st.kez} bildi` : 'henüz sorulmadı'}</span></div></div>`).join('') || (ara ? '<div class="pkart bos">Aramana uyan soru yok. Başka bir kelime dene.</div>' : '<div class="pkart bos">Bu konuda henüz soru yok. "＋ Yeni soru" ile ekleyebilirsin.</div>')}</div>` : '<div class="pkart bos">Henüz konu yok. "＋ Konu ekle" ile başla.</div>'}`;
   const yenile = async (msg) => { await bankaYukle(); if (msg) toast(msg); sBanka(); };
@@ -281,7 +281,7 @@ function sGeri() {
   <div class="kpi"><div><b>${g.yarismalar.length}</b>yarışma</div><div><b>${genel ?? '·'}${genel != null ? '%' : ''}</b>sınıf doğru oranı</div><div><b>${kon[0] ? esc(kon[0].konu) : '·'}</b>en çok zorlanılan konu</div><div><b>${og.length}</b>öğrenci kaydı</div></div>
   <div class="pkart"><h3>Konulara göre sınıf</h3>${kon.map((k) => `<div class="kbar"><span class="bn">${esc(k.konu)}</span><span class="bt"><i style="width:${k.oran}%;background:${oranRenk(k.oran)}"></i></span><b>%${k.oran}</b><span class="bo">${oneri(k.oran)}</span></div>`).join('')}</div>
   <div class="pkart"><h3>En az bilinen sorular <small>(en az 2 kez sorulmuş)</small></h3>
-    ${sor.slice(0, 10).map((s) => { const q = bul(s); return `<div class="zs"><div class="zo" style="background:${oranRenk(s.oran)}">%${s.oran}</div><div><div class="st">${esc(s.soru)}</div><div class="ip">${esc(s.konu)} · ${s.bilen} / ${s.kez} bildi</div>${q ? `<div class="sa">✓ ${esc(q.o[0])}</div>${q.why ? `<div class="sy">💡 ${esc(q.why)}</div>` : ''}` : ''}</div></div>`; }).join('') || '<p class="ip">Yeterli veri yok.</p>'}
+    ${sor.slice(0, 10).map((s) => { const q = bul(s); return `<div class="zs"><div class="zo" style="background:${oranRenk(s.oran)}">%${s.oran}</div><div><div class="st">${esc(s.soru)}</div><div class="ip">${esc(s.konu)}, ${s.bilen} / ${s.kez} bildi</div>${q ? `<div class="sa">✓ ${esc(q.o[0])}</div>${q.why ? `<div class="sy">💡 ${esc(q.why)}</div>` : ''}` : ''}</div></div>`; }).join('') || '<p class="ip">Yeterli veri yok.</p>'}
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn ana" id="tekrarAc">🎯 Bu sorularla tekrar yarışması hazırla</button></div></div>
   <div class="pkart"><h3>Öğrenciler</h3><div class="scroll"><table class="otab"><thead><tr><th>Ad</th><th>Yarışma</th><th>Doğru</th><th>Gidişat</th><th>Zorlandığı konu</th></tr></thead><tbody>
     ${og.map((o) => { const zk = Object.entries(o.konular || {}).sort((a, b) => a[1] - b[1])[0]; const oo = Math.round((100 * o.dogru) / o.toplam);
@@ -334,10 +334,10 @@ async function sArsiv(acik, araIlk) {
     let k = null; try { k = await Veri.rpc('kaynak_getir', { s: SIR, p_id: acik }); } catch (e) {}
     if (!k) return sArsiv();
     const qs = BANK.q.filter((q) => String(q.kid) === String(k.id));
-    P().innerHTML = `<div class="bbas"><button class="btn2" id="geriA">‹ Arşiv</button><h2>${esc(k.baslik)}</h2><span class="ip">${esc(k.tur)} · ${(k.eksik ? k.uzunluk || 0 : (k.metin || '').length).toLocaleString('tr-TR')} karakter${k.eksik ? ' (metin yalnız GitHub sitesinde)' : ''}</span></div>
+    P().innerHTML = `<div class="bbas"><button class="btn2" id="geriA">‹ Arşiv</button><h2>${esc(k.baslik)}</h2><span class="ip">${esc(k.tur)}, ${(k.eksik ? k.uzunluk || 0 : (k.metin || '').length).toLocaleString('tr-TR')} karakter${k.eksik ? ' (metin yalnız GitHub sitesinde)' : ''}</span></div>
     ${k.aciklama ? `<div class="pkart"><p class="ip">${esc(k.aciklama)}</p></div>` : ''}
     <div class="kbtn2"><button class="btn2 kDuzA">✏️ Bilgileri düzenle</button><button class="btn2 kSilA">🗑 Arşivden kaldır</button></div>
-    <details class="pkart ysd"><summary><h3>Bu kaynaktan üretilen sorular (${qs.length})</h3><span class="ysok" aria-hidden="true">▾</span></summary><div class="ysic">${qs.length ? qs.map((q) => `<div class="kq">${q.taslak ? '<span class="tbadge">Taslak</span>' : '✓'} ${esc(q.t)} <span class="ip">${esc(BANK.sets[q.s] || '')}${q.kyer ? ' · ' + esc(q.kyer) : ''}</span></div>`).join('') : '<p class="ip">Henüz soru yok.</p>'}
+    <details class="pkart ysd"><summary><h3>Bu kaynaktan üretilen sorular (${qs.length})</h3><span class="ysok" aria-hidden="true">▾</span></summary><div class="ysic">${qs.length ? qs.map((q) => `<div class="kq">${q.taslak ? '<span class="tbadge">Taslak</span>' : '✓'} ${esc(q.t)} <span class="ip">${esc(BANK.sets[q.s] || '')}${q.kyer ? ', ' + esc(q.kyer) : ''}</span></div>`).join('') : '<p class="ip">Henüz soru yok.</p>'}
       <p class="ip">Yeni soru için Claude'a şöyle yaz: <b>"Arşivdeki ${esc(k.baslik)} kaynağından 10 soru hazırla"</b>. Sorular yalnız bu kaynaktaki bilgilerle yazılır, Soru bankasına <b>taslak</b> olarak düşer; sen kontrol edip onaylarsın.</p></div></details>
     <div class="pkart kara"><div class="kara-ust">${araKutu('ara', araIlk || '', 'Kaynakta ara: kelime ya da ifade')}<span class="ip" id="araS"></span></div>
       <div class="kara-g"><div class="kliste" id="kliste" hidden></div>
@@ -384,7 +384,7 @@ async function sArsiv(acik, araIlk) {
         p = ML.indexOf(q, p + q.length);
       }
       const top = bul.reduce((t, b) => t + b.kez, 0);
-      $('#araS').textContent = bul.length ? `${bul.length.toLocaleString('tr-TR')} sonuç · ${top.toLocaleString('tr-TR')} geçiş` : 'Bulunamadı';
+      $('#araS').textContent = bul.length ? `${bul.length.toLocaleString('tr-TR')} sonuç, ${top.toLocaleString('tr-TR')} geçiş` : 'Bulunamadı';
       $('#kliste').hidden = !bul.length; P().querySelector('.kara-g').classList.toggle('iki', !!bul.length);
       posN = new Map(bul.map((b, n) => [b.pos, n])); ciz(); liste(); if (bul.length) git(0);
     };
@@ -411,7 +411,7 @@ async function sArsiv(acik, araIlk) {
   P().innerHTML = `<div class="bara">${araKutu('aAra', PS.aAra, 'Arşivde ara: kitap adı ya da metnin içinde bir kelime')}</div>
   <div class="bbas"><h2>Arşiv</h2><span class="ip">Soruların üretildiği kaynaklar. Sorular yalnız buradaki bilgilerden hazırlanır.</span></div>
   <div style="display:flex;justify-content:flex-end"><button class="btn ana" id="kEkleA">＋ Kaynak ekle</button></div>
-  <div class="kaynaklar">${l.map((k) => `<button class="kyn" data-id="${k.id}" data-ara="${esc(norm([k.baslik, k.tur, k.aciklama].join(' ')))}"><span class="kt">${esc(k.tur)}</span><b>${esc(k.baslik)}</b><span class="ip kac"${k.aciklama ? ` title="${esc(k.aciklama)}"` : ''}>${k.soru} soru${k.taslak ? ' · ' + k.taslak + ' taslak' : ''}${k.aciklama ? ' · ' + esc(k.aciklama) : ''}</span></button>`).join('') || '<div class="pkart bos">Arşiv boş. "＋ Kaynak ekle" ile kitap, sunum ya da ders notu ekleyebilirsin. EPUB, TXT ve HTML dosyası yüklenebilir ya da metin yapıştırılabilir.</div>'}</div>`;
+  <div class="kaynaklar">${l.map((k) => `<button class="kyn" data-id="${k.id}" data-ara="${esc(norm([k.baslik, k.tur, k.aciklama].join(' ')))}"><span class="kt">${esc(k.tur)}</span><b>${esc(k.baslik)}</b><span class="ip kac"${k.aciklama ? ` title="${esc(k.aciklama)}"` : ''}>${k.soru} soru${k.taslak ? ', ' + k.taslak + ' taslak' : ''}${k.aciklama ? ', ' + esc(k.aciklama) : ''}</span></button>`).join('') || '<div class="pkart bos">Arşiv boş. "＋ Kaynak ekle" ile kitap, sunum ya da ders notu ekleyebilirsin. EPUB, TXT ve HTML dosyası yüklenebilir ya da metin yapıştırılabilir.</div>'}</div>`;
   P().querySelector('.kaynaklar').insertAdjacentHTML('afterend', '<div id="aMetin"></div>');
   $('#kEkleA').onclick = () => kaynakForm(null);
   P().querySelectorAll('.kyn').forEach((b) => (b.onclick = () => sArsiv(+b.dataset.id, PS.aAra && PS.aAra.trim().length >= 3 ? PS.aAra.trim() : '')));
@@ -422,7 +422,7 @@ async function sArsiv(acik, araIlk) {
     const x = P().querySelector('.arasil[data-for=aAra]'); if (x) x.hidden = !ham;
     const hedef = $('#aMetin'); if (!hedef) return;
     if (ham.length < 3) { hedef.innerHTML = ham ? `<p class="ip aip">Başlıkta ${n} kaynak eşleşti. Metinlerin içinde aramak için en az 3 harf yaz.</p>` : ''; return; }
-    hedef.innerHTML = `<p class="ip aip">Başlıkta ${n} kaynak eşleşti · metinlerde aranıyor...</p>`;
+    hedef.innerHTML = `<p class="ip aip">Başlıkta ${n} kaynak eşleşti, metinlerde aranıyor...</p>`;
     const no = ++sira; clearTimeout(aT);
     aT = setTimeout(async () => {
       let r = []; try { r = (await Veri.rpc('kaynak_ara', { s: SIR, p_q: ham })) || []; } catch (e) { if (no === sira) hedef.innerHTML = '<p class="ip aip">Metin araması yapılamadı.</p>'; return; }
@@ -514,7 +514,7 @@ function yeniOyun(sorular, sure, pmod, cift, liste) {
 }
 function baglan() {
   if (ch) ch.kapat();
-  ch = kanal(G.kod, mesaj, (st) => { $('#durum').textContent = st === 'SUBSCRIBED' ? '🟢 Bağlı · Kod ' + G.kod : '🟠 Bağlanıyor...'; if (st === 'SUBSCRIBED') { ch.gonder({ t: 'kim' }); yayinla(); } });
+  ch = kanal(G.kod, mesaj, (st) => { $('#durum').textContent = st === 'SUBSCRIBED' ? '🟢 Bağlı, kod ' + G.kod : '🟠 Bağlanıyor...'; if (st === 'SUBSCRIBED') { ch.gonder({ t: 'kim' }); yayinla(); } });
   clearInterval(yayinT); yayinT = setInterval(yayinla, 3000); // geç gelenler ve kopanlar için
 }
 function oyuncuListesi() { return Object.entries(G.oy).map(([id, o]) => [id, o.ad, o.av]); }
@@ -678,8 +678,8 @@ function lobi() {
       <div class="say">${l.length} kişi</div>
       <button class="btn" id="bot">🤖 Deneme oyuncusu ekle</button>
       ${Object.values(G.oy).some((o) => o.bot) ? '<button class="btn" id="botSil">🧹 Deneme oyuncularını kaldır</button>' : ''}
-      <button class="btn ana" id="bas">${l.length ? 'Başlat ›' : 'Prova yap ›'}</button>
-      <div style="font-weight:700;opacity:.8;font-size:14px">${G.sorular.length} soru · ${G.sure} sn</div>
+      <button class="btn ana" id="bas">${l.length ? 'Başlat' : 'Prova yap'}</button>
+      <div style="font-weight:700;opacity:.8;font-size:14px">${G.sorular.length} soru, ${G.sure} sn</div>
     </div></div>`;
   $('#bas').onclick = ileri;
   const bs = $('#botSil'); if (bs) bs.onclick = () => { Object.keys(G.oy).forEach((id) => { if (G.oy[id].bot) delete G.oy[id]; }); kaydet(); lobi(); yayinla(); };
@@ -696,7 +696,7 @@ function sikHtml(q, cevapModu) {
 }
 function hazirEkrani() {
   const q = G.sorular[G.qi];
-  E.innerHTML = `<div class="center"><div class="pill pop">Soru ${G.qi + 1} / ${G.sorular.length}${q.konu ? ' · ' + esc(q.konu) : ''}</div>
+  E.innerHTML = `<div class="center"><div class="pill pop">Soru ${G.qi + 1} / ${G.sorular.length}${q.konu ? ', ' + esc(q.konu) : ''}</div>
     ${ciftMi() ? '<div class="cift pop">Son soru! Puanlar ×2</div>' : ''}
     <div class="geri nab" id="geri">3</div><div style="font:800 clamp(22px,2.2vw,36px) var(--body)">Hazır ol!</div></div>`;
   let n = 3; const t = setInterval(() => { n--; const g = $('#geri'); if (!g || n <= 0 || G.ph !== 'hazir') return clearInterval(t); g.textContent = n; g.classList.remove('nab'); void g.offsetWidth; g.classList.add('nab'); Ses.tik(); }, 1000);
@@ -725,7 +725,7 @@ function soruEkrani() {
     <div class="cnt"><b><span id="cvs">${Object.keys(G.cv).length}</span> / ${Object.keys(G.oy).length}</b>kişi cevapladı</div>
   </div>
   ${sikHtml(q, false)}
-  <div style="display:flex;justify-content:flex-end"><button class="btn" id="atla">Süreyi bitir ›</button></div>`;
+  <div style="display:flex;justify-content:flex-end"><button class="btn" id="atla">Süreyi bitir</button></div>`;
   $('#atla').onclick = cevapla;
   if (G.oy.prova) {
     const ops = document.querySelectorAll('#E .opts .o, .opts .o');
@@ -743,7 +743,7 @@ function cevapEkrani() {
   ${sikHtml(q, true)}
   ${q.why ? `<div class="why up" style="--i:4">💡 ${esc(q.why)}</div>` : ''}
   <div class="bil">${bilen.slice(0, 12).map((o, i) => `<span class="up" style="--i:${i + 5}">${i === 0 ? '⚡ ' : ''}${o.av} ${esc(o.ad)}</span>`).join('')}${bilen.length > 12 ? `<span>+${bilen.length - 12}</span>` : ''}</div>
-  <div style="display:flex;justify-content:flex-end;margin-top:auto"><button class="btn ana" id="il">Sıralama ›</button></div>`;
+  <div style="display:flex;justify-content:flex-end;margin-top:auto"><button class="btn ana" id="il">Sıralama</button></div>`;
   setTimeout(() => document.querySelectorAll('.fill').forEach((f) => (f.style.width = f.dataset.w + '%')), 300);
   $('#il').onclick = ileri;
 }
@@ -760,7 +760,7 @@ function siraEkrani() {
     const p = o.son ? o.son.p : 0;
     return `<div class="kr ${i === 0 ? 'ilk' : ''}" data-o="${o.onceki || o.sira}" data-s="${o.sira}"><span class="no">${o.sira}</span><span class="av">${o.av}</span><span class="ad">${esc(o.ad)}${o.seri >= 3 ? ' 🔥' : ''}</span>${mv}<span class="art ${p ? '' : 'yok'}">${p ? '+' + p : '·'}</span><span class="p" data-from="${o.top - p}" data-to="${o.top}">${o.top - p}</span></div>`;
   }).join('')}</div>
-  <div style="display:flex;justify-content:flex-end;margin-top:auto"><button class="btn ana" id="il">${son ? 'Sonuçlar 🏆' : 'Sonraki soru ›'}</button></div>`;
+  <div style="display:flex;justify-content:flex-end;margin-top:auto"><button class="btn ana" id="il">${son ? 'Sonuçlar 🏆' : 'Sonraki soru'}</button></div>`;
   // F1 kulesi: satırlar eski sıradan yeni sıraya kayar, puanlar sayarak artar
   const rows = [...document.querySelectorAll('#kule .kr')];
   rows.forEach((r) => { r.style.transition = 'none'; r.style.transform = `translateY(${(+r.dataset.o - +r.dataset.s) * (rh + 6)}px)`; });
@@ -786,9 +786,9 @@ function rozetEkrani() {
   const R = rozetHesapla(), tur = [['🏆 Şampiyon', 'En yüksek puan'], ['⚡ Şimşek', 'Doğrularını en hızlı veren'], ['🔥 Seri ustası', 'Üst üste en çok bilen'], ['🌱 Pes etmeyen', 'Hiç soru kaçırmayan'], ['📈 En çok gelişen', 'Önceki yarışmalarına göre en çok ilerleyen']];
   E.innerHTML = `<h1 class="pop" style="text-align:center;font-size:clamp(40px,4.4vw,72px)">🎖️ Rozetler</h1>
   <div class="rozetler">${tur.map(([r, acik], k) => { const kim = Object.entries(R).filter(([, rs]) => rs.includes(r)).map(([id]) => G.oy[id]).filter(Boolean); return `<div class="rz up" style="--i:${k}"><div class="rb">${r}</div><div class="ra">${acik}</div><div class="rk">${kim.length ? kim.slice(0, 12).map((o) => `<span>${o.av} ${esc(o.ad)}</span>`).join('') + (kim.length > 12 ? `<span>+${kim.length - 12}</span>` : '') : '<span class="bos">Bu sefer kimse</span>'}</div></div>`; }).join('')}</div>
-  <div style="display:flex;justify-content:space-between;margin-top:auto"><button class="btn" id="geriP">‹ Podyum</button><button class="btn ana" id="il">Zorlanılan soruları tekrar et ›</button></div>`;
+  <div style="display:flex;justify-content:space-between;margin-top:auto"><button class="btn" id="geriP">‹ Podyum</button><button class="btn ana" id="il">Zorlanılan soruları tekrar et</button></div>`;
   $('#geriP').onclick = () => { G.ph = 'son'; kaydet(); goster(); };
-  $('#il').onclick = ileri; Ses.basla(); setTimeout(() => konfeti(80), 300);
+  $("#il").onclick = ileri; Ses.basla(); setTimeout(() => konfeti(80), 300);
 }
 async function sonucKaydet() {
   if (!G || G.kaydedildi || G.prova) return;
@@ -819,7 +819,7 @@ function bekButon(goster) {
   let b = document.getElementById('bekBtn');
   if (!goster) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement('button'); b.id = 'bekBtn'; b.type = 'button'; document.body.appendChild(b); b.onclick = () => bekleyenGonder(true); }
-  b.textContent = '⚠ Sonuçlar kaydedilemedi · Tekrar kaydet';
+  b.textContent = 'Kaydedilemedi. Sonuçları tekrar kaydet';
 }
 function sonEkrani() {
   Muzik.dur(); sonucKaydet();
@@ -827,9 +827,9 @@ function sonEkrani() {
   const p = [l[1], l[0], l[2]]; const h = ['32vh', '44vh', '24vh'], bg = ['#EEF0F5', '#FFD54F', '#F6B88E'], no = [2, 1, 3], gec = [3.2, 6, 0.8];
   E.innerHTML = `<h1 class="pop" style="text-align:center;font-size:clamp(44px,5vw,84px)">🏆 Kazananlar</h1>
   <div class="pod">${p.map((o, i) => o ? `<div class="c"><div class="a pop" style="animation-delay:${gec[i] + .4}s">${o.av}</div><div class="nm up" style="animation-delay:${gec[i] + .4}s">${esc(o.ad)}</div>
-    <div class="st" style="height:${h[i]};background:${bg[i]};animation-delay:${gec[i]}s">${no[i]}<small>${o.top} puan · ${o.dogru} doğru</small></div></div>` : '<div class="c"></div>').join('')}</div>
-  ${l.length > 3 ? `<div class="rest up" style="animation-delay:7s">${l.slice(3, 40).map((o) => `<span>${o.av} ${esc(o.ad)} · ${o.dogru} doğru</span>`).join('')}</div>` : ''}
-  <div style="display:flex;justify-content:flex-end"><button class="btn ana up" id="tk" style="animation-delay:7.5s">Rozetler 🎖️ ›</button></div>`;
+    <div class="st" style="height:${h[i]};background:${bg[i]};animation-delay:${gec[i]}s">${no[i]}<small>${o.top} puan, ${o.dogru} doğru</small></div></div>` : '<div class="c"></div>').join('')}</div>
+  ${l.length > 3 ? `<div class="rest up" style="animation-delay:7s">${l.slice(3, 40).map((o) => `<span>${o.av} ${esc(o.ad)}, ${o.dogru} doğru</span>`).join('')}</div>` : ''}
+  <div style="display:flex;justify-content:flex-end"><button class="btn ana up" id="tk" style="animation-delay:7.5s">Rozetler 🎖️</button></div>`;
   $('#tk').onclick = ileri;
   Ses.davul(5.6); setTimeout(() => { if (G && G.ph === 'son') { Ses.fanfar(); havaiFisek({ sure: 11000, yogun: 1.3 }); } }, 6000);
 }

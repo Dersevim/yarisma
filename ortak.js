@@ -5,9 +5,9 @@ const YEREL = new URLSearchParams(location.search).has('yerel'); // test: aynı 
 
 /* Şık renkleri ve simgeleri */
 const SIK = [
-  { r: '#E42E16', s: '★' },
+  { r: '#C42812', s: '★' }, // lale kırmızısı (beyaz yazıyla 5.7:1)
   { r: '#2C5AA0', s: '♥' },
-  { r: '#CA8E0B', s: '●' },
+  { r: '#9C6600', s: '●' }, // koyu hardal (4.9:1)
   { r: '#7A3E8E', s: '▲' },
 ];
 
