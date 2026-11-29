@@ -173,6 +173,13 @@ function havaiFisek({ sure = 8000, yogun = 1 } = {}) {
 }
 function havaiFisekDur() { if (_fisek) _fisek.dur(); }
 
+/* ---------- Hareketli karakterler (Dersevim logosundan, kullanıcının çizimleri): kırmızı ve sarı lale.
+   durum: selam | sevinc (kendi etrafında dönüp zıplar) | uzgun (sarı, gözleri dolar, yaş süzülür) | dans ---------- */
+function karakter(ad, durum = 'selam', balon = '', ek = '') {
+  const dosya = ad === 'sari' ? (durum === 'uzgun' ? 'lale-sari-uzgun' : 'lale-sari') : 'lale-kirmizi';
+  return `<div class="kar k-${ad} k-${durum} ${ek}">${balon ? `<div class="kBalon">${esc(balon)}</div>` : ''}<div class="kGovde"><img src="${KOK}karakter/${dosya}.png" alt="" draggable="false">${durum === 'uzgun' ? '<i class="yas y1"></i><i class="yas y2"></i><i class="yas y3"></i>' : ''}</div></div>`;
+}
+
 /* uzunluğu koruyan arama biçimi: Türkçe küçük harf, şapkasız (nemâz = nemaz) */
 const harfDuz = (t) => String(t || '').replace(/İ/g, 'i').replace(/I/g, 'ı').toLocaleLowerCase('tr').replace(/[âàá]/g, 'a').replace(/[îìí]/g, 'i').replace(/[ûùú]/g, 'u');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -684,7 +684,8 @@ function lobi() {
       ${Object.values(G.oy).some((o) => o.bot) ? '<button class="btn" id="botSil">🧹 Deneme oyuncularını kaldır</button>' : ''}
       <button class="btn ana" id="bas">${l.length ? 'Başlat' : 'Prova yap'}</button>
       <div style="font-weight:700;opacity:.8;font-size:14px">${G.sorular.length} soru, ${G.sure} sn</div>
-    </div></div>`;
+    </div></div>
+    <div class="kSahne sag kLobi">${karakter('kirmizi', 'selam', 'Hoş geldiniz!')}${karakter('sari', 'selam')}</div>`;
   $('#bas').onclick = ileri;
   const bs = $('#botSil'); if (bs) bs.onclick = () => { Object.keys(G.oy).forEach((id) => { if (G.oy[id].bot) delete G.oy[id]; }); kaydet(); lobi(); yayinla(); };
   $('#bot').onclick = () => { const adlar = ['Neşeli Kedi', 'Hızlı Tavşan', 'Bilge Baykuş', 'Minik Arı', 'Cesur Aslan', 'Uykucu Panda']; const n = Object.values(G.oy).filter((o) => o.bot).length; const ad = adlar[n % adlar.length] + (n >= adlar.length ? ' ' + (n + 1) : ''); G.oy['bot' + n + Math.random().toString(36).slice(2, 5)] = { ad, av: AVATAR[(n * 5) % AVATAR.length], top: 0, seri: 0, dogru: 0, sira: 0, bot: true }; kaydet(); Ses.giris(); lobi(); };
@@ -833,7 +834,8 @@ function sonEkrani() {
   <div class="pod">${p.map((o, i) => o ? `<div class="c"><div class="a pop" style="animation-delay:${gec[i] + .4}s">${o.av}</div><div class="nm up" style="animation-delay:${gec[i] + .4}s">${esc(o.ad)}</div>
     <div class="st" style="height:${h[i]};background:${bg[i]};animation-delay:${gec[i]}s">${no[i]}<small>${o.top} puan, ${o.dogru} doğru</small></div></div>` : '<div class="c"></div>').join('')}</div>
   ${l.length > 3 ? `<div class="rest up" style="animation-delay:7s">${l.slice(3, 40).map((o) => `<span>${o.av} ${esc(o.ad)}, ${o.dogru} doğru</span>`).join('')}</div>` : ''}
-  <div style="display:flex;justify-content:flex-end"><button class="btn ana up" id="tk" style="animation-delay:7.5s">Rozetler 🎖️</button></div>`;
+  <div style="display:flex;justify-content:flex-end"><button class="btn ana up" id="tk" style="animation-delay:7.5s">Rozetler 🎖️</button></div>
+  <div class="kSahne sol up" style="animation-delay:6s">${karakter('kirmizi', 'dans', 'Tebrikler!')}</div><div class="kSahne sag kSahneUst up" style="animation-delay:6.3s">${karakter('sari', 'dans')}</div>`;
   $('#tk').onclick = ileri;
   Ses.davul(5.6); setTimeout(() => { if (G && G.ph === 'son') { Ses.fanfar(); havaiFisek({ sure: 11000, yogun: 1.3 }); } }, 6000);
 }

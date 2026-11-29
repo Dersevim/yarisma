@@ -57,7 +57,7 @@ function mesaj(m) {
 
 function lobi(m) {
   arkaplan();
-  E.innerHTML = `<div class="big">${ben.av}</div><h1 class="pop">Hazırsın!</h1>
+  E.innerHTML = `${karakter('sari', 'selam', 'Hoş geldin, ' + String(ben.ad).split(' ')[0] + '!')}<h1 class="pop">Hazırsın! ${ben.av}</h1>
   <p>Adın büyük ekranda görünüyor. Yarışma birazdan başlıyor.</p>
   <div class="pill">${m.oy.length} kişi katıldı</div>`;
 }
@@ -110,15 +110,15 @@ function cevap(m) {
   const r = m.sonuc[ben.id]; // [ok, puan, toplam, sira, onceki, seri]
   if (!r || r[0] === null) {
     arkaplan('bad');
-    E.innerHTML = `<div class="res pop">⏰</div><h1>Süre yetmedi</h1><p>Doğru cevap:</p><div class="pill">${SIK[m.dogru].s} ${esc(m.dogruMetin)}</div>${aciklama(m)}`;
+    E.innerHTML = `${karakter('sari', 'uzgun', 'Bir dahakine hızlanalım!')}<h1>Süre yetmedi</h1><p>Doğru cevap:</p><div class="pill">${SIK[m.dogru].s} ${esc(m.dogruMetin)}</div>${aciklama(m)}`;
     Ses.yanlis(); return;
   }
   if (r[0]) {
     arkaplan('ok'); Ses.dogru(); titret([60]); konfetiPatlat(r[5] >= 3 ? 160 : 110);
-    E.innerHTML = `<div class="res pop">✓</div><h1>Doğru!</h1><div class="pill pop">+${r[1]} puan</div>${r[5] >= 2 ? `<p>🔥 ${r[5]} doğru üst üste</p>` : ''}${aciklama(m)}`;
+    E.innerHTML = `${karakter('kirmizi', 'sevinc', r[5] >= 3 ? 'Durdurulamıyorsun!' : 'Aferin sana!')}<h1>Doğru!</h1><div class="pill pop">+${r[1]} puan</div>${r[5] >= 2 ? `<p>🔥 ${r[5]} doğru üst üste</p>` : ''}${aciklama(m)}`;
   } else {
     arkaplan('bad'); Ses.yanlis(); titret([120, 80, 120]);
-    E.innerHTML = `<div class="res pop">✗</div><h1>Bu sefer olmadı</h1><p>Doğru cevap:</p><div class="pill">${SIK[m.dogru].s} ${esc(m.dogruMetin)}</div>${aciklama(m)}<p>Bir sonrakinde yaparsın!</p>`;
+    E.innerHTML = `${karakter('sari', 'uzgun', 'Üzülme, birlikte öğreniyoruz')}<h1>Bu sefer olmadı</h1><p>Doğru cevap:</p><div class="pill">${SIK[m.dogru].s} ${esc(m.dogruMetin)}</div>${aciklama(m)}<p>Bir sonrakinde yaparsın!</p>`;
   }
 }
 function aciklama(m) { return m.why ? `<div class="why">💡 ${esc(m.why)}</div>` : ''; }
@@ -146,7 +146,7 @@ function son(m) {
   const madalya = r ? ['🥇', '🥈', '🥉'][r[3] - 1] || '🎉' : '🎉';
   const rz = (m.rozet && m.rozet[ben.id]) || [];
   if (rz.length && !(r && r[3] <= 3)) Ses.dogru();
-  E.innerHTML = `<div class="res pop">${madalya}</div><h1>Yarışma bitti!</h1>${rz.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${rz.map((x) => `<span class="pill pop">${esc(x)}</span>`).join('')}</div>` : ''}
+  E.innerHTML = `<div class="kIkili">${karakter('kirmizi', 'dans', madalya + ' Tebrikler!')}${karakter('sari', 'dans')}</div><h1>Yarışma bitti!</h1>${rz.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${rz.map((x) => `<span class="pill pop">${esc(x)}</span>`).join('')}</div>` : ''}
   ${r ? `<div class="rank">${r[3]}.</div><div class="pill">${r[2]} puan, ${r[6] || 0} doğru</div>` : ''}
   <p>Katıldığın için teşekkürler!</p>
   ${ben.uye ? '<button class="gbtn" id="sGecmis">📜 Geçmişimi gör</button>' : '<button class="gbtn" id="sKayit">✨ Hesap oluştur, sonraki yarışmaların saklansın</button>'}${liste(m)}`;
