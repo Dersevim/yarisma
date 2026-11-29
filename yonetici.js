@@ -164,7 +164,6 @@ function sBaslat() {
     <label class="cb"><input type="checkbox" id="lst" ${PS.liste?.length ? '' : 'disabled'}> Katılımcılar sınıf listesinden adını seçsin ${PS.liste?.length ? `(${PS.liste.length} kişi)` : '(önce Sınıf listesi sayfasından ekle)'}</label>
   </div>
   </div>
-  ${ysHtml(PS.ysAcikB, 'Soru seçtiğin konuya kalıcı olarak kaydedilir ve bu yarışmaya da seçilir.')}
   <div class="err" id="err"></div>
   <div style="display:flex;justify-content:flex-end"><button class="btn ana" id="ac">Yarışmayı aç</button></div>`;
   const kSuz = () => { const v = norm(PS.konuAra).trim(); let n = 0; P().querySelectorAll('.kk[data-ara]').forEach((e) => { const g = !v || e.dataset.ara.includes(v); e.hidden = !g; if (g) n++; });
@@ -184,7 +183,6 @@ function sBaslat() {
     if (!sirali.length) return toast('Önce birkaç yarışma yapılmalı');
     PS.secili = new Set(sirali.map((x) => x.i)); sBaslatKoru(); $('#adet').value = sirali.length; $('#kar').checked = false; toast('En az bilinen ' + sirali.length + ' soru seçildi');
   };
-  ysBagla((t) => sBaslatKoru(t), true, (v) => (PS.ysAcikB = v));
   $('#ac').onclick = () => {
     let havuz = BANK.q.filter((q) => PS.secili.has(q.id) && !q.taslak);
     if (!havuz.length) return ($('#err').textContent = 'Önce en az bir konu ya da soru seç');
