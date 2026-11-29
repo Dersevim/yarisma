@@ -90,10 +90,93 @@ function konfetiPatlat(n = 110, x = innerWidth / 2, y = innerHeight * 0.38) {
   }
 }
 
+/* Havai fişek: yarışma sonu gösterisi. Roketler alttan yükselir, farklı biçimlerde patlar.
+   Tipler: kasımpatı, çift renk, halka, söğüt (altın kuyruk), çıtır (yıldızlanan), yıldız, kalp. */
+let _fisek = null;
+function havaiFisek({ sure = 8000, yogun = 1 } = {}) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (_fisek) _fisek.dur(true);
+  const cv = document.createElement('canvas'), x = cv.getContext('2d');
+  cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:95;pointer-events:none';
+  document.body.appendChild(cv);
+  let W = 0, H = 0, dpr = 1;
+  const boyut = () => { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  boyut(); addEventListener('resize', boyut);
+  const RENK = ['#FF4D33', '#4FD1DC', '#F4C24E', '#C77DFF', '#FFFFFF', '#FF8FB1', '#7BE495', '#FFB347'];
+  const ALTIN = '#FFC94D', rnd = (a, b) => a + Math.random() * (b - a), sec = (l) => l[Math.floor(Math.random() * l.length)];
+  const TIP = ['kasimpati', 'kasimpati', 'cift', 'halka', 'sogut', 'citir', 'yildiz', 'kalp'];
+  const roket = [], kivilcim = [], olcek = Math.min(1.25, Math.max(0.55, Math.min(W, H) / 700));
+  const ses = (tur) => { if (!Ses.ac) return; try {
+    const c = Ses._c(), t = c.currentTime;
+    if (tur === 'fiss') { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(500, t); o.frequency.exponentialRampToValueAtTime(1500, t + 0.7); g.gain.setValueAtTime(0.025, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.75); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.8); return; }
+    const n = c.sampleRate * (tur === 'cit' ? 0.5 : 0.9), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = tur === 'cit' ? (Math.random() < 0.012 ? Math.random() * 2 - 1 : 0) * Math.exp(-i / n * 2) : (Math.random() * 2 - 1) * Math.exp(-i / (n / 7));
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = b; f.type = 'lowpass'; f.frequency.value = tur === 'cit' ? 6000 : rnd(500, 900); g.gain.value = tur === 'cit' ? 0.22 : 0.3;
+    s.connect(f); f.connect(g); g.connect(c.destination); s.start(t);
+  } catch (e) {} };
+  const firlat = () => {
+    const hx = rnd(W * 0.12, W * 0.88), hy = rnd(H * 0.12, H * 0.42);
+    roket.push({ x: hx + rnd(-W * 0.08, W * 0.08), y: H + 10, hx, hy, vy: -Math.sqrt(2 * 0.16 * (H + 10 - hy)), vx: 0, tip: sec(TIP), renk: sec(RENK) });
+    roket[roket.length - 1].vx = (hx - roket[roket.length - 1].x) / (Math.abs(roket[roket.length - 1].vy) / 0.16);
+    ses('fiss');
+  };
+  const parca = (px, py, vx, vy, renk, o = {}) => kivilcim.push({ x: px, y: py, vx, vy, renk, omur: o.omur || rnd(55, 85), yas: 0, g: o.g ?? 0.045, surt: o.surt ?? 0.975, r: o.r || rnd(1.6, 2.6), citir: o.citir || false, iz: o.iz || false });
+  const patlat = (r) => {
+    const v = rnd(3.2, 4.6) * olcek, n = Math.round(rnd(70, 110) * Math.min(1.2, yogun + 0.2));
+    const r2 = sec(RENK.filter((c) => c !== r.renk));
+    // parlama
+    kivilcim.push({ x: r.x, y: r.y, vx: 0, vy: 0, renk: '#FFFFFF', omur: 8, yas: 0, g: 0, surt: 1, r: 26 * olcek, flas: true });
+    if (r.tip === 'kasimpati' || r.tip === 'cift') for (let i = 0; i < n; i++) { const a = rnd(0, Math.PI * 2), h = v * Math.sqrt(Math.random()) * 1.15; parca(r.x, r.y, Math.cos(a) * h, Math.sin(a) * h, r.tip === 'cift' && h < v * 0.62 ? r2 : r.renk); }
+    else if (r.tip === 'halka') { const e = rnd(0.55, 1), d = rnd(0, Math.PI); for (let i = 0; i < 60; i++) { const a = (i / 60) * Math.PI * 2, cx = Math.cos(a) * v, cy = Math.sin(a) * v * e; parca(r.x, r.y, cx * Math.cos(d) - cy * Math.sin(d), cx * Math.sin(d) + cy * Math.cos(d), r.renk, { omur: 70 }); } for (let i = 0; i < 20; i++) { const a = rnd(0, Math.PI * 2), h = rnd(0, v * 0.35); parca(r.x, r.y, Math.cos(a) * h, Math.sin(a) * h, r2); } }
+    else if (r.tip === 'sogut') for (let i = 0; i < n; i++) { const a = rnd(0, Math.PI * 2), h = v * Math.sqrt(Math.random()); parca(r.x, r.y, Math.cos(a) * h, Math.sin(a) * h, ALTIN, { omur: rnd(110, 150), g: 0.03, surt: 0.965, iz: true, r: rnd(1.3, 2) }); }
+    else if (r.tip === 'citir') { for (let i = 0; i < n; i++) { const a = rnd(0, Math.PI * 2), h = v * Math.sqrt(Math.random()) * 1.1; parca(r.x, r.y, Math.cos(a) * h, Math.sin(a) * h, i % 3 ? '#FFFFFF' : r.renk, { citir: true, omur: rnd(60, 95) }); } setTimeout(() => ses('cit'), 700); }
+    else if (r.tip === 'yildiz' || r.tip === 'kalp') {
+      const m = r.tip === 'kalp' ? 90 : 75, k = v * 0.29, renk = r.tip === 'kalp' ? sec(['#FF4D6D', '#FF8FB1', '#FF4D33']) : sec([ALTIN, '#FFFFFF', '#4FD1DC']);
+      for (let i = 0; i < m; i++) {
+        const t = (i / m) * Math.PI * 2; let px, py;
+        if (r.tip === 'kalp') { px = 16 * Math.sin(t) ** 3; py = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)); px *= k / 4.2; py *= k / 4.2; }
+        else { const uc = 5, u = (t * uc) / (Math.PI * 2), f = u - Math.floor(u), R = 1 - 0.55 * (1 - Math.abs(1 - 2 * f)), a = t - Math.PI / 2; px = Math.cos(a) * R * k * 3.4; py = Math.sin(a) * R * k * 3.4; }
+        parca(r.x, r.y, px, py, renk, { g: 0.012, surt: 0.955, omur: rnd(70, 85), r: 2.3 });
+      }
+    }
+    ses('pat');
+  };
+  let son = performance.now(), sonraki = 0, bitis = son + sure, kare = 0, durdu = false;
+  const adim = (t) => {
+    if (durdu) return;
+    const dt = Math.min(2.5, (t - son) / 16.67); son = t;
+    if (t < bitis && t >= sonraki) { const salvo = Math.random() < 0.22 * yogun ? 3 : 1; for (let i = 0; i < salvo; i++) setTimeout(firlat, i * 140); sonraki = t + rnd(380, 820) / Math.max(0.4, yogun); }
+    x.globalCompositeOperation = 'destination-out'; x.fillStyle = 'rgba(0,0,0,0.22)'; x.fillRect(0, 0, W, H);
+    x.globalCompositeOperation = 'lighter';
+    for (let i = roket.length - 1; i >= 0; i--) { const r = roket[i];
+      r.x += r.vx * dt; r.y += r.vy * dt; r.vy += 0.16 * dt;
+      x.fillStyle = '#FFE9B0'; x.beginPath(); x.arc(r.x, r.y, 2.2, 0, 7); x.fill();
+      if (kare % 2 === 0) parca(r.x + rnd(-1, 1), r.y + 4, rnd(-0.3, 0.3), rnd(0.5, 1.4), '#FFB347', { omur: 22, g: 0.02, r: 1.3 });
+      if (r.vy >= -0.6 || r.y <= r.hy) { patlat(r); roket.splice(i, 1); } }
+    for (let i = kivilcim.length - 1; i >= 0; i--) { const p = kivilcim[i];
+      p.yas += dt; if (p.yas >= p.omur) { kivilcim.splice(i, 1); continue; }
+      const ox = p.x, oy = p.y; p.vx *= p.surt ** dt; p.vy = p.vy * p.surt ** dt + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      let a = 1 - p.yas / p.omur; if (p.citir && p.yas > p.omur * 0.45) a *= Math.random() < 0.5 ? 1 : 0.1;
+      if (p.flas) { const gr = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2); gr.addColorStop(0, `rgba(255,255,255,${0.55 * a})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(p.x - p.r * 2, p.y - p.r * 2, p.r * 4, p.r * 4); continue; }
+      x.globalAlpha = Math.max(0, a);
+      if (p.iz) { x.strokeStyle = p.renk; x.lineWidth = p.r; x.beginPath(); x.moveTo(ox, oy); x.lineTo(p.x, p.y); x.stroke(); }
+      x.fillStyle = p.renk; x.beginPath(); x.arc(p.x, p.y, p.r * (0.6 + 0.4 * a), 0, 7); x.fill();
+    }
+    x.globalAlpha = 1; kare++;
+    if (t >= bitis && !roket.length && !kivilcim.length) return api.dur();
+    requestAnimationFrame(adim);
+  };
+  const api = { dur(hemen) { durdu = true; removeEventListener('resize', boyut); if (hemen) cv.remove(); else cv.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400 }).onfinish = () => cv.remove(); if (_fisek === api) _fisek = null; } };
+  _fisek = api; requestAnimationFrame(adim);
+  return api;
+}
+function havaiFisekDur() { if (_fisek) _fisek.dur(); }
+
 /* uzunluğu koruyan arama biçimi: Türkçe küçük harf, şapkasız (nemâz = nemaz) */
 const harfDuz = (t) => String(t || '').replace(/İ/g, 'i').replace(/I/g, 'ı').toLocaleLowerCase('tr').replace(/[âàá]/g, 'a').replace(/[îìí]/g, 'i').replace(/[ûùú]/g, 'u');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const AVATAR = ['🐱', '🐶', '🦊', '🐼', '🦁', '🐯', '🐰', '🐧', '💎', '🐝', '🌸', '🌷', '🌻', '🌹', '🌼', '🌺'];
+const AVATAR = ['🐱', '🐶', '🦊', '🐼', '🦁', '🐯', '🐰', '🐧', '💎', '🐝', '🌸', '🌷', '🌻', '🌹', '🌼', '🌺', '💐', '🏵️', '🎀', '⭐', '🌟', '❤️', '💖', '💜'];
 
 /* Arka plan müziği: dosyasız, kısık sesli döngü. Okuma ve açıklama anlarında susar. */
 const Muzik = {
@@ -226,10 +309,15 @@ Object.assign(YerelDB, {
   uye_giris({ p_kadi, p_sifre, p_hatirla }) {
     const d = this._u(), u = d.uyeler.find((x) => x.kadi === String(p_kadi || '').trim().toLocaleLowerCase('tr'));
     if (!u || u.sifre !== p_sifre) throw new Error('Kullanıcı adı ya da şifre yanlış');
-    return this._uj(u, this._ua(d, u, p_hatirla)); },
+    u.son_giris = new Date().toISOString(); return this._uj(u, this._ua(d, u, p_hatirla)); },
   uye_ben({ p_token }) { return this._uj(this._ub(this._u(), p_token), p_token); },
   uye_guncelle({ p_token, p_ad, p_av }) { const d = this._u(), u = this._ub(d, p_token), a = String(p_ad || '').trim().replace(/\s+/g, ' ');
     if (a.length < 2 || a.length > 16) throw new Error('İsmin 2-16 harf olmalı'); u.ad = a; if (p_av) u.av = p_av; this._uy(d); return this._uj(u, p_token); },
+  uye_listesi() { const d = this._u(), o = this._o(); return d.uyeler.map((u) => ({ id: u.id, kadi: u.kadi, ad: u.ad, av: u.av, olusma: u.olusma, son_giris: u.son_giris || null, yarisma: o.son.filter((x) => x.uye === u.kod).length })).sort((a, b) => a.ad.localeCompare(b.ad, 'tr')); },
+  uye_sifre_sifirla({ p_id, p_yeni }) { const d = this._u(), u = d.uyeler.find((x) => x.id === p_id); if (!u) throw new Error('Yarışmacı bulunamadı'); if (String(p_yeni || '').length < 4) throw new Error('Şifre en az 4 karakter olmalı');
+    u.sifre = p_yeni; Object.keys(d.oturum).forEach((t) => { if (d.oturum[t].id === u.id) delete d.oturum[t]; }); this._uy(d); },
+  uye_sifre_degistir({ p_token, p_eski, p_yeni }) { const d = this._u(), u = this._ub(d, p_token); if (u.sifre !== p_eski) throw new Error('Şu anki şifren yanlış'); if (String(p_yeni || '').length < 4) throw new Error('Yeni şifre en az 4 karakter olmalı');
+    u.sifre = p_yeni; Object.keys(d.oturum).forEach((t) => { if (d.oturum[t].id === u.id && t !== p_token) delete d.oturum[t]; }); this._uy(d); },
   uye_cikis({ p_token }) { const d = this._u(); delete d.oturum[p_token]; this._uy(d); },
   uye_gecmis({ p_token }) {
     const u = this._ub(this._u(), p_token), d = this._o(), sorular = (this._b().sorular || []);

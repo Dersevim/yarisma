@@ -142,17 +142,17 @@ function sira(m) {
 }
 function son(m) {
   const r = m.sonuc[ben.id]; arkaplan(r && r[3] <= 3 ? 'ok' : '');
-  if (r && r[3] <= 3) { konfeti(140); Ses.fanfar(); }
+  if (r && r[3] <= 3) { havaiFisek({ sure: 9000, yogun: 1 }); Ses.fanfar(); } else havaiFisek({ sure: 6000, yogun: 0.6 });
   const madalya = r ? ['🥇', '🥈', '🥉'][r[3] - 1] || '🎉' : '🎉';
   const rz = (m.rozet && m.rozet[ben.id]) || [];
-  if (rz.length && !(r && r[3] <= 3)) { konfeti(80); Ses.dogru(); }
+  if (rz.length && !(r && r[3] <= 3)) Ses.dogru();
   E.innerHTML = `<div class="res pop">${madalya}</div><h1>Yarışma bitti!</h1>${rz.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${rz.map((x) => `<span class="pill pop">${esc(x)}</span>`).join('')}</div>` : ''}
   ${r ? `<div class="rank">${r[3]}.</div><div class="pill">${r[2]} puan · ${r[6] || 0} doğru</div>` : ''}
   <p>Katıldığın için teşekkürler!</p>
   ${ben.uye ? '<button class="gbtn" id="sGecmis">📜 Geçmişimi gör</button>' : '<button class="gbtn" id="sKayit">✨ Hesap oluştur, bundan sonraki yarışmaların saklansın</button>'}${liste(m)}`;
   const g = $('#sGecmis'), k = $('#sKayit');
-  if (g) g.onclick = () => { birak(); Hesap.gecmis(); };
-  if (k) k.onclick = () => { birak(); Hesap.kayit(); };
+  if (g) g.onclick = () => { birak(); havaiFisekDur(); Hesap.gecmis(); };
+  if (k) k.onclick = () => { birak(); havaiFisekDur(); Hesap.kayit(); };
 }
 function birak() { clearInterval(sayac); clearInterval(gonderTimer); if (ch) { const c = ch; ch = null; c.kapat(); } } // kanaldan sessizce ayrıl (sonuç listesinden düşmez)
 
@@ -235,8 +235,11 @@ function giris(hata) {
     <div class="err" id="err" role="alert">${esc(hata || '')}</div>
     <button class="gir" id="git" type="submit">Giriş yap ›</button>
   </form>
+  <button class="lnk" id="unut">Şifremi unuttum</button>
+  <div class="bilgi" id="unutB" hidden>🔑 Yarışma yöneticisine söyle. Sana yeni bir şifre verir. Girdikten sonra <b>Profilim</b> sayfasından kendi şifreni koyabilirsin.</div>
   <div class="altlnk"><button class="lnk" id="geri">‹ Geri</button><button class="lnk" id="hKayit">Hesabın yok mu? Kaydol</button></div>`);
   gozBagla(); kq('#geri').onclick = () => yolSec(); kq('#hKayit').onclick = () => kayit();
+  kq('#unut').onclick = () => { kq('#unutB').hidden = !kq('#unutB').hidden; };
   kq('#ku').oninput = () => { const k = kq('#ku'); k.value = kadiDuz(k.value); };
   kq('#fm').onsubmit = async (e) => {
     e.preventDefault(); Ses._c();
@@ -288,7 +291,7 @@ function hesapAna(hata, mesaj) {
     <button class="gir" id="git" type="submit">Katıl ›</button>
   </form>
   <button class="gir ikinci genis" id="hGecmis">📜 Geçmişim</button>
-  <div class="altlnk"><button class="lnk" id="hProfil">✏️ İsmim ve simgem</button><button class="lnk" id="hCik">Çıkış yap</button></div>`);
+  <div class="altlnk"><button class="lnk" id="hProfil">✏️ Profilim</button><button class="lnk" id="hCik">Çıkış yap</button></div>`);
   kodGir();
   kq('#hGecmis').onclick = () => gecmis(); kq('#hProfil').onclick = () => profil(); kq('#hCik').onclick = () => cikis();
   kq('#fm').onsubmit = (e) => {
@@ -310,8 +313,24 @@ function profil() {
     <div class="err" id="err" role="alert"></div>
     <button class="gir" id="git" type="submit">Kaydet</button>
   </form>
+  <details class="sd"><summary>🔑 Şifremi değiştir</summary>
+    <form id="sf" autocomplete="on">
+      <input type="text" name="username" autocomplete="username" value="${esc(u.kadi)}" hidden>
+      <label class="lbl" for="pwE">Şu anki şifren</label>
+      <div class="fld"><span>🔒</span><input id="pwE" type="password" autocomplete="current-password"></div>
+      <label class="lbl" for="pwY">Yeni şifre</label>
+      <div class="fld"><span>🔑</span><input id="pwY" type="password" autocomplete="new-password" placeholder="En az 4 karakter"></div>
+      <div class="err" id="err2" role="alert"></div>
+      <button class="gir ikinci" id="sfG" type="submit">Şifreyi değiştir</button>
+    </form></details>
   <div class="altlnk"><button class="lnk" id="geri">‹ Geri</button></div>`);
   avBagla((a) => (av = a)); kq('#geri').onclick = () => hesapAna();
+  kq('#sf').onsubmit = async (e) => {
+    e.preventDefault(); const eski = kq('#pwE').value, yeni = kq('#pwY').value, h = kq('#err2');
+    if (yeni.length < 4) { h.textContent = 'Yeni şifre en az 4 karakter olmalı'; return; }
+    try { await Veri.rpc('uye_sifre_degistir', { p_token: u.token, p_eski: eski, p_yeni: yeni }); hesapAna(null, 'Şifren değişti ✓'); }
+    catch (er) { if (/Oturum/.test(er.message)) { uyeYaz(null); return yolSec(er.message); } h.textContent = er.message; }
+  };
   kq('#fm').onsubmit = async (e) => {
     e.preventDefault(); const ad = kq('#ad').value.trim().replace(/\s+/g, ' ');
     if (ad.length < 2) return hataVer('İsmin en az 2 harf olmalı');

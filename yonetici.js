@@ -451,13 +451,40 @@ function sSinif() {
     <div class="ogl">${l.map((o) => `<div class="ogs"><span>${esc(o.ad)}</span><button class="btn2 ocik" data-ad="${esc(o.ad)}" aria-label="${esc(o.ad)} listeden çıkar">✕ Çıkar</button></div>`).join('') || '<p class="ip">Liste boş.</p>'}</div>
     <div class="ip">${l.length} kişi</div>
     <details><summary class="lbl" style="cursor:pointer">Toplu ekle (her satıra bir ad)</summary><textarea id="toplu" rows="6" style="width:100%;margin-top:8px"></textarea><div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn2" id="topluK">Listeye ekle</button></div></details>
-  </div>`;
+  </div>
+  <div class="pkart"><h3 style="margin:0">👤 Kayıtlı yarışmacılar</h3><p class="ip">Kendi hesabıyla giren yarışmacılar. Şifresini unutan olursa "Şifre sıfırla" ile yeni şifre ver ve ona söyle.</p>
+    <div id="uyeL"><p class="ip">Yükleniyor...</p></div></div>`;
   const kaydetListe = async (adlar, msg) => { try { PS.liste = await Veri.rpc('sinif_kaydet', { s: SIR, p_sinif: SINIF, adlar: [...new Set(adlar.map((x) => x.trim().replace(/\s+/g, ' ')).filter(Boolean))] }); toast(msg); sSinif(); } catch (e) { toast('Kaydedilemedi'); } };
   const mevcut = () => (PS.liste || []).map((o) => o.ad);
   $('#ekleF').onsubmit = (e) => { e.preventDefault(); const ad = $('#yeniAd').value.trim(); if (!ad) return; kaydetListe([...mevcut(), ad], ad + ' eklendi'); };
   P().querySelectorAll('.ocik').forEach((b) => (b.onclick = async () => { if (!(await onay(b.dataset.ad + ' listeden çıkarılsın mı? Geçmiş sonuçları silinmez.', 'Çıkar'))) return; kaydetListe(mevcut().filter((a) => a !== b.dataset.ad), b.dataset.ad + ' çıkarıldı'); }));
   $('#topluK').onclick = () => kaydetListe([...mevcut(), ...$('#toplu').value.split('\n')], 'Liste güncellendi');
   $('#yeniAd').focus();
+  uyeListesiCiz();
+}
+/* kayıtlı yarışmacılar ve şifre sıfırlama */
+async function uyeListesiCiz(not) {
+  const kutu = $('#uyeL'); if (!kutu) return;
+  let l; try { l = (await Veri.rpc('uye_listesi', { s: SIR })) || []; } catch (e) { kutu.innerHTML = `<p class="ip">Liste açılamadı: ${esc(e.message)}</p>`; return; }
+  const tarih = (t) => (t ? new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) : '-');
+  kutu.innerHTML = (not ? `<div class="sifreNot">${not}</div>` : '') + (l.length ? `<div class="uyeT">${l.map((u) => `<div class="uyeR" data-id="${u.id}">
+      <span class="uyeA">${esc(u.av)}</span><span class="uyeN"><b>${esc(u.ad)}</b><small>@${esc(u.kadi)}</small></span>
+      <span class="uyeB"><b>${u.yarisma}</b><small>yarışma</small></span><span class="uyeB"><b>${tarih(u.son_giris)}</b><small>son giriş</small></span>
+      <button class="btn2 sfr" data-id="${u.id}" data-ad="${esc(u.ad)}" data-k="${esc(u.kadi)}">🔑 Şifre sıfırla</button></div>`).join('')}</div><div class="ip">${l.length} kayıtlı yarışmacı</div>` : '<p class="ip">Henüz kayıtlı yarışmacı yok.</p>');
+  kutu.querySelectorAll('.sfr').forEach((b) => (b.onclick = () => {
+    kutu.querySelectorAll('.sfrF').forEach((f) => f.remove());
+    const oneri = String(1000 + Math.floor(Math.random() * 9000));
+    b.closest('.uyeR').insertAdjacentHTML('afterend', `<form class="sfrF"><span>${esc(b.dataset.ad)} için yeni şifre</span><input id="sfrY" value="${oneri}" maxlength="30" autocomplete="off"><button class="btn ana" type="submit">Kaydet</button><button class="btn2" type="button" id="sfrV">Vazgeç</button></form>`);
+    const f = kutu.querySelector('.sfrF'); f.querySelector('#sfrY').select();
+    f.querySelector('#sfrV').onclick = () => f.remove();
+    f.onsubmit = async (e) => {
+      e.preventDefault(); const yeni = f.querySelector('#sfrY').value.trim();
+      if (yeni.length < 4) return toast('Şifre en az 4 karakter olmalı');
+      try { await Veri.rpc('uye_sifre_sifirla', { s: SIR, p_id: +b.dataset.id, p_yeni: yeni });
+        uyeListesiCiz(`✓ <b>${esc(b.dataset.ad)}</b> (@${esc(b.dataset.k)}) yeni şifresi: <b class="sfrK">${esc(yeni)}</b>. Bunu kendisine söyle. Açık oturumları kapandı, girince Profilim'den kendi şifresini koyabilir.`); }
+      catch (er) { toast('Şifre sıfırlanamadı: ' + er.message); }
+    };
+  }));
 }
 
 /* ---------- oyun ---------- */
@@ -766,7 +793,7 @@ function sonEkrani() {
   ${l.length > 3 ? `<div class="rest up" style="animation-delay:7s">${l.slice(3, 40).map((o) => `<span>${o.av} ${esc(o.ad)} · ${o.dogru} doğru</span>`).join('')}</div>` : ''}
   <div style="display:flex;justify-content:flex-end"><button class="btn ana up" id="tk" style="animation-delay:7.5s">Rozetler 🎖️ ›</button></div>`;
   $('#tk').onclick = ileri;
-  Ses.davul(5.6); setTimeout(() => { if (G && G.ph === 'son') { Ses.fanfar(); konfeti(220); } }, 6000);
+  Ses.davul(5.6); setTimeout(() => { if (G && G.ph === 'son') { Ses.fanfar(); havaiFisek({ sure: 11000, yogun: 1.3 }); } }, 6000);
 }
 /* 👑 Lider tablosu: kayıtlı yarışmaların toplamı; ekranda rumuz, istenirse gerçek ad */
 const LT = { donem: 'hepsi', ad: false };
@@ -817,7 +844,7 @@ function iskelet() {
   E = $('#ekran');
   $('#lider').onclick = liderTablosu;
   $('#tam').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
-  $('#cikis').onclick = async () => { if (G && G.ph !== 'tekrar' && G.ph !== 'rozet' && !(await onay('Yarışmadan çıkılsın mı? Yarışma kapanır, kontrol paneline dönersin.', 'Yarışmadan çık'))) return; durdur(); try { localStorage.removeItem('yarisma-sunucu'); } catch (e) {} kurulum(); };
+  $('#cikis').onclick = async () => { if (G && G.ph !== 'tekrar' && G.ph !== 'rozet' && !(await onay('Yarışmadan çıkılsın mı? Yarışma kapanır, kontrol paneline dönersin.', 'Yarışmadan çık'))) return; havaiFisekDur(); durdur(); try { localStorage.removeItem('yarisma-sunucu'); } catch (e) {} kurulum(); };
 }
 async function hesapCik() { if (!(await onay('Hesaptan çıkılsın mı? Tekrar girmek için kullanıcı adı ve şifre gerekir.', 'Hesaptan çık'))) return; durdur(); BANK = null; sirSil(); try { localStorage.removeItem('yarisma-sunucu'); } catch (e) {} AKTIF = false; Giris.goster(); }
 function durdur() { clearTimeout(akisT); Muzik.dur(); clearInterval(tick); clearInterval(yayinT); if (ch) ch.kapat(); ch = null; G = null; const d = $('#durum'); if (d) d.textContent = ''; }
