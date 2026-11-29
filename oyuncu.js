@@ -21,7 +21,7 @@ function baglan() {
   });
   setTimeout(() => { if (!hostGordu) { if (ch) ch.kapat(); ch = null; Giris.goster('Bu kodla açık bir yarışma bulunamadı. Kodu kontrol et.'); }; }, 7000);
 }
-function katil() { ch.gonder({ t: 'katil', id: ben.id, ad: ben.ad, av: ben.av, ogr: ben.ogr || null }); }
+function katil() { ch.gonder({ t: 'katil', id: ben.id, ad: ben.ad, av: ben.av, ogr: ben.ogr || null, uye: ben.uye || null }); }
 
 function ustBar() {
   $('#top').hidden = false;
@@ -148,9 +148,218 @@ function son(m) {
   if (rz.length && !(r && r[3] <= 3)) { konfeti(80); Ses.dogru(); }
   E.innerHTML = `<div class="res pop">${madalya}</div><h1>Yarışma bitti!</h1>${rz.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${rz.map((x) => `<span class="pill pop">${esc(x)}</span>`).join('')}</div>` : ''}
   ${r ? `<div class="rank">${r[3]}.</div><div class="pill">${r[2]} puan · ${r[6] || 0} doğru</div>` : ''}
-  <p>Katıldığın için teşekkürler!</p>${liste(m)}`;
+  <p>Katıldığın için teşekkürler!</p>
+  ${ben.uye ? '<button class="gbtn" id="sGecmis">📜 Geçmişimi gör</button>' : '<button class="gbtn" id="sKayit">✨ Hesap oluştur, bundan sonraki yarışmaların saklansın</button>'}${liste(m)}`;
+  const g = $('#sGecmis'), k = $('#sKayit');
+  if (g) g.onclick = () => { birak(); Hesap.gecmis(); };
+  if (k) k.onclick = () => { birak(); Hesap.kayit(); };
+}
+function birak() { clearInterval(sayac); clearInterval(gonderTimer); if (ch) { const c = ch; ch = null; c.kapat(); } } // kanaldan sessizce ayrıl (sonuç listesinden düşmez)
+
+
+/* ---------- Yarışmacı hesabı: kayıt ol, giriş yap, kayıt olmadan devam, beni hatırla, geçmişim ---------- */
+const UYE_KEY = 'yarisma-uye' + (new URLSearchParams(location.search).get('tel') || '');
+function uyeOku() { try { return JSON.parse(localStorage.getItem(UYE_KEY) || sessionStorage.getItem(UYE_KEY) || 'null'); } catch (e) { return null; } }
+function uyeYaz(u, hat) { try { localStorage.removeItem(UYE_KEY); sessionStorage.removeItem(UYE_KEY); if (u) (hat ? localStorage : sessionStorage).setItem(UYE_KEY, JSON.stringify(u)); } catch (e) {} }
+function uyeTazele(u) { try { const yer = localStorage.getItem(UYE_KEY) ? localStorage : sessionStorage; yer.setItem(UYE_KEY, JSON.stringify(u)); } catch (e) {} }
+const HS = { geri: null, dogrulandi: false, kod: '' };
+const kq = (s) => APP.querySelector(s);
+function kartAc(ic, genis) { APP.className = 'G' + (genis ? ' H' : ''); document.title = 'Bilgi Yarışması'; APP.innerHTML = `<div class="kart" id="kart">${LOGO}${ic}</div>`; scrollTo(0, 0); }
+function hataVer(t) { const e = kq('#err'); if (!e) return; e.textContent = t; const c = kq('#kart'); c.classList.remove('salla'); void c.offsetWidth; c.classList.add('salla'); }
+function rastgeleAv() { return AVATAR[Math.floor(Math.random() * AVATAR.length)]; }
+function avIzgara(av) { return `<div class="av" id="avs">${AVATAR.map((a) => `<button type="button" data-a="${a}" class="${a === av ? 'on' : ''}">${a}</button>`).join('')}</div>`; }
+function avBagla(cb) { kq('#avs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; kq('#avs').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); cb(b.dataset.a); }; }
+function gozBagla() { const g = kq('#goz'); if (g) g.onclick = () => { const p = kq('#pw'); p.type = p.type === 'password' ? 'text' : 'password'; }; }
+function kodAl() { return new URLSearchParams(location.search).get('kod') || HS.kod || ''; }
+function kadiDuz(v) { return String(v || '').toLocaleLowerCase('tr').replace(/\s+/g, '.').replace(/[^a-z0-9çğıöşü._]/g, '').slice(0, 20); }
+function katilKimlik(kod, uyeKod) { const e = kayitliOku(); return e && e.kod === kod && (e.uye || null) === (uyeKod || null) ? e.id : Math.random().toString(36).slice(2, 10); }
+function kodGir() { const k = kq('#kod'); if (k) k.oninput = () => { k.value = k.value.replace(/\D/g, ''); }; }
+
+/* 1) Seçim: iki yol + giriş bağlantısı */
+function yolSec(hata) {
+  HS.geri = null;
+  kartAc(`<h1>Bilgi Yarışması</h1><p class="alt">Hoş geldin! Nasıl devam etmek istersin?</p>
+  <div class="secim">
+    <button class="gir" id="hKayit">✨ Kullanıcı kaydı oluştur<small>Puanların, rozetlerin ve geçmişin saklanır</small></button>
+    <button class="gir ikinci" id="hMisafir">Kayıt olmadan devam et ›<small>Sadece bu yarışmaya katıl</small></button>
+  </div>
+  <div class="err" id="err" role="alert">${esc(hata || '')}</div>
+  <button class="lnk" id="hGiris">Hesabın var mı? <u>Giriş yap</u></button>`);
+  kq('#hKayit').onclick = () => kayit(); kq('#hMisafir').onclick = () => misafir(); kq('#hGiris').onclick = () => giris();
 }
 
+/* 2) Kayıt ol */
+function kayit(hata) {
+  let av = rastgeleAv(), elle = false;
+  kartAc(`<h1>Kayıt ol</h1><p class="alt">Bir kere kaydol, geçmişini her zaman gör</p>
+  <form id="fm" autocomplete="on">
+    <label class="lbl" for="ad">İsmin</label>
+    <div class="fld"><span>👤</span><input id="ad" maxlength="16" placeholder="ör. Zeynep" autocomplete="nickname"></div>
+    <label class="lbl" for="ku">Kullanıcı adı</label>
+    <div class="fld"><span>@</span><input id="ku" name="username" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="ör. zeynep.k"></div>
+    <div class="ipucu">Küçük harf, rakam ve nokta. Girişte bunu yazacaksın.</div>
+    <label class="lbl" for="pw">Şifre</label>
+    <div class="fld"><span>🔒</span><input id="pw" name="password" type="password" autocomplete="new-password" placeholder="En az 4 karakter"><button type="button" class="goz" id="goz" aria-label="Şifreyi göster">👁</button></div>
+    <div class="lbl" style="margin-top:4px">Simgen</div>${avIzgara(av)}
+    <label class="hat" style="margin-top:6px"><input type="checkbox" id="hat"> Bu cihazda beni hatırla</label>
+    <div class="err" id="err" role="alert">${esc(hata || '')}</div>
+    <button class="gir" id="git" type="submit">Kaydol ›</button>
+  </form>
+  <div class="altlnk"><button class="lnk" id="geri">‹ Geri</button><button class="lnk" id="hGiris">Hesabın var mı? Giriş yap</button></div>`);
+  avBagla((a) => (av = a)); gozBagla();
+  kq('#ad').oninput = () => { if (!elle) kq('#ku').value = kadiDuz(kq('#ad').value); };
+  kq('#ku').oninput = () => { elle = true; const k = kq('#ku'); k.value = kadiDuz(k.value); };
+  kq('#geri').onclick = () => yolSec(); kq('#hGiris').onclick = () => giris();
+  kq('#fm').onsubmit = async (e) => {
+    e.preventDefault(); Ses._c();
+    const ad = kq('#ad').value.trim().replace(/\s+/g, ' '), ku = kadiDuz(kq('#ku').value), pw = kq('#pw').value;
+    if (ad.length < 2) return hataVer('İsmin en az 2 harf olmalı');
+    if (ku.length < 3) return hataVer('Kullanıcı adı en az 3 harf olmalı');
+    if (pw.length < 4) return hataVer('Şifre en az 4 karakter olmalı');
+    const b = kq('#git'); b.disabled = true; b.textContent = 'Kaydediliyor...';
+    try { const hat = kq('#hat').checked, u = await Veri.rpc('uye_kayit', { p_kadi: ku, p_sifre: pw, p_ad: ad, p_av: av, p_hatirla: hat }); uyeYaz(u, hat); HS.dogrulandi = true; hesapAna(null, 'Kaydın oluşturuldu 🎉 Kodu yaz, katıl!'); }
+    catch (er) { b.disabled = false; b.textContent = 'Kaydol ›'; hataVer(er.message); }
+  };
+  kq('#ad').focus();
+}
+
+/* 3) Giriş yap */
+function giris(hata) {
+  kartAc(`<h1>Giriş yap</h1><p class="alt">Kullanıcı adın ve şifrenle gir</p>
+  <form id="fm" autocomplete="on">
+    <label class="lbl" for="ku">Kullanıcı adı</label>
+    <div class="fld"><span>@</span><input id="ku" name="username" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Kullanıcı adı"></div>
+    <label class="lbl" for="pw">Şifre</label>
+    <div class="fld"><span>🔒</span><input id="pw" name="password" type="password" autocomplete="current-password" placeholder="Şifre"><button type="button" class="goz" id="goz" aria-label="Şifreyi göster">👁</button></div>
+    <label class="hat" style="margin-top:6px"><input type="checkbox" id="hat"> Bu cihazda beni hatırla</label>
+    <div class="err" id="err" role="alert">${esc(hata || '')}</div>
+    <button class="gir" id="git" type="submit">Giriş yap ›</button>
+  </form>
+  <div class="altlnk"><button class="lnk" id="geri">‹ Geri</button><button class="lnk" id="hKayit">Hesabın yok mu? Kaydol</button></div>`);
+  gozBagla(); kq('#geri').onclick = () => yolSec(); kq('#hKayit').onclick = () => kayit();
+  kq('#ku').oninput = () => { const k = kq('#ku'); k.value = kadiDuz(k.value); };
+  kq('#fm').onsubmit = async (e) => {
+    e.preventDefault(); Ses._c();
+    const b = kq('#git'); b.disabled = true; b.textContent = 'Kontrol ediliyor...';
+    try { const hat = kq('#hat').checked, u = await Veri.rpc('uye_giris', { p_kadi: kadiDuz(kq('#ku').value), p_sifre: kq('#pw').value, p_hatirla: hat }); uyeYaz(u, hat); HS.dogrulandi = true; hesapAna(null, 'Tekrar hoş geldin! Kodu yaz, katıl!'); }
+    catch (er) { b.disabled = false; b.textContent = 'Giriş yap ›'; hataVer(er.message); }
+  };
+  kq('#ku').focus();
+}
+
+/* 4) Kayıt olmadan devam: eski katılım formu */
+function misafir(hata) {
+  HS.geri = 'misafir';
+  const k = kayitliOku(); let av = (k && !k.uye && k.av) || rastgeleAv();
+  kartAc(`<h1>Bilgi Yarışması</h1><p class="alt">Kodu ve ismini yaz, katıl!</p>
+  <form id="fm" autocomplete="off">
+    <label class="lbl" for="kod">Yarışma kodu</label>
+    <div class="fld"><span>#</span><input class="kod" id="kod" inputmode="numeric" maxlength="4" placeholder="••••" value="${esc(kodAl())}"></div>
+    <label class="lbl" for="ad">İsmin</label>
+    <div class="fld"><span>👤</span><input id="ad" maxlength="16" placeholder="ör. Zeynep" value="${esc((k && !k.uye && k.ad) || '')}"></div>
+    <div class="lbl" style="margin-top:8px">Simgen</div>${avIzgara(av)}
+    <div class="err" id="err" role="alert">${esc(hata || '')}</div>
+    <button class="gir" id="git" type="submit">Katıl ›</button>
+  </form>
+  <div class="altlnk"><button class="lnk" id="geri">‹ Geri</button><button class="lnk" id="hKayit">Geçmişini saklamak için kaydol</button></div>`);
+  avBagla((a) => (av = a)); kq('#geri').onclick = () => yolSec(); kq('#hKayit').onclick = () => kayit();
+  kq('#kod').oninput = () => { kq('#kod').value = kq('#kod').value.replace(/\D/g, ''); if (kq('#kod').value.length === 4 && !kq('#ad').value) kq('#ad').focus(); };
+  kq('#fm').onsubmit = (e) => {
+    e.preventDefault(); Ses._c();
+    const kod = kq('#kod').value, ad = kq('#ad').value.trim().replace(/\s+/g, ' ');
+    if (!/^\d{4}$/.test(kod)) return hataVer('Yarışma kodu 4 haneli olmalı');
+    if (ad.length < 2) return hataVer('İsmin en az 2 harf olmalı');
+    const eski = kayitliOku(); HS.kod = kod;
+    Oyuncu.basla({ kod, ad, av, ogr: (eski && !eski.uye && eski.ogr) || null, id: katilKimlik(kod, null) });
+  };
+  if (!kq('#kod').value) kq('#kod').focus(); else kq('#ad').focus();
+}
+
+/* 5) Hesabım: kayıtlı yarışmacının ana ekranı */
+function hesapAna(hata, mesaj) {
+  const u = uyeOku(); if (!u) return yolSec(hata);
+  HS.geri = 'hesap';
+  kartAc(`<div class="uyeBas"><span class="uyeAv">${esc(u.av)}</span><div><h2>Merhaba ${esc(String(u.ad).split(' ')[0])}!</h2><small>@${esc(u.kadi)}</small></div></div>
+  <p class="alt">${esc(mesaj || 'Kodu yaz, yarışmaya katıl!')}</p>
+  <form id="fm" autocomplete="off">
+    <label class="lbl" for="kod">Yarışma kodu</label>
+    <div class="fld"><span>#</span><input class="kod" id="kod" inputmode="numeric" maxlength="4" placeholder="••••" value="${esc(kodAl())}"></div>
+    <div class="err" id="err" role="alert">${esc(hata || '')}</div>
+    <button class="gir" id="git" type="submit">Katıl ›</button>
+  </form>
+  <button class="gir ikinci genis" id="hGecmis">📜 Geçmişim</button>
+  <div class="altlnk"><button class="lnk" id="hProfil">✏️ İsmim ve simgem</button><button class="lnk" id="hCik">Çıkış yap</button></div>`);
+  kodGir();
+  kq('#hGecmis').onclick = () => gecmis(); kq('#hProfil').onclick = () => profil(); kq('#hCik').onclick = () => cikis();
+  kq('#fm').onsubmit = (e) => {
+    e.preventDefault(); Ses._c();
+    const kod = kq('#kod').value; if (!/^\d{4}$/.test(kod)) return hataVer('Yarışma kodu 4 haneli olmalı');
+    const eski = kayitliOku(); HS.kod = kod;
+    Oyuncu.basla({ kod, ad: u.ad, av: u.av, uye: u.kod, ogr: (eski && eski.uye === u.kod && eski.ogr) || null, id: katilKimlik(kod, u.kod) });
+  };
+  if (!kq('#kod').value) kq('#kod').focus();
+  if (!HS.dogrulandi) { HS.dogrulandi = true; Veri.rpc('uye_ben', { p_token: u.token }).then((y) => { if (y) uyeTazele({ ...u, ...y, token: u.token }); }).catch((er) => { if (/Oturum/.test(er.message)) { uyeYaz(null); yolSec('Oturumun sona erdi, tekrar giriş yap.'); } }); }
+}
+function profil() {
+  const u = uyeOku(); if (!u) return yolSec(); let av = u.av;
+  kartAc(`<h1>Profilim</h1><p class="alt">@${esc(u.kadi)}</p>
+  <form id="fm" autocomplete="off">
+    <label class="lbl" for="ad">İsmin</label>
+    <div class="fld"><span>👤</span><input id="ad" maxlength="16" value="${esc(u.ad)}"></div>
+    <div class="lbl" style="margin-top:4px">Simgen</div>${avIzgara(av)}
+    <div class="err" id="err" role="alert"></div>
+    <button class="gir" id="git" type="submit">Kaydet</button>
+  </form>
+  <div class="altlnk"><button class="lnk" id="geri">‹ Geri</button></div>`);
+  avBagla((a) => (av = a)); kq('#geri').onclick = () => hesapAna();
+  kq('#fm').onsubmit = async (e) => {
+    e.preventDefault(); const ad = kq('#ad').value.trim().replace(/\s+/g, ' ');
+    if (ad.length < 2) return hataVer('İsmin en az 2 harf olmalı');
+    try { const y = await Veri.rpc('uye_guncelle', { p_token: u.token, p_ad: ad, p_av: av }); uyeTazele({ ...u, ...y, token: u.token }); hesapAna(null, 'Profilin güncellendi ✓'); }
+    catch (er) { if (/Oturum/.test(er.message)) { uyeYaz(null); return yolSec(er.message); } hataVer(er.message); }
+  };
+}
+async function cikis() {
+  if (!(await onay('Hesaptan çıkılsın mı? Geçmişine tekrar bakmak için kullanıcı adı ve şifren gerekir.', 'Çıkış yap'))) return;
+  const u = uyeOku(); if (u) Veri.rpc('uye_cikis', { p_token: u.token }).catch(() => {});
+  uyeYaz(null); HS.dogrulandi = false; yolSec();
+}
+
+/* 6) Geçmişim */
+const ayTarih = (t) => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) + ' · ' + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); };
+const oranRenk = (o) => (o >= 70 ? '#22A06B' : o >= 40 ? '#CA8E0B' : '#E42E16');
+async function gecmis() {
+  const u = uyeOku(); if (!u) return yolSec();
+  kartAc(`<p class="alt" style="text-align:center">⏳ Geçmişin yükleniyor...</p>`, true);
+  let v;
+  try { v = await Veri.rpc('uye_gecmis', { p_token: u.token }); }
+  catch (er) { if (/Oturum/.test(er.message)) { uyeYaz(null); return yolSec(er.message); } return hesapAna('Geçmiş açılamadı: ' + er.message); }
+  const Y = (v && v.yarismalar) || [], me = (v && v.uye) || u;
+  const top = Y.reduce((t, y) => t + (y.puan || 0), 0), dog = Y.reduce((t, y) => t + (y.dogru || 0), 0), sor = Y.reduce((t, y) => t + (y.soru_sayisi || y.cevaplanan || 0), 0);
+  const bir = Y.filter((y) => y.sira === 1).length, oran = sor ? Math.round((100 * dog) / sor) : 0;
+  const rz = {}; Y.forEach((y) => (y.rozetler || []).forEach((r) => (rz[r] = (rz[r] || 0) + 1)));
+  const kn = {}; Y.forEach((y) => (y.cevaplar || []).forEach((c) => { if (!c.konu) return; const o = (kn[c.konu] ||= { d: 0, t: 0 }); o.t++; if (c.dogru_mu) o.d++; }));
+  const konular = Object.entries(kn).map(([k, o]) => ({ k, o: Math.round((100 * o.d) / o.t), t: o.t })).sort((a, b) => a.o - b.o);
+  const gor = new Set(), tekrar = [];
+  Y.forEach((y) => (y.cevaplar || []).forEach((c) => { if (c.dogru_mu || gor.has(c.soru) || tekrar.length >= 3) return; gor.add(c.soru); tekrar.push(c); }));
+  const soruSatir = (c) => `<li><span class="d" style="background:${c.dogru_mu ? '#22A06B' : c.cevap_verdi ? '#E42E16' : '#9AA8A9'}">${c.dogru_mu ? '✓' : c.cevap_verdi ? '✗' : '⏰'}</span><div><div>${esc(c.soru)}</div>${!c.dogru_mu && c.dogru_cevap ? `<div class="dc">Doğru cevap: ${esc(c.dogru_cevap)}</div>` : ''}</div></li>`;
+  kartAc(`<div class="gBas"><span class="uyeAv">${esc(me.av)}</span><div class="gAd"><h2>${esc(me.ad)}</h2><small>@${esc(me.kadi)} · Geçmişim</small></div><button class="lnk" id="geri">‹ Geri</button></div>
+  ${Y.length ? `
+  <div class="kpi4"><div><b>${Y.length}</b><span>Yarışma</span></div><div><b>${top}</b><span>Toplam puan</span></div><div><b>%${oran}</b><span>Doğru</span></div><div><b>${bir}</b><span>👑 Birincilik</span></div></div>
+  ${Object.keys(rz).length ? `<h3>🏅 Rozetlerim</h3><div class="rzs">${Object.entries(rz).map(([r, n]) => `<span class="rz">${esc(r)}${n > 1 ? ` ×${n}` : ''}</span>`).join('')}</div>` : ''}
+  <h3>🎮 Yarışmalarım</h3>
+  ${Y.map((y) => `<details class="yr"><summary><span class="sb${y.sira === 1 ? ' ilk' : ''}">${y.sira === 1 ? '👑' : (y.sira || '-') + '.'}<small>${y.katilimci || ''} kişi</small></span><span class="yi"><b>${esc((y.konular || []).join(', ') || 'Yarışma')}</b><small>${ayTarih(y.tarih)}</small></span><span class="yp">${y.puan || 0} puan<small>${y.dogru || 0} / ${y.soru_sayisi || y.cevaplanan || 0} doğru</small></span></summary>
+    <div class="ic">${(y.rozetler || []).length ? `<div class="rzs">${y.rozetler.map((r) => `<span class="rz">${esc(r)}</span>`).join('')}</div>` : ''}${(y.cevaplar || []).length ? `<ol>${y.cevaplar.map(soruSatir).join('')}</ol>` : '<p class="bos">Bu yarışmanın soru ayrıntısı yok.</p>'}</div></details>`).join('')}
+  ${konular.length ? `<h3>📚 Konulara göre</h3>${konular.map((x) => `<div class="kbar"><span>${esc(x.k)}</span><i><b style="width:${x.o}%;background:${oranRenk(x.o)}"></b></i><span>%${x.o}</span></div>`).join('')}` : ''}
+  ${tekrar.length ? `<h3>🔁 Birlikte tekrar edelim</h3>${tekrar.map((c) => `<div class="tk"><div class="q">${esc(c.soru)}</div>${c.dogru_cevap ? `<div class="dc">✓ ${esc(c.dogru_cevap)}</div>` : ''}${c.aciklama ? `<div class="ac">💡 ${esc(c.aciklama)}</div>` : ''}</div>`).join('')}` : ''}`
+  : `<div class="bos">🌱 Henüz kayıtlı yarışman yok.<br>Hesabınla katıldığın yarışmalar burada görünecek.</div><button class="gir" id="hKatil">Yarışmaya katıl ›</button>`}`, true);
+  kq('#geri').onclick = () => hesapAna(); const k = kq('#hKatil'); if (k) k.onclick = () => hesapAna();
+}
+
+window.Hesap = {
+  ac(hata) { if (hata && HS.geri === 'misafir') return misafir(hata); if (uyeOku()) return hesapAna(hata); return yolSec(hata); },
+  kayit, giris, gecmis, oku: uyeOku,
+};
 
 window.Oyuncu = {
   kayitliOku,

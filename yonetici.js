@@ -483,6 +483,7 @@ function mesaj(m) {
     let son = ad, n = 2; const adlar = new Set(Object.values(G.oy).map((o) => o.ad.toLowerCase()));
     while (adlar.has(son.toLowerCase())) son = ad.slice(0, 13) + ' ' + n++;
     G.oy[m.id] = { ad: son, av: AVATAR.includes(m.av) ? m.av : '🐱', top: 0, seri: 0, dogru: 0, sira: 0 };
+    if (/^[0-9a-f-]{36}$/i.test(String(m.uye || ''))) G.oy[m.id].uye = String(m.uye).toLowerCase(); // kayıtlı yarışmacı: sonuç geçmişine bağlanır
     ogrAta(m.id, m.ogr);
     kaydet(); adinGonder(m.id); Ses.giris();
     if (G.ph === 'lobi') goster(); yayinla();
@@ -582,7 +583,7 @@ function cevapla() {
       else o.seri = 0;
     } else { o.seri = 0; o.sureT = (o.sureT || 0) + G.sure * 1000; }
     o.top += p; o.son = { ok, p };
-    if (!o.bot) G.kayit.push({ ogrenci_id: o.ogr || '', rumuz: o.ad, soru_no: G.qi + 1, konu: q.konu || '', soru: q.t, dogru_mu: !!ok, cevap_verdi: !!c, ms: c ? c.ms : null });
+    if (!o.bot) G.kayit.push({ ogrenci_id: o.ogr || '', uye: o.uye || '', rumuz: o.ad, soru_no: G.qi + 1, konu: q.konu || '', soru: q.t, dogru_mu: !!ok, cevap_verdi: !!c, ms: c ? c.ms : null });
   }
   const eskiLider = Object.entries(G.oy).find(([, o]) => o.sira === 1)?.[0];
   const l = siraHesapla();
@@ -626,7 +627,7 @@ function lobi() {
     <div style="display:flex;flex-direction:column;gap:3vh;min-height:0">
       <div class="join"><img class="llogo pop" src="${KOK}logo.png" alt=""><div><div class="u">Telefondan ya da bilgisayardan gir:<b>${esc(kisa)}</b></div><div class="u" style="margin-top:2vh">Yarışma kodu</div></div></div>
       <div class="join"><div class="k pop">${G.kod}</div><div class="qr pop" title="Büyütmek için tıkla">${qrSvg(link)}</div></div>
-      <div class="oy" id="oy">${l.map(([id, ad, av]) => `<span data-id="${id}"><i>${av}</i>${esc(ad)}${G.liste && G.oy[id] && !G.oy[id].ogr && !G.oy[id].bot ? ' <em class="bek">ad seçiyor</em>' : ''}<button class="cik" title="${esc(ad)} yarışmadan çıkar" aria-label="${esc(ad)} çıkar">✕</button></span>`).join('')}</div>
+      <div class="oy" id="oy">${l.map(([id, ad, av]) => `<span data-id="${id}"><i>${av}</i>${esc(ad)}${G.oy[id] && G.oy[id].uye ? ' <em class="uyeI" title="Kayıtlı yarışmacı">✓</em>' : ''}${G.liste && G.oy[id] && !G.oy[id].ogr && !G.oy[id].bot ? ' <em class="bek">ad seçiyor</em>' : ''}<button class="cik" title="${esc(ad)} yarışmadan çıkar" aria-label="${esc(ad)} çıkar">✕</button></span>`).join('')}</div>
     </div>
     <div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2vh">
       <div class="say">${l.length} kişi</div>
@@ -750,7 +751,7 @@ async function sonucKaydet() {
   if (!gercek.length) return;
   const R = rozetHesapla();
   const veri = { kod: G.kod, sinif: SINIF, konular: [...new Set(G.sorular.map((q) => q.konu))], soru_sayisi: G.sorular.length, puan_modu: G.pmod,
-    sonuclar: Object.entries(G.oy).filter(([, o]) => !o.bot).map(([id, o]) => ({ ogrenci_id: o.ogr || '', rumuz: o.ad, puan: o.top, dogru: o.dogru, cevaplanan: o.cevapSay || 0, sira: o.sira, rozetler: R[id] || [], sure_ms: o.sureT || 0 })),
+    sonuclar: Object.entries(G.oy).filter(([, o]) => !o.bot).map(([id, o]) => ({ ogrenci_id: o.ogr || '', uye: o.uye || '', rumuz: o.ad, puan: o.top, dogru: o.dogru, cevaplanan: o.cevapSay || 0, sira: o.sira, rozetler: R[id] || [], sure_ms: o.sureT || 0 })),
     cevaplar: G.kayit };
   try { await Veri.rpc('sonuc_kaydet', { s: SIR, veri }); G.kaydedildi = true; kaydet(); PS.gecmis = null; toast('✓ Sonuçlar geçmişe kaydedildi'); }
   catch (e) { toast('Sonuçlar kaydedilemedi: ' + e.message); }
@@ -783,7 +784,7 @@ async function liderTablosu() {
     const sinir = LT.donem === 'hafta' ? Date.now() - 7 * 864e5 : LT.donem === 'ay' ? Date.now() - 30 * 864e5 : 0;
     const m = {};
     rows.filter((r) => new Date(r.tarih).getTime() >= sinir).forEach((r) => {
-      const k = r.ogrenci_id ? 'o' + r.ogrenci_id : 'r' + String(r.rumuz || '').toLocaleLowerCase('tr');
+      const k = r.ogrenci_id ? 'o' + r.ogrenci_id : r.uye_id ? 'u' + r.uye_id : 'r' + String(r.rumuz || '').toLocaleLowerCase('tr');
       const o = (m[k] ||= { ad: r.ad, rumuz: r.rumuz, puan: 0, yar: 0, bir: 0, dogru: 0, cevap: 0, soru: 0, rozet: 0, son: 0 });
       o.puan += r.puan || 0; o.yar++; if (r.sira === 1) o.bir++; o.dogru += r.dogru || 0; o.soru += r.soru_sayisi || r.cevaplanan || 0; o.rozet += (r.rozetler || []).length;
       const t = new Date(r.tarih).getTime(); if (t >= o.son) { o.son = t; o.rumuz = r.rumuz; }

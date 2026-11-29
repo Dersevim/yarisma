@@ -147,7 +147,7 @@ const YerelDB = {
   lider_tablosu() {
     const d = this._o();
     return d.son.map((x) => { const y = d.yar.find((v) => v.id === x.yarisma_id) || {}, g = d.ogr.find((o) => String(o.id) === String(x.ogrenci_id));
-      return { ogrenci_id: x.ogrenci_id || null, ad: g ? g.ad : x.rumuz, rumuz: x.rumuz, puan: x.puan, dogru: x.dogru, cevaplanan: x.cevaplanan, sira: x.sira, rozetler: x.rozetler || [], tarih: y.tarih, soru_sayisi: y.soru_sayisi, katilimci: d.son.filter((z) => z.yarisma_id === x.yarisma_id).length }; });
+      return { ogrenci_id: x.ogrenci_id || null, uye_id: x.uye || null, ad: g ? g.ad : x.rumuz, rumuz: x.rumuz, puan: x.puan, dogru: x.dogru, cevaplanan: x.cevaplanan, sira: x.sira, rozetler: x.rozetler || [], tarih: y.tarih, soru_sayisi: y.soru_sayisi, katilimci: d.son.filter((z) => z.yarisma_id === x.yarisma_id).length }; });
   },
   gecmis() {
     const d = this._o(), oran = (l) => (l.length ? Math.round((100 * l.filter((c) => c.dogru_mu).length) / l.length) : null);
@@ -207,6 +207,39 @@ Object.assign(YerelDB, {
   },
   kaynak_sil({ p_id }) { const b = this._b(); b.kaynaklar = (b.kaynaklar || []).filter((k) => k.id !== p_id); this._bk(b); },
   soru_sil({ p_id }) { const b = this._b(); b.sorular = b.sorular.filter((q) => q.id !== p_id); this._bk(b); },
+});
+/* Yarışmacı hesapları (deneme modu): tarayıcı hafızasında, gerçekte Supabase uye_* fonksiyonları */
+Object.assign(YerelDB, {
+  _u() { try { return JSON.parse(localStorage.getItem('yarisma-uyeler') || 'null') || { uyeler: [], oturum: {} }; } catch (e) { return { uyeler: [], oturum: {} }; } },
+  _uy(d) { try { localStorage.setItem('yarisma-uyeler', JSON.stringify(d)); } catch (e) {} },
+  _uj(u, token) { return { token, ad: u.ad, av: u.av, kadi: u.kadi, kod: u.kod, olusma: u.olusma }; },
+  _ua(d, u, hat) { const t = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); d.oturum[t] = { id: u.id, bitis: Date.now() + (hat ? 180 * 864e5 : 12 * 36e5) }; this._uy(d); return t; },
+  _ub(d, t) { const o = d.oturum[t]; const u = o && o.bitis > Date.now() && d.uyeler.find((x) => x.id === o.id); if (!u) throw new Error('Oturum süresi doldu, tekrar giriş yap'); return u; },
+  uye_kayit({ p_kadi, p_sifre, p_ad, p_av, p_hatirla }) {
+    const d = this._u(), k = String(p_kadi || '').trim().toLocaleLowerCase('tr'), a = String(p_ad || '').trim().replace(/\s+/g, ' ');
+    if (!/^[a-z0-9çğıöşü._]{3,20}$/.test(k)) throw new Error('Kullanıcı adı 3-20 harf olmalı (harf, rakam, nokta)');
+    if (String(p_sifre || '').length < 4) throw new Error('Şifre en az 4 karakter olmalı');
+    if (a.length < 2 || a.length > 16) throw new Error('İsmin 2-16 harf olmalı');
+    if (d.uyeler.some((u) => u.kadi === k)) throw new Error('Bu kullanıcı adı alınmış, başka bir tane dene');
+    const u = { id: d.uyeler.length + 1, kadi: k, ad: a, av: p_av || '🐱', sifre: p_sifre, kod: (crypto.randomUUID ? crypto.randomUUID() : '00000000-0000-4000-8000-' + String(Date.now()).padStart(12, '0').slice(-12)), olusma: new Date().toISOString() };
+    d.uyeler.push(u); return this._uj(u, this._ua(d, u, p_hatirla)); },
+  uye_giris({ p_kadi, p_sifre, p_hatirla }) {
+    const d = this._u(), u = d.uyeler.find((x) => x.kadi === String(p_kadi || '').trim().toLocaleLowerCase('tr'));
+    if (!u || u.sifre !== p_sifre) throw new Error('Kullanıcı adı ya da şifre yanlış');
+    return this._uj(u, this._ua(d, u, p_hatirla)); },
+  uye_ben({ p_token }) { return this._uj(this._ub(this._u(), p_token), p_token); },
+  uye_guncelle({ p_token, p_ad, p_av }) { const d = this._u(), u = this._ub(d, p_token), a = String(p_ad || '').trim().replace(/\s+/g, ' ');
+    if (a.length < 2 || a.length > 16) throw new Error('İsmin 2-16 harf olmalı'); u.ad = a; if (p_av) u.av = p_av; this._uy(d); return this._uj(u, p_token); },
+  uye_cikis({ p_token }) { const d = this._u(); delete d.oturum[p_token]; this._uy(d); },
+  uye_gecmis({ p_token }) {
+    const u = this._ub(this._u(), p_token), d = this._o(), sorular = (this._b().sorular || []);
+    const yarismalar = d.son.filter((x) => x.uye === u.kod).map((x) => { const y = d.yar.find((v) => v.id === x.yarisma_id) || {};
+      return { id: y.id, tarih: y.tarih, konular: y.konular || [], soru_sayisi: y.soru_sayisi, puan: x.puan, dogru: x.dogru, cevaplanan: x.cevaplanan, sira: x.sira, rozetler: x.rozetler || [],
+        katilimci: d.son.filter((z) => z.yarisma_id === x.yarisma_id).length,
+        cevaplar: d.cev.filter((c) => c.yarisma_id === x.yarisma_id && c.uye === u.kod).sort((a, b) => a.soru_no - b.soru_no).map((c) => { const q = sorular.find((s) => s.metin === c.soru) || {};
+          return { no: c.soru_no, konu: c.konu, soru: c.soru, dogru_mu: c.dogru_mu, cevap_verdi: c.cevap_verdi, dogru_cevap: q.dogru || null, aciklama: q.aciklama || null }; }) }; })
+      .sort((a, b) => String(b.tarih).localeCompare(String(a.tarih)));
+    return { uye: this._uj(u, null), yarismalar }; },
 });
 const Veri = {
   async rpc(fn, args) {
