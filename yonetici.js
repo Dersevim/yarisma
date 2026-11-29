@@ -675,7 +675,7 @@ function lobi() {
   E.innerHTML = `<div class="lobi">
     <div style="display:flex;flex-direction:column;gap:3vh;min-height:0">
       <div class="join"><img class="llogo pop" src="${KOK}logo.png" alt=""><div><div class="u">Telefondan ya da bilgisayardan gir:<b>${esc(kisa)}</b></div><div class="u" style="margin-top:2vh">Yarışma kodu</div></div></div>
-      <div class="join"><div class="k pop">${G.kod}</div><div class="qr pop" title="Büyütmek için tıkla">${qrSvg(link)}</div></div>
+      <div class="join"><div class="k pop">${G.kod}</div><div class="qr pop" title="Büyütmek için tıkla">${qrSvg(link)}</div><div class="kSahne kLobi">${karakter('kirmizi', 'selam', 'Hoş geldiniz!')}${karakter('sari', 'selam')}</div></div>
       <div class="oy" id="oy">${l.map(([id, ad, av]) => `<span data-id="${id}"><i>${av}</i>${esc(ad)}${G.oy[id] && G.oy[id].uye ? ' <em class="uyeI" title="Kayıtlı yarışmacı">✓</em>' : ''}${G.liste && G.oy[id] && !G.oy[id].ogr && !G.oy[id].bot ? ' <em class="bek">ad seçiyor</em>' : ''}<button class="cik" title="${esc(ad)} yarışmadan çıkar" aria-label="${esc(ad)} çıkar">✕</button></span>`).join('')}</div>
     </div>
     <div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2vh">
@@ -684,8 +684,7 @@ function lobi() {
       ${Object.values(G.oy).some((o) => o.bot) ? '<button class="btn" id="botSil">🧹 Deneme oyuncularını kaldır</button>' : ''}
       <button class="btn ana" id="bas">${l.length ? 'Başlat' : 'Prova yap'}</button>
       <div style="font-weight:700;opacity:.8;font-size:14px">${G.sorular.length} soru, ${G.sure} sn</div>
-    </div></div>
-    <div class="kSahne sag kLobi">${karakter('kirmizi', 'selam', 'Hoş geldiniz!')}${karakter('sari', 'selam')}</div>`;
+    </div></div>`;
   $('#bas').onclick = ileri;
   const bs = $('#botSil'); if (bs) bs.onclick = () => { Object.keys(G.oy).forEach((id) => { if (G.oy[id].bot) delete G.oy[id]; }); kaydet(); lobi(); yayinla(); };
   $('#bot').onclick = () => { const adlar = ['Neşeli Kedi', 'Hızlı Tavşan', 'Bilge Baykuş', 'Minik Arı', 'Cesur Aslan', 'Uykucu Panda']; const n = Object.values(G.oy).filter((o) => o.bot).length; const ad = adlar[n % adlar.length] + (n >= adlar.length ? ' ' + (n + 1) : ''); G.oy['bot' + n + Math.random().toString(36).slice(2, 5)] = { ad, av: AVATAR[(n * 5) % AVATAR.length], top: 0, seri: 0, dogru: 0, sira: 0, bot: true }; kaydet(); Ses.giris(); lobi(); };

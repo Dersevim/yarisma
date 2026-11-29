@@ -668,6 +668,10 @@ input:focus-visible{outline:none}
 .Y .kSahne .kar{--kb:clamp(100px,11vw,190px)}
 .O .kar{--kb:130px}
 .kSahne.kLobi{top:20vh;bottom:auto;right:3vw}
+@media (max-width:1100px){.kSahne.kLobi{top:15vh;right:2vw;gap:6px}.Y .kSahne.kLobi .kar{--kb:clamp(80px,10vw,110px)}}
+@media (max-width:1100px){.Y .kSahne:not(.kLobi) .kar{--kb:90px}}
+@media (max-width:820px){.Y .kSahne:not(.kLobi){display:none}}
+@media (max-width:820px){.kSahne.kLobi{position:static;align-self:flex-start;margin-top:8px}.Y .kSahne.kLobi .kar{--kb:110px}}
 .kBalon{z-index:3}
 .k-sevinc .kBalon{margin-bottom:34px}
 @media (prefers-reduced-motion:reduce){.kar *{animation:none!important}}
@@ -682,7 +686,7 @@ input:focus-visible{outline:none}
 <script src="./ortak.js?v=e6856c3d"></script>
 <script>const APP = document.getElementById('app'); const MOD = 'oyuncu'; const KOK = './';</script>
 <script src="./oyuncu.js?v=242caefd"></script>
-<script src="./yonetici.js?v=150af5c5"></script>
+<script src="./yonetici.js?v=ac994b57"></script>
 <script>
 /* Giriş: ana adres yarışmacı girişi, /yonetici adresi yönetici girişi */
 const LOGO = `<div class="logo" aria-hidden="true"><img src="${KOK}logo.png" alt=""></div>`;
