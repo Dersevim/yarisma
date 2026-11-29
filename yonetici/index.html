@@ -526,6 +526,9 @@ body{font-family:var(--body);color:#fff;background:linear-gradient(160deg,var(--
 .Y .ktab button small{font-weight:700;opacity:1}
 .Y .ktab button.on{background:#fff;color:var(--ink);text-shadow:none;border-color:#fff}
 .Y .ktab button small{color:rgba(255,255,255,.9)} .Y .ktab button.on small{color:#5B6E70}
+.Y .okuyucu .metin{position:relative;height:72vh;max-height:none;overflow-y:auto;overscroll-behavior:contain;padding:16px 18px}
+.Y .okb:not(.sonuclu) #oGeri,.Y .okb:not(.sonuclu) #oIleri{visibility:hidden}
+@media (max-width:699px){.Y .okuyucu .metin{height:65vh}}
 
 </style>
 </head>
@@ -536,7 +539,7 @@ body{font-family:var(--body);color:#fff;background:linear-gradient(160deg,var(--
 <script src="../ortak.js?v=aef61c2f"></script>
 <script>const APP = document.getElementById('app'); const MOD = 'yonetici'; const KOK = '../';</script>
 <script src="../oyuncu.js?v=b96c8d11"></script>
-<script src="../yonetici.js?v=26540a0a"></script>
+<script src="../yonetici.js?v=d913247a"></script>
 <script>
 /* Giriş: ana adres yarışmacı girişi, /yonetici adresi yönetici girişi */
 const LOGO = `<div class="logo" aria-hidden="true"><img src="${KOK}logo.png" alt=""></div>`;

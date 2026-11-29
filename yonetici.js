@@ -323,10 +323,10 @@ async function sArsiv(acik, araIlk) {
       <p class="ip">Yeni soru için Claude'a şöyle yaz: <b>"Arşivdeki ${esc(k.baslik)} kaynağından 10 soru hazırla"</b>. Sorular yalnız bu kaynaktaki bilgilerle yazılır, Soru bankasına <b>taslak</b> olarak düşer; sen kontrol edip onaylarsın.</p></div></details>
     <div class="pkart kara"><div class="kara-ust">${araKutu('ara', araIlk || '', 'Kaynakta ara: kelime ya da ifade')}<span class="ip" id="araS"></span></div>
       <div class="kara-g"><div class="kliste" id="kliste" hidden></div>
-        <div class="okuyucu"><div class="okb"><button class="btn2" id="oGeri">‹ Önceki</button><span id="oKonum"></span><button class="btn2" id="oIleri">Sonraki ›</button></div><div class="metin" id="metin"></div></div></div></div>
+        <div class="okuyucu"><div class="okb"><button class="btn2" id="oGeri">‹ Önceki sonuç</button><span id="oKonum"></span><button class="btn2" id="oIleri">Sonraki sonuç ›</button></div><div class="metin" id="metin"></div></div></div></div>
     <div class="kbtn2 kalt"><button class="btn2 kDuzA">✏️ Bilgileri düzenle</button><button class="btn2 kSilA">🗑 Arşivden kaldır</button></div>`;
     /* arama motoru: her geçiş bulunduğu cümle + önceki ve sonraki cümle ile listelenir; tıklanınca okuyucu o yere gider */
-    const m = k.metin || '', ML = harfDuz(m), PEN = 14000, SAYFA = 100;
+    const m = k.metin || '', ML = harfDuz(m), SAYFA = 100;
     const AY = new Set(['.', '!', '?', '…']); // tek satır sonu cümleyi bölmez, boş satır (paragraf) böler
     const sinir = (i) => AY.has(m[i]) || (m[i] === '\n' && (m[i + 1] === '\n' || m[i - 1] === '\n'));
     const cBas = (i) => { let j = Math.max(0, i); while (j > 0 && !sinir(j - 1)) j--; while (j < m.length && /\s/.test(m[j])) j++; return j; };
@@ -334,19 +334,19 @@ async function sArsiv(acik, araIlk) {
     const duz = (t) => t.replace(/\s+/g, ' ').trim();
     const kisalt = (t, n, bas) => (t.length > n ? (bas ? '…' + t.slice(-n) : t.slice(0, n) + '…') : t);
     let q = '', bul = [], aktif = -1, gos = SAYFA;
+    let posN = new Map();
     const isaretle = (t, ofs, okuyucu) => { if (!q) return esc(t); const T = harfDuz(t); let o = '', i = 0, p = T.indexOf(q);
-      while (p >= 0) { const gercek = ofs + p; const n = okuyucu ? bul.findIndex((b) => b.pos === gercek) : -1; o += esc(t.slice(i, p)) + `<mark${n >= 0 ? ` data-n="${n}"` : ''}${n >= 0 && n === aktif ? ' class="cur"' : ''}>` + esc(t.slice(p, p + q.length)) + '</mark>'; i = p + q.length; p = T.indexOf(q, i); }
+      while (p >= 0) { const gercek = ofs + p; const n = okuyucu && posN.has(gercek) ? posN.get(gercek) : -1; o += esc(t.slice(i, p)) + `<mark${n >= 0 ? ` data-n="${n}"` : ''}>` + esc(t.slice(p, p + q.length)) + '</mark>'; i = p + q.length; p = T.indexOf(q, i); }
       return o + esc(t.slice(i)); };
-    const oku = (bas, hedef) => {
-      bas = Math.max(0, Math.min(bas, Math.max(0, m.length - 1)));
-      const a = bas > 0 ? cBas(bas) : 0, b = Math.min(m.length, a + PEN), son = b < m.length ? cSon(b) : b;
-      $('#metin').dataset.a = a; $('#metin').dataset.b = son;
-      $('#metin').innerHTML = (a > 0 ? '<div class="ok-ust">… önceki bölüm için ‹ Önceki</div>' : '') + isaretle(m.slice(a, son), a, true) + (son < m.length ? '<div class="ok-ust">sonraki bölüm için Sonraki › …</div>' : '');
-      const yuzde = m.length ? Math.round((100 * a) / m.length) : 0;
-      $('#oKonum').textContent = bul.length && aktif >= 0 ? `Sonuç ${aktif + 1} / ${bul.length}` : `Metnin %${yuzde}'i · ${(a + 1).toLocaleString('tr-TR')}. karakter`;
-      const c = $('#metin').querySelector('mark.cur'); if (c && hedef) c.scrollIntoView({ block: 'center' }); else $('#metin').scrollTop = 0;
-    };
-    const git = (n) => { if (n < 0 || n >= bul.length) return; aktif = n; P().querySelectorAll('.kl').forEach((e) => e.classList.toggle('on', +e.dataset.n === n)); const e = P().querySelector(`.kl[data-n="${n}"]`); if (e) e.scrollIntoView({ block: 'nearest' }); oku(bul[n].pos - 1500, true); };
+    /* metin bölünmez: tamamı tek kutuda, kutu içinde kayar */
+    const konum = () => { const bx = $('#metin'); if (!bx) return; if (bul.length && aktif >= 0) { $('#oKonum').textContent = `Sonuç ${aktif + 1} / ${bul.length}`; return; }
+      const h = bx.scrollHeight - bx.clientHeight, y = h > 0 ? Math.round((100 * bx.scrollTop) / h) : 0; $('#oKonum').textContent = `Metnin %${y}'i`; };
+    const ciz = () => { const bx = $('#metin'); bx.innerHTML = isaretle(m, 0, true); bx.scrollTop = 0;
+      P().querySelector('.okb').classList.toggle('sonuclu', !!bul.length); konum(); };
+    const oku = () => ciz();
+    const git = (n) => { if (n < 0 || n >= bul.length) return; aktif = n; P().querySelectorAll('.kl').forEach((e) => e.classList.toggle('on', +e.dataset.n === n)); const e = P().querySelector(`.kl[data-n="${n}"]`); if (e) e.scrollIntoView({ block: 'nearest' });
+      const bx = $('#metin'); bx.querySelectorAll('mark.cur').forEach((x) => x.classList.remove('cur')); const mk = bx.querySelector(`mark[data-n="${n}"]`);
+      if (mk) { mk.classList.add('cur'); bx.scrollTop = Math.max(0, mk.offsetTop - bx.clientHeight / 2); } konum(); };
     const liste = () => {
       const el = $('#kliste');
       el.innerHTML = bul.slice(0, gos).map((b, n) => `<button class="kl ${n === aktif ? 'on' : ''}" data-n="${n}"><span class="kn">${n + 1}</span><span class="kc">${b.onc ? `<span class="ks">${esc(b.onc)} </span>` : ''}${isaretle(b.cum, b.cBas)}${b.sonra ? `<span class="ks"> ${esc(b.sonra)}</span>` : ''}${b.kez > 1 ? `<span class="kyak">+${b.kez - 1} yakın geçiş (sonraki 5 cümlede)</span>` : ''}</span></button>`).join('')
@@ -355,7 +355,7 @@ async function sArsiv(acik, araIlk) {
       const d = $('#kDaha'); if (d) d.onclick = () => { gos += SAYFA; liste(); };
     };
     const ara = (deger) => {
-      q = harfDuz(deger.trim()); bul = []; aktif = -1; gos = SAYFA;
+      q = harfDuz(deger.trim()); bul = []; aktif = -1; gos = SAYFA; posN = new Map();
       const x = P().querySelector('.arasil[data-for=ara]'); if (x) x.hidden = !deger;
       if (q.length < 2) { q = ''; $('#kliste').hidden = true; $('#araS').textContent = ''; P().querySelector('.kara-g').classList.remove('iki'); oku(0); return; }
       let p = ML.indexOf(q), sinirP = -1; // bir sonucu takip eden 5 cümledeki tekrarlar o sonuca sayılır, ayrı listelenmez
@@ -368,12 +368,13 @@ async function sArsiv(acik, araIlk) {
       const top = bul.reduce((t, b) => t + b.kez, 0);
       $('#araS').textContent = bul.length ? `${bul.length.toLocaleString('tr-TR')} sonuç · ${top.toLocaleString('tr-TR')} geçiş` : 'Bulunamadı';
       $('#kliste').hidden = !bul.length; P().querySelector('.kara-g').classList.toggle('iki', !!bul.length);
-      liste(); if (bul.length) git(0); else oku(0);
+      posN = new Map(bul.map((b, n) => [b.pos, n])); ciz(); liste(); if (bul.length) git(0);
     };
     let aT; $('#ara').oninput = (e) => { clearTimeout(aT); aT = setTimeout(() => ara(e.target.value), 300); };
     P().querySelector('.arasil[data-for=ara]').onclick = () => { $('#ara').value = ''; ara(''); $('#ara').focus(); };
-    $('#oGeri').onclick = () => { if (aktif > 0 && bul.length) return git(aktif - 1); oku(+$('#metin').dataset.a - PEN); };
-    $('#oIleri').onclick = () => { if (bul.length && aktif < bul.length - 1) return git(aktif + 1); if (+$('#metin').dataset.b < m.length) oku(+$('#metin').dataset.b); };
+    $('#oGeri').onclick = () => { if (bul.length) git(aktif > 0 ? aktif - 1 : bul.length - 1); };
+    $('#oIleri').onclick = () => { if (bul.length) git(aktif < bul.length - 1 ? aktif + 1 : 0); };
+    let kT = 0; $('#metin').onscroll = () => { if (kT) return; kT = requestAnimationFrame(() => { kT = 0; konum(); }); };
     $('#metin').onclick = (e) => { const mk = e.target.closest('mark[data-n]'); if (mk) git(+mk.dataset.n); };
     ara(araIlk || '');
     $('#geriA').onclick = () => sArsiv();
