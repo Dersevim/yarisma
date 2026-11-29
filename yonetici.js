@@ -477,6 +477,7 @@ function kaynakForm(k) {
 
 /* Sınıf listesi: tek tek ekle ve çıkar, toplu yapıştır */
 function sSinif() {
+  sfrHepsi = false; SFR = null;
   const l = PS.liste || [];
   P().innerHTML = `<h2>Sınıf listesi</h2>
   <div class="pkart"><p class="ip">Yarışmaya girerken her öğrenci adını bu listeden seçer, büyük ekranda yalnız rumuzu görünür. Listeden çıkarılan öğrencinin geçmiş sonuçları silinmez.</p>
@@ -496,16 +497,37 @@ function sSinif() {
   uyeListesiCiz();
 }
 /* kayıtlı yarışmacılar ve şifre sıfırlama */
+/* yarışmacı şifreleri: yalnız istenince sunucudan gelir, bellekte kalır, sayfa açılışında gizli */
+let SFR = null, sfrHepsi = false;
+async function sifreleriAl() { if (!SFR) SFR = (await Veri.rpc('uye_sifreleri', { s: SIR })) || {}; return SFR; }
+function sifreYaz(b, ac) {
+  const v = SFR && SFR[b.dataset.id];
+  b.classList.toggle('acik', ac);
+  b.textContent = !ac ? '🔒 ••••' : v ? v : '?';
+  b.title = !ac ? 'Şifreyi göster' : v ? 'Şifreyi gizle' : 'Eski hesap: bir sonraki girişinde ya da şifre sıfırlanınca görünür';
+  b.setAttribute('aria-label', b.title);
+}
 async function uyeListesiCiz(not) {
   const kutu = $('#uyeL'); if (!kutu) return;
   let l; try { l = (await Veri.rpc('uye_listesi', { s: SIR })) || []; } catch (e) { kutu.innerHTML = `<p class="ip">Liste açılamadı: ${esc(e.message)}</p>`; return; }
   PS.uyeler = l; rozetGuncelle(); const talep = l.filter((u) => u.sifre_talep).length;
   const tarih = (t) => (t ? new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) : '-');
   const saat = (t) => new Date(t).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  kutu.innerHTML = (not ? `<div class="sifreNot">${not}</div>` : '') + (talep ? `<div class="talepNot">🔑 <b>${talep} yarışmacı yeni şifre istiyor.</b> "Şifre sıfırla" ile yeni şifre ver ve kendisine söyle.</div>` : '') + (l.length ? `<div class="uyeT">${l.map((u) => `<div class="uyeR ${u.sifre_talep ? 'talep' : ''}" data-id="${u.id}">
+  kutu.innerHTML = (not ? `<div class="sifreNot">${not}</div>` : '') + (talep ? `<div class="talepNot">🔑 <b>${talep} yarışmacı yeni şifre istiyor.</b> "Şifre sıfırla" ile yeni şifre ver ve kendisine söyle.</div>` : '') + (l.length ? `<div class="sfrUst"><button type="button" class="btn2" id="sfrHep">👁 Şifreleri göster</button><span>Ekran paylaşılıyorsa şifreler herkese görünür.</span></div><div class="uyeT">${l.map((u) => `<div class="uyeR ${u.sifre_talep ? 'talep' : ''}" data-id="${u.id}">
       <span class="uyeA">${esc(u.av)}</span><span class="uyeN"><b>${esc(u.ad)}</b><small>@${esc(u.kadi)}${u.sifre_talep ? ` <span class="talepE">🔑 Şifre istiyor, ${saat(u.sifre_talep)}</span>` : ''}</small></span>
       <span class="uyeB"><b>${u.yarisma}</b><small>yarışma</small></span><span class="uyeB"><b>${tarih(u.son_giris)}</b><small>son giriş</small></span>
-      <button class="btn2 sfr" data-id="${u.id}" data-ad="${esc(u.ad)}" data-k="${esc(u.kadi)}">🔑 Şifre sıfırla</button></div>`).join('')}</div><div class="ip">${l.length} kayıtlı yarışmacı</div>` : '<p class="ip">Henüz kayıtlı yarışmacı yok.</p>');
+      <span class="uyeS"><button type="button" class="sfrG" data-id="${u.id}">🔒 ••••</button><small>şifre</small></span>
+      <button class="btn2 sfr" data-id="${u.id}" data-ad="${esc(u.ad)}" data-k="${esc(u.kadi)}" aria-label="Şifre sıfırla">🔑<span class="sfrMet"> Şifre sıfırla</span></button></div>`).join('')}</div><div class="ip">${l.length} kayıtlı yarışmacı</div>` : '<p class="ip">Henüz kayıtlı yarışmacı yok.</p>');
+  const hep = kutu.querySelector('#sfrHep');
+  const hepYaz = () => { if (hep) hep.textContent = sfrHepsi ? '🙈 Şifreleri gizle' : '👁 Şifreleri göster'; };
+  const goster = async (ac, butonlar) => {
+    if (ac) { try { await sifreleriAl(); } catch (er) { toast('Şifreler alınamadı: ' + er.message); return false; } }
+    butonlar.forEach((b) => sifreYaz(b, ac)); return true;
+  };
+  kutu.querySelectorAll('.sfrG').forEach((b) => (b.onclick = () => goster(!b.classList.contains('acik'), [b])));
+  if (hep) hep.onclick = async () => { if (await goster(!sfrHepsi, kutu.querySelectorAll('.sfrG'))) { sfrHepsi = !sfrHepsi; hepYaz(); } };
+  if (sfrHepsi) await goster(true, kutu.querySelectorAll('.sfrG'));
+  hepYaz();
   kutu.querySelectorAll('.sfr').forEach((b) => (b.onclick = () => {
     kutu.querySelectorAll('.sfrF').forEach((f) => f.remove());
     const oneri = String(1000 + Math.floor(Math.random() * 9000));
@@ -515,7 +537,7 @@ async function uyeListesiCiz(not) {
     f.onsubmit = async (e) => {
       e.preventDefault(); const yeni = f.querySelector('#sfrY').value.trim();
       if (yeni.length < 4) return toast('Şifre en az 4 karakter olmalı');
-      try { await Veri.rpc('uye_sifre_sifirla', { s: SIR, p_id: +b.dataset.id, p_yeni: yeni });
+      try { await Veri.rpc('uye_sifre_sifirla', { s: SIR, p_id: +b.dataset.id, p_yeni: yeni }); SFR = null;
         uyeListesiCiz(`✓ <b>${esc(b.dataset.ad)}</b> (@${esc(b.dataset.k)}) yeni şifresi: <b class="sfrK">${esc(yeni)}</b>. Bunu kendisine söyle. Açık oturumları kapandı, girince Profilim'den kendi şifresini koyabilir.`); }
       catch (er) { toast('Şifre sıfırlanamadı: ' + er.message); }
     };

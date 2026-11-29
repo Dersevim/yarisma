@@ -748,16 +748,26 @@ input:focus-visible{outline:none}
 .Y .talepE{display:inline-block;margin-left:6px;background:#C42812;color:#fff;border-radius:99px;padding:1px 8px;font-weight:800}
 .Y .talepNot{background:#FFF1CC;color:#5A3D00;border-radius:12px;padding:10px 12px;font-weight:700;margin-bottom:8px}
 .G .bilgi b{font-weight:800}
+/* yarışmacı şifreleri (yönetici) */
+.Y .uyeR{grid-template-columns:40px minmax(0,1fr) 70px 80px 104px auto}
+.Y .uyeS{text-align:center}
+.Y .uyeS small{display:block;color:var(--muted);font-weight:700;font-size:12.5px}
+.Y .sfrG{font:800 15px var(--body);letter-spacing:1px;border:0;border-radius:10px;padding:5px 8px;min-width:92px;background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100px}
+.Y .sfrG.acik{background:#FFF1CC;color:#5A3D00;font-size:17px;letter-spacing:2px}
+.Y .sfrUst{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:8px}
+.Y .sfrUst .btn2{padding:8px 14px;font-size:14px}
+.Y .sfrUst span{color:var(--muted);font-weight:700;font-size:12.5px}
+@media (max-width:699px){.Y .uyeR{grid-template-columns:34px minmax(0,1fr) auto auto;gap:8px}.Y .uyeS small,.Y .sfrMet{display:none}.Y .sfrG{min-width:70px}.Y .uyeR .sfr{padding:8px 10px;font-size:18px}}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script src="./supabase.js?v=8816af04"></script>
 <script src="./qr.js?v=79ec86f8"></script>
-<script src="./ortak.js?v=d9983468"></script>
+<script src="./ortak.js?v=f334bd22"></script>
 <script>const APP = document.getElementById('app'); const MOD = 'oyuncu'; const KOK = './';</script>
-<script src="./oyuncu.js?v=aacfc48d"></script>
-<script src="./yonetici.js?v=c2787e9a"></script>
+<script src="./oyuncu.js?v=9a78bdf5"></script>
+<script src="./yonetici.js?v=9a9e0c4d"></script>
 <script>
 /* Giriş: ana adres yarışmacı girişi, /yonetici adresi yönetici girişi */
 const LOGO = `<div class="logo" aria-hidden="true"><img src="${KOK}logo.png" alt=""></div>`;

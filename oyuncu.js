@@ -200,6 +200,7 @@ function kayit(hata) {
     <div class="ipucu">Küçük harf, rakam ve nokta. Girişte bunu yazacaksın.</div>
     <label class="lbl" for="pw">Şifre</label>
     <div class="fld"><span>🔒</span><input id="pw" name="password" type="password" autocomplete="new-password" placeholder="En az 4 karakter"><button type="button" class="goz" id="goz" aria-label="Şifreyi göster">👁</button></div>
+    <div class="ipucu">Başka yerde kullandığın bir şifreyi seçme. Yarışma yöneticisi şifreni görebilir.</div>
     <div class="lbl" style="margin-top:4px">Simgen</div>${avIzgara(av)}
     <label class="hat" style="margin-top:6px"><input type="checkbox" id="hat"> Bu cihazda beni hatırla</label>
     <div class="err" id="err" role="alert">${esc(hata || '')}</div>
