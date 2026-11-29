@@ -33,7 +33,13 @@ function kanal(kod, onMsg, onDurum) {
 /* Ses: WebAudio ile basit tonlar, dosya yok */
 const Ses = {
   ac: true, ctx: null,
-  _c() { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (this.ctx.state === 'suspended') this.ctx.resume(); return this.ctx; },
+  _c() {
+    if (!this.ctx) { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} this.ctx = new (window.AudioContext || window.webkitAudioContext)(); }
+    if (this.ctx.state !== 'running') { try { const p = this.ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+    return this.ctx;
+  },
+  // dokunuşta sesi aç: iPhone ve Chrome ses çalmak için kullanıcı dokunuşu ister; uykudan/arka plandan dönünce yine kapanabilir
+  kilitAc() { try { const c = this._c(), b = c.createBuffer(1, 1, 22050), k = c.createBufferSource(); k.buffer = b; k.connect(c.destination); k.start(0); } catch (e) {} },
   ton(f, sure = 0.15, tip = 'sine', vol = 0.18, gecikme = 0) {
     if (!this.ac) return;
     try {
@@ -61,8 +67,10 @@ const Ses = {
 };
 
 /* Konfeti */
+// Cihazda "hareketi azalt" açıksa efektler kapanmaz, sadeleşir (çocuklar için kutlama önemli; ayar çoğu cihazda pil tasarrufuyla farkında olmadan açılıyor)
+const AZ_HAREKET = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function konfeti(n = 120) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (AZ_HAREKET()) n = Math.round(n * 0.4);
   const renk = ['#E42E16', '#117884', '#CA8E0B', '#FFFFFF', '#F4C24E', '#F08A6B'];
   for (let i = 0; i < n; i++) {
     const e = document.createElement('i');
@@ -75,7 +83,7 @@ function konfeti(n = 120) {
 }
 /* doğru cevapta ortadan patlayan konfeti: önce dışa saçılır, sonra yerçekimiyle düşer */
 function konfetiPatlat(n = 110, x = innerWidth / 2, y = innerHeight * 0.38) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (AZ_HAREKET()) n = Math.round(n * 0.4);
   const renk = ['#E42E16', '#117884', '#CA8E0B', '#FFFFFF', '#F4C24E', '#F08A6B'];
   for (let i = 0; i < n; i++) {
     const e = document.createElement('i'), s = 6 + Math.random() * 9;
@@ -94,7 +102,7 @@ function konfetiPatlat(n = 110, x = innerWidth / 2, y = innerHeight * 0.38) {
    Tipler: kasımpatı, çift renk, halka, söğüt (altın kuyruk), çıtır (yıldızlanan), yıldız, kalp. */
 let _fisek = null;
 function havaiFisek({ sure = 8000, yogun = 1 } = {}) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (AZ_HAREKET()) yogun *= 0.5;
   if (_fisek) _fisek.dur(true);
   const cv = document.createElement('canvas'), x = cv.getContext('2d');
   cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:95;pointer-events:none';
@@ -346,3 +354,6 @@ const Veri = {
     return data;
   },
 };
+
+/* Ses kilidi: her dokunuşta ses kapalıysa açılır */
+['pointerdown', 'touchend', 'keydown'].forEach((t) => addEventListener(t, () => { if (!Ses.ctx || Ses.ctx.state !== 'running') Ses.kilitAc(); }, { capture: true, passive: true }));

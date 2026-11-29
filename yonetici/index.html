@@ -671,7 +671,13 @@ input:focus-visible{outline:none}
 .O .kar{--kb:130px}
 .kBalon{z-index:3}
 .k-sevinc .kBalon{margin-bottom:34px}
-@media (prefers-reduced-motion:reduce){.kar *{animation:none!important}}
+@media (prefers-reduced-motion:reduce){
+.k-sevinc .kGovde{animation:kNazikZipla 1.4s ease-in-out infinite}
+.k-selam .kGovde,.k-dans .kGovde{animation:kNazik 1.6s ease-in-out infinite}
+.k-uzgun .kGovde{animation:kUzgun 3s ease-in-out infinite}
+}
+@keyframes kNazikZipla{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-8%) scale(1.03)}60%{transform:translateY(0) scale(1.04,.97)}}
+@keyframes kNazik{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
 .kSahneUst{bottom:150px}
 .O .kIkili{display:flex;gap:6px;align-items:flex-end}.O .kIkili .kar{--kb:110px}
 /* yönetici lobisi: ortada Hoş geldiniz + laleler, kod, QR; solda katılanlar; sağda kontroller; altta link */
@@ -764,7 +770,7 @@ input:focus-visible{outline:none}
 <div id="app"></div>
 <script src="../supabase.js?v=8816af04"></script>
 <script src="../qr.js?v=79ec86f8"></script>
-<script src="../ortak.js?v=f334bd22"></script>
+<script src="../ortak.js?v=7a062d76"></script>
 <script>const APP = document.getElementById('app'); const MOD = 'yonetici'; const KOK = '../';</script>
 <script src="../oyuncu.js?v=9a78bdf5"></script>
 <script src="../yonetici.js?v=9a9e0c4d"></script>
