@@ -147,8 +147,9 @@ function sBaslat() {
   const n = PS.secili.size;
   P().innerHTML = `<h2>Yarışma başlat</h2>
   <div class="pkart"><div class="kbaslik"><h3>📚 Konular</h3>${araKutu('kAra', PS.konuAra, 'Konu ara')}</div>
-    <div class="kgrid">${konular.map(([k, ad]) => { const say = BANK.q.filter((q) => q.s === k && !q.taslak).length, tsay = BANK.q.filter((q) => q.s === k && q.taslak).length, sec = BANK.q.filter((q) => q.s === k && !q.taslak && PS.secili.has(q.id)).length, ki = konuIst(ad);
-      return `<label class="kk" data-ara="${esc(norm(ad))}"><input type="checkbox" data-k="${k}" ${sec ? 'checked' : ''}><span class="ka">${esc(ad)}</span><span class="ks">${sec} / ${say} soru${tsay ? `, ${tsay} taslak` : ''}</span><span class="ko" style="color:${oranRenk(ki?.oran)}">${oranEtiket(ki?.oran)}</span><button type="button" class="kduz" data-k="${k}">✏️ Soruları gör</button></label>`; }).join('')}<button type="button" class="kk kyeni" id="kYeni">＋ Yeni konu</button></div>
+    <div class="klist">${konular.map(([k, ad]) => { const qs = BANK.q.filter((q) => q.s === k && !q.taslak), say = qs.length, tsay = BANK.q.filter((q) => q.s === k && q.taslak).length, sec = qs.filter((q) => PS.secili.has(q.id)).length, ki = konuIst(ad), acik = PS.kAcik && PS.kAcik.has(k);
+      return `<div class="kk krow ${acik ? 'acik' : ''}" data-ara="${esc(norm(ad))}"><div class="kSat"><label class="kSec"><input type="checkbox" data-k="${k}" ${say && sec === say ? 'checked' : ''} ${sec && sec < say ? 'data-yarim="1"' : ''} ${say ? '' : 'disabled'}><span class="ka">${esc(ad)}</span></label><span class="ks">${sec} / ${say} soru${tsay ? `, ${tsay} taslak` : ''}</span><span class="ko" style="color:${oranRenk(ki?.oran)}">${oranEtiket(ki?.oran)}</span><button type="button" class="kAc" data-k="${k}" aria-expanded="${acik}" ${say ? '' : 'disabled'}>Soruları seç <span class="ok">▾</span></button></div>
+      ${acik ? `<div class="kSorular">${qs.map((q) => `<label class="kSoru"><input type="checkbox" data-q="${q.id}" ${PS.secili.has(q.id) ? 'checked' : ''}><span>${esc(q.t)}</span></label>`).join('')}</div>` : ''}</div>`; }).join('')}<button type="button" class="kk kyeni" id="kYeni">＋ Yeni konu</button></div>
     <div class="pkart bos" id="kBos" hidden>Eşleşen konu yok.</div>
     <div class="hizli"><button class="btn2" id="zor10">🎯 En zor 10 soru ile tekrar yarışması</button><button class="btn2" id="hepsi">Tümünü seç</button></div>
   </div>
@@ -171,8 +172,11 @@ function sBaslat() {
   $('#kAra').oninput = (e) => { PS.konuAra = e.target.value; kSuz(); };
   P().querySelector('.arasil[data-for=kAra]').onclick = () => { PS.konuAra = ''; $('#kAra').value = ''; kSuz(); $('#kAra').focus(); };
   kSuz();
-  P().querySelectorAll('.kk input').forEach((c) => (c.onchange = () => { BANK.q.forEach((q) => { if (q.s === c.dataset.k) c.checked ? PS.secili.add(q.id) : PS.secili.delete(q.id); }); sBaslatKoru(); }));
-  P().querySelectorAll('.kduz').forEach((b) => (b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); PS.konu = b.dataset.k; panel('banka'); }));
+  // konu kutusu: o konunun tüm onaylı sorularını seçer / bırakır; yarım seçili konu "−" görünür
+  P().querySelectorAll('.kSec input').forEach((c) => { if (c.dataset.yarim) c.indeterminate = true; c.onchange = () => { BANK.q.forEach((q) => { if (q.s === c.dataset.k && !q.taslak) c.checked ? PS.secili.add(q.id) : PS.secili.delete(q.id); }); sBaslatKoru(); }; });
+  // Soruları seç: konunun soruları sayfada açılır (soru bankasına gitmeden), tek tek işaretlenir
+  P().querySelectorAll('.kAc').forEach((b) => (b.onclick = () => { PS.kAcik ||= new Set(); PS.kAcik.has(b.dataset.k) ? PS.kAcik.delete(b.dataset.k) : PS.kAcik.add(b.dataset.k); sBaslatKoru(); }));
+  P().querySelectorAll('.kSoru input').forEach((c) => (c.onchange = () => { const id = isNaN(+c.dataset.q) ? c.dataset.q : +c.dataset.q; c.checked ? PS.secili.add(id) : PS.secili.delete(id); sBaslatKoru(); }));
   $('#kYeni').onclick = async () => { const ad = await sor('Yeni konunun adı', ''); if (!ad) return; try { const id = await Veri.rpc('konu_kaydet', { s: SIR, p_id: null, p_ad: ad }); await bankaYukle(); PS.konu = String(id); panel('banka'); } catch (e) { toast(e.message); } };
   $('#hepsi').onclick = () => { PS.secili = new Set(BANK.q.map((q) => q.id)); sBaslatKoru(); };
   $('#zor10').onclick = () => {
@@ -761,10 +765,12 @@ function siraEkrani() {
   const son = G.qi + 1 >= G.sorular.length;
   const tirmanan = l.filter((o) => o.onceki && o.onceki - o.sira >= 2).sort((a, b) => (b.onceki - b.sira) - (a.onceki - a.sira))[0];
   const bant = G.liderDegisti ? `🏁 Lider değişti! ${esc(l[0].av)} ${esc(l[0].ad)} 1. sıraya çıktı` : tirmanan ? `🚀 ${esc(tirmanan.ad)} ${tirmanan.onceki - tirmanan.sira} sıra yükseldi!` : l[0] && l[0].top ? `👑 ${esc(l[0].ad)} zirvede` : '';
-  const rh = Math.max(30, Math.min(64, Math.floor((innerHeight * 0.66) / Math.max(1, n)) - 6));
+  // kalabalıkta (12+ kişi, geniş ekran) kule iki sütun olur; satır boyu kalan yüksekliğe göre
+  const iki = n > 12 && innerWidth > 820, R = iki ? Math.ceil(n / 2) : n;
+  const rh = Math.max(iki ? 22 : 30, Math.min(64, Math.floor((innerHeight * (bant ? 0.62 : iki ? 0.7 : 0.66)) / Math.max(1, R)) - 6));
   E.innerHTML = `<div class="qh"><h1 style="font-size:clamp(32px,3.4vw,56px)">Sıralama</h1><span class="pill">Soru ${G.qi + 1} / ${G.sorular.length} sonrası</span></div>
   ${bant ? `<div class="bant">${bant}</div>` : ''}
-  <div class="kule" id="kule" style="--rh:${rh}px">${l.map((o, i) => {
+  <div class="kule ${iki ? 'iki' : ''}" id="kule" style="--rh:${rh}px;--R:${R}">${l.map((o, i) => {
     const mv = o.onceki && o.onceki !== o.sira ? (o.onceki > o.sira ? `<span class="mv u">▲${o.onceki - o.sira}</span>` : `<span class="mv d">▼${o.sira - o.onceki}</span>`) : '<span class="mv"></span>';
     const p = o.son ? o.son.p : 0;
     return `<div class="kr ${i === 0 ? 'ilk' : ''}" data-o="${o.onceki || o.sira}" data-s="${o.sira}"><span class="no">${o.sira}</span><span class="av">${o.av}</span><span class="ad">${esc(o.ad)}${o.seri >= 3 ? ' 🔥' : ''}</span>${mv}<span class="art ${p ? '' : 'yok'}">${p ? '+' + p : '·'}</span><span class="p" data-from="${o.top - p}" data-to="${o.top}">${o.top - p}</span></div>`;
@@ -772,7 +778,9 @@ function siraEkrani() {
   <div style="display:flex;justify-content:flex-end;margin-top:auto"><button class="btn ana" id="il">${son ? 'Sonuçlar 🏆' : 'Sonraki soru'}</button></div>`;
   // F1 kulesi: satırlar eski sıradan yeni sıraya kayar, puanlar sayarak artar
   const rows = [...document.querySelectorAll('#kule .kr')];
-  rows.forEach((r) => { r.style.transition = 'none'; r.style.transform = `translateY(${(+r.dataset.o - +r.dataset.s) * (rh + 6)}px)`; });
+  const sw = iki && rows[0] ? rows[0].getBoundingClientRect().width + 14 : 0; // iki sütunda sütun aralığı
+  const yer = (k) => (iki ? [Math.floor((k - 1) / R), (k - 1) % R] : [0, k - 1]);
+  rows.forEach((r) => { const [c0, y0] = yer(+r.dataset.o), [c1, y1] = yer(+r.dataset.s); r.style.transition = 'none'; r.style.transform = `translate(${(c0 - c1) * sw}px, ${(y0 - y1) * (rh + 6)}px)`; });
   setTimeout(() => {
     rows.forEach((r, i) => { r.style.transition = `transform 1.1s cubic-bezier(.3,1.25,.5,1) ${i * 40}ms`; r.style.transform = ''; });
     document.querySelectorAll('#kule .p').forEach((el) => { const a = +el.dataset.from, b = +el.dataset.to; if (a === b) return; const t0 = performance.now(); const f = (t) => { const k = Math.min(1, (t - t0) / 900); el.textContent = Math.round(a + (b - a) * k); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); });

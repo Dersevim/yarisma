@@ -702,6 +702,30 @@ input:focus-visible{outline:none}
  .Y .lbOrta .qr{width:min(70vw,300px)}
  .Y .lbKod .k{font-size:clamp(56px,18vw,110px)}
 }
+.Y .kule.iki{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--R),var(--rh));grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;width:min(1500px,96vw)}
+.Y .kule.iki .kr{grid-template-columns:2.2em 1.7em minmax(0,1fr) 2.8em 3em 3.8em;gap:8px;padding:0 12px}
+/* uzun ekranlarda ileri butonu her zaman görünsün: sayfa kayar, buton satırı altta yapışık */
+.Y main{overflow-y:auto}
+.Y main>div:has(>#il),.Y main>div:has(>#atla),.Y main>div:has(>#tk),.Y main>div:has(>#tekrarAc){position:sticky;bottom:0;z-index:5}
+/* Yarışma başlat: konular alt alta, Soruları seç ile sayfada açılır */
+.Y .klist{display:flex;flex-direction:column;gap:8px}
+.Y .kk.krow{display:block;padding:0;cursor:default;overflow:hidden}
+.Y .krow .kSat{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 12px}
+.Y .krow .kSec{display:flex;align-items:center;gap:10px;cursor:pointer;flex:1 1 220px;min-width:0}
+.Y .krow .kSec input{width:24px;height:24px;flex:none;accent-color:var(--bg1)}
+.Y .krow .ka{font-weight:800;font-size:17px}
+.Y .krow .ks,.Y .krow .ko{font-size:13.5px;font-weight:800;color:var(--muted);white-space:nowrap}
+.Y .krow .kAc{margin-left:auto;font:800 14px var(--body);border:0;border-radius:10px;padding:8px 12px;background:#0E6B75;color:#fff;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.Y .krow .kAc:disabled{opacity:.4;cursor:default}
+.Y .krow .kAc .ok{display:inline-block;transition:transform .2s}
+.Y .krow.acik .kAc .ok{transform:rotate(180deg)}
+.Y .krow.acik{background:#E4F0F1}
+.Y .kSorular{background:#fff;border-top:1px solid #D4E7E8;max-height:min(46vh,420px);overflow-y:auto;padding:4px 12px 8px 46px}
+.Y .kSoru{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #EEF3F3;font-weight:700;font-size:15px;cursor:pointer;line-height:1.35}
+.Y .kSoru:last-child{border-bottom:0}
+.Y .kSoru input{width:19px;height:19px;flex:none;margin-top:1px;accent-color:var(--bg1)}
+.Y .klist .kk.kyeni{min-height:48px;display:grid;place-items:center}
+@media (max-width:699px){.Y .krow .kAc{margin-left:0}.Y .kSorular{padding-left:14px}}
 </style>
 </head>
 <body>
@@ -711,7 +735,7 @@ input:focus-visible{outline:none}
 <script src="../ortak.js?v=e6856c3d"></script>
 <script>const APP = document.getElementById('app'); const MOD = 'yonetici'; const KOK = '../';</script>
 <script src="../oyuncu.js?v=242caefd"></script>
-<script src="../yonetici.js?v=9cdea2d4"></script>
+<script src="../yonetici.js?v=5be5bda4"></script>
 <script>
 /* Giriş: ana adres yarışmacı girişi, /yonetici adresi yönetici girişi */
 const LOGO = `<div class="logo" aria-hidden="true"><img src="${KOK}logo.png" alt=""></div>`;
