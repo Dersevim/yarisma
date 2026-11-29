@@ -156,7 +156,7 @@ function sBaslat() {
     <div><div class="lbl">Soru sayısı (en az 10)</div><input id="adet" type="number" min="10" max="20" value="10" style="width:110px"></div>
     <div><div class="lbl">Soru süresi</div><select id="okus" title="Şıklar açılmadan önce sorunun tek başına ekranda kaldığı süre">${[5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((x) => `<option ${x === 10 ? 'selected' : ''}>${x}</option>`).join('')}</select> sn</div>
     <div><div class="lbl">Cevap süresi</div><select id="sure">${[20, 25, 30, 35, 40, 45, 50, 55, 60].map((x) => `<option ${x === 30 ? 'selected' : ''}>${x}</option>`).join('')}</select> sn</div>
-    <div><div class="lbl">Puanlama (her doğru)</div><select id="pmod">${[5, 10, 20, 50].map((x) => `<option value="${x}" ${x === 10 ? 'selected' : ''}>${x} puan</option>`).join('')}</select></div>
+    <div><div class="lbl">Puanlama (her doğru)</div><select id="pmod">${[5, 10, 20, 50, 100].map((x) => `<option value="${x}" ${x === 10 ? 'selected' : ''}>${x} puan</option>`).join('')}</select></div>
   </div><div class="row">
     <label class="cb"><input type="checkbox" id="kar"> Soruları karıştır</label>
     <label class="cb"><input type="checkbox" id="cift"> Son soru çift puan</label>
