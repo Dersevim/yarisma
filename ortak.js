@@ -333,8 +333,23 @@ Object.assign(YerelDB, {
   uye_sifre_talep({ p_kadi }) { const d = this._u(), u = d.uyeler.find((x) => x.kadi === String(p_kadi || '').trim().toLocaleLowerCase('tr')); if (u) { u.sifre_talep = new Date().toISOString(); this._uy(d); } },
   uye_sifre_sifirla({ p_id, p_yeni }) { const d = this._u(), u = d.uyeler.find((x) => x.id === p_id); if (!u) throw new Error('Yarışmacı bulunamadı'); if (String(p_yeni || '').length < 4) throw new Error('Şifre en az 4 karakter olmalı');
     u.sifre = p_yeni; delete u.sifre_talep; Object.keys(d.oturum).forEach((t) => { if (d.oturum[t].id === u.id) delete d.oturum[t]; }); this._uy(d); },
+  /* yönetici hesabı ve yardımcılar (deneme modu) */
+  _yy() { try { return JSON.parse(localStorage.getItem('yarisma-yerel-yon') || 'null') || { kadi: 'merve', sifre: 'merve', ad: 'Yönetici', yard: {} }; } catch (e) { return { kadi: 'merve', sifre: 'merve', ad: 'Yönetici', yard: {} }; } },
+  _yyz(y) { try { localStorage.setItem('yarisma-yerel-yon', JSON.stringify(y)); } catch (e) {} },
+  yonetici_ben({ s }) { const y = this._yy(); if (s === y.kadi + ':' + y.sifre) return { rol: 'yonetici', ad: y.ad, kadi: y.kadi };
+    if (String(s || '').startsWith('y:')) { const d = this._u(), o = d.oturum[s.slice(2)], u = o && o.bitis > Date.now() && d.uyeler.find((x) => x.id === o.id), iz = u && y.yard[u.id];
+      if (iz) return { rol: 'yardimci', id: u.id, ad: u.ad, kadi: u.kadi, av: u.av, izinler: iz }; }
+    throw new Error('yetkisiz'); },
+  yonetici_guncelle({ s, p_kadi, p_sifre, p_ad }) { if (this.yonetici_ben({ s }).rol !== 'yonetici') throw new Error('yetkisiz'); const k = String(p_kadi || '').trim();
+    if (k.length < 3 || /[:\s]/.test(k)) throw new Error('Kullanıcı adı en az 3 harf olmalı, boşluk ve iki nokta içermemeli'); if (String(p_sifre || '').length < 4) throw new Error('Parola en az 4 karakter olmalı');
+    if (String(p_ad || '').trim().length < 2) throw new Error('Görünen ad en az 2 harf olmalı');
+    const y = this._yy(); Object.assign(y, { kadi: k, sifre: p_sifre, ad: p_ad.trim() }); this._yyz(y); return { rol: 'yonetici', ad: y.ad, kadi: y.kadi }; },
+  yardimci_listesi() { const y = this._yy(); return this._u().uyeler.filter((u) => y.yard[u.id]).map((u) => ({ id: u.id, ad: u.ad, kadi: u.kadi, av: u.av, izinler: y.yard[u.id] })).sort((a, b) => a.ad.localeCompare(b.ad, 'tr')); },
+  yardimci_kaydet({ p_uye, p_izinler }) { if (!this._u().uyeler.some((u) => u.id === p_uye)) throw new Error('Yarışmacı bulunamadı'); const y = this._yy();
+    y.yard[p_uye] = [...new Set((p_izinler || []).filter((x) => ['banka_gor', 'banka_duzenle', 'arsiv', 'yarisma', 'lider'].includes(x)))]; this._yyz(y); },
+  yardimci_sil({ p_uye }) { const y = this._yy(); delete y.yard[p_uye]; this._yyz(y); },
   uye_sil({ p_id }) { const d = this._u(), i = d.uyeler.findIndex((x) => x.id === p_id); if (i < 0) throw new Error('Yarışmacı bulunamadı');
-    d.uyeler.splice(i, 1); Object.keys(d.oturum).forEach((t) => { if (d.oturum[t].id === p_id) delete d.oturum[t]; }); this._uy(d); },
+    d.uyeler.splice(i, 1); const yy = this._yy(); delete yy.yard[p_id]; this._yyz(yy); Object.keys(d.oturum).forEach((t) => { if (d.oturum[t].id === p_id) delete d.oturum[t]; }); this._uy(d); },
   uye_sifre_degistir({ p_token, p_eski, p_yeni }) { const d = this._u(), u = this._ub(d, p_token); if (u.sifre !== p_eski) throw new Error('Şu anki şifren yanlış'); if (String(p_yeni || '').length < 4) throw new Error('Yeni şifre en az 4 karakter olmalı');
     u.sifre = p_yeni; Object.keys(d.oturum).forEach((t) => { if (d.oturum[t].id === u.id && t !== p_token) delete d.oturum[t]; }); this._uy(d); },
   uye_cikis({ p_token }) { const d = this._u(); delete d.oturum[p_token]; this._uy(d); },

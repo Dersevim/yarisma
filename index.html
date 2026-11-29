@@ -775,16 +775,52 @@ input:focus-visible{outline:none}
 .Y .silF span{flex:1 1 220px}
 .Y .silF .btn.sil{background:#C42812;color:#fff;min-height:42px;padding:0 16px}
 @media (max-width:699px){.Y .uyeR{grid-template-columns:34px minmax(0,1fr) auto auto auto}.Y .uyeR .usil{padding:8px 10px;font-size:18px}}
+/* Hesabım ve yardımcılar */
+.Y .pmenu .hcik{background:rgba(0,0,0,.18);opacity:1}
+.Y .pmenu .hcik:hover{background:rgba(255,255,255,.22)}
+.Y .pmenu .hcik.on{background:#fff;color:var(--ink)}
+.Y .hes h4{margin:6px 0 0;font:800 17px var(--disp)}
+.Y .hform{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
+.Y .hform label{display:flex;flex-direction:column;gap:4px;font-weight:800;font-size:14px;color:var(--muted);flex:1 1 180px}
+.Y .hform input,.Y .yform select{font:700 17px var(--body);border:2px solid #D5E6E6;border-radius:12px;padding:9px 12px;color:var(--ink);background:#fff;min-width:0}
+.Y .hform .btn.ana,.Y .yform .btn.ana{font-size:18px;padding:10px 20px;min-height:48px}
+.Y .yform{display:flex;flex-direction:column;gap:10px;background:#EEF6F6;border-radius:14px;padding:12px}
+.Y .yIz{display:flex;flex-wrap:wrap;gap:8px}
+.Y .yIz label{display:flex;align-items:center;gap:6px;background:#fff;border-radius:10px;padding:7px 10px;font-weight:800;font-size:14px;cursor:pointer}
+.Y .yform .btn.ana{align-self:flex-start}
+.Y .ytabK{overflow-x:auto}
+.Y .ytab{border-collapse:separate;border-spacing:0 6px;width:100%;min-width:640px}
+.Y .ytab th{font-size:12px;color:var(--muted);font-weight:800;text-align:center;vertical-align:bottom;padding:0 6px}
+.Y .ytab th:first-child{text-align:left}
+.Y .ytab th span{display:block;font-size:20px}
+.Y .ytab th small{display:block;line-height:1.2}
+.Y .ytab td{background:#EEF6F6;padding:8px 6px;text-align:center}
+.Y .ytab td:first-child{text-align:left;border-radius:12px 0 0 12px;white-space:nowrap}
+.Y .ytab td:last-child{border-radius:0 12px 12px 0}
+.Y .ytab td b{margin:0 6px}
+.Y .ytab td small{color:var(--muted);font-weight:700}
+.Y .ytab .yAv{font-size:22px;vertical-align:middle}
+.Y .ytab input{width:22px;height:22px;accent-color:#117884;cursor:pointer}
+.Y .ytab .yCik{background:#fff;color:#A3220F;padding:7px 12px;font-size:14px}
+.Y .hesBas{display:flex;align-items:center;gap:12px}
+.Y .hesBas b{display:block;font:800 22px var(--disp)}
+.Y .hesBas small{color:var(--muted);font-weight:700}
+.Y .hesAv{font-size:40px}
+.Y .yetL{margin:0;padding-left:20px;font-weight:700;line-height:1.7}
+.Y .hesCik{align-self:flex-start;background:#FDE7E3;color:#A3220F;font-size:16px;padding:10px 16px}
+/* yetkiye göre gizlenenler (sunucu da ayrıca denetler) */
+.saltBanka #kEkle,.saltBanka #tGoster,.saltBanka #kDuz,.saltBanka #kSil,.saltBanka #sEkle,.saltBanka .s-duz,.saltBanka .s-onay,.saltBanka .s-sil,.saltBanka #tOnayHepsi,.saltBanka #ysD,
+.yarismaYok #kHepsi,.yarismaYok #kHic,.yardimciMod #kSil,.yardimciMod .kSilA{display:none !important}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script src="./supabase.js?v=8816af04"></script>
 <script src="./qr.js?v=79ec86f8"></script>
-<script src="./ortak.js?v=73586053"></script>
+<script src="./ortak.js?v=8757a68f"></script>
 <script>const APP = document.getElementById('app'); const MOD = 'oyuncu'; const KOK = './';</script>
-<script src="./oyuncu.js?v=9b8787f5"></script>
-<script src="./yonetici.js?v=f8491f7a"></script>
+<script src="./oyuncu.js?v=27c854ca"></script>
+<script src="./yonetici.js?v=4e004c9f"></script>
 <script>
 /* Giriş: herkes ana adresten girer; yönetici bilgileri tanınırsa /yonetici açılır */
 const LOGO = `<div class="logo" aria-hidden="true"><img src="${KOK}logo.png" alt=""></div>`;
@@ -803,7 +839,10 @@ const Giris = {
 (async () => {
   if (MOD === 'yonetici') {
     const sir = Yonetici.sirOku();
-    if (sir) { try { return Yonetici.basla(await Yonetici.coz(sir), sir); } catch (e) { Yonetici.sirSil(); } }
+    if (sir) {
+      let ben = null; try { ben = await Veri.rpc('yonetici_ben', { s: sir }); } catch (e) { if (/yetkisiz|Oturum/i.test(e.message)) Yonetici.sirSil(); }
+      if (ben) { let bank = { sets: {}, q: [] }; if (ben.rol === 'yonetici') { try { bank = await Yonetici.coz(sir); } catch (e) {} } return Yonetici.basla(bank, sir, ben); }
+    }
   }
   Giris.goster();
 })();

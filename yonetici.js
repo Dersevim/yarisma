@@ -29,6 +29,13 @@ function sirSil() { try { localStorage.removeItem('yarisma-pw'); sessionStorage.
 
 /* ---------- 1) Yönetim paneli: sol menü + sayfalar ---------- */
 const SINIF = 'Sınıfım';
+/* yetkiler: yönetici her şeyi yapar; yardımcı yalnız izin verilenleri (sunucu da _yetki(s, izin) ile denetler) */
+let BEN = { rol: 'yonetici' };
+const yon = () => BEN.rol === 'yonetici';
+const izin = (k) => yon() || (BEN.izinler || []).some((x) => String(k).split('|').includes(x));
+const IZINLER = [['banka_gor', '📚', 'Soru bankasını görme'], ['banka_duzenle', '✏️', 'Soru bankasını değiştirme'], ['arsiv', '🗄️', 'Arşive ekleme ve düzenleme'], ['yarisma', '🚀', 'Yarışma düzenleme ve başlatma'], ['lider', '👑', 'Lider tablosunu görme']];
+const SAYFA_IZIN = { baslat: 'yarisma', banka: 'banka_gor|banka_duzenle', arsiv: 'arsiv', lider: 'lider', geri: '', gecmis: '', sinif: '' };
+const sayfaIzin = (k) => k === 'hesap' || (SAYFA_IZIN[k] ? izin(SAYFA_IZIN[k]) : yon());
 let SIR = '', PS = { sayfa: 'baslat', konu: null, secili: null, gecmis: null, liste: null, ekSorular: '' };
 const oranRenk = (o) => (o == null ? '#9AA9AA' : o < 50 ? '#E42E16' : o < 75 ? '#CA8E0B' : '#22A06B');
 const oranEtiket = (o) => (o == null ? 'henüz sorulmadı' : '%' + o + ' bildi');
@@ -48,7 +55,9 @@ function rozetGuncelle() {
   if (mb) mb.classList.toggle('talepVar', !!n);
 }
 async function veriYukle(zorla) {
-  talepYukle();
+  if (yon()) talepYukle();
+  if (!izin('yarisma')) { if (!PS.gecmis) PS.gecmis = { ogrenciler: [], yarismalar: [], konular: [], sorular: [] }; PS.liste = PS.liste || []; }
+  if (!izin('banka_gor|banka_duzenle|yarisma|arsiv')) { PS.bankaHazir = true; return; }
   // banka ile geçmiş aynı anda istenir (girişte bir ağ turu kazanılır)
   const gerek = !PS.gecmis || zorla;
   const [, gl] = await Promise.all([bankaYukle(), gerek ? Promise.all([Veri.rpc('gecmis', { s: SIR, p_sinif: SINIF }), Veri.rpc('sinif_listesi', { s: SIR })]).catch((e) => e) : null]);
@@ -72,13 +81,13 @@ function soruIst(q) { const k = BANK.sets[q.s] || ''; return (PS.gecmis?.sorular
 function konuIst(k) { return (PS.gecmis?.konular || []).find((x) => x.konu === k); }
 function kurulum() { panel(PS.sayfa); }
 async function panel(sayfa) {
-  PS.sayfa = sayfa || 'baslat'; document.documentElement.classList.remove('menuacik'); if (PS.sayfa === 'baslat') { PS.ysKonu = null; PS.ysAcikB = false; } if (PS.sayfa === 'banka') { PS.ysAcikS = false; } // kaydedilecek konu her açılışta bilinçli seçilir
-  const M = [['baslat', '🚀', 'Yarışma başlat'], ['banka', '📚', 'Soru bankası'], ['arsiv', '🗄️', 'Arşiv (kaynaklar)'], ['geri', '🌱', 'Geri bildirim'], ['gecmis', '🕘', 'Geçmiş yarışmalar'], ['lider', '👑', 'Lider tablosu'], ['sinif', '👩‍🎓', 'Sınıf listesi']];
-  const aktifAd = (M.find((m) => m[0] === PS.sayfa) || M[0]);
+  PS.sayfa = sayfa || 'baslat'; const M0 = ['baslat', 'banka', 'arsiv', 'geri', 'gecmis', 'lider', 'sinif'].filter(sayfaIzin); if (!sayfaIzin(PS.sayfa)) PS.sayfa = M0[0] || 'hesap'; document.documentElement.classList.remove('menuacik'); if (PS.sayfa === 'baslat') { PS.ysKonu = null; PS.ysAcikB = false; } if (PS.sayfa === 'banka') { PS.ysAcikS = false; } // kaydedilecek konu her açılışta bilinçli seçilir
+  const M = [['baslat', '🚀', 'Yarışma başlat'], ['banka', '📚', 'Soru bankası'], ['arsiv', '🗄️', 'Arşiv (kaynaklar)'], ['geri', '🌱', 'Geri bildirim'], ['gecmis', '🕘', 'Geçmiş yarışmalar'], ['lider', '👑', 'Lider tablosu'], ['sinif', '👩‍🎓', 'Sınıf listesi']].filter((m) => sayfaIzin(m[0]));
+  const aktifAd = (M.find((m) => m[0] === PS.sayfa) || (PS.sayfa === 'hesap' ? ['hesap', '👤', 'Hesabım'] : M[0]));
   let dar = !matchMedia('(min-width:1101px)').matches; try { const v = localStorage.getItem('yarisma-menu'); if (v) dar = v === 'kapali'; } catch (e) {}
   E.innerHTML = `<div class="panel${dar ? ' dar' : ''}"><button class="mbtn${talepSay() ? ' talepVar' : ''}" id="mbtn" aria-label="Menüyü aç" aria-expanded="false"><span class="hb">☰</span><b>Menü</b><span class="mak">${aktifAd[1]} ${aktifAd[2]}</span></button><div class="mperde" id="mperde"></div>
-    <nav class="pmenu" id="pmenu"><div class="mbas"><img src="${KOK}logo.png" alt=""><b>Yönetici</b><button class="mkapa" id="mkapa" aria-label="Menüyü kapat">✕</button></div><div class="must"><span><span class="hb">☰</span> Menü</span><button class="mgizle" id="mgizle" title="Menüyü gizle" aria-label="Menüyü gizle">«</button></div>${M.map(([k, i, a]) => `<button data-s="${k}" class="${k === PS.sayfa ? 'on' : ''}"><span>${i}</span>${a}${k === 'sinif' ? `<em class="mRozet" id="mTalep" ${talepSay() ? '' : 'hidden'}>${talepSay() || ''}</em>` : ''}</button>`).join('')}
-    <button class="hcik" id="hcik"><span>⎋</span>Hesaptan çık</button></nav>
+    <nav class="pmenu" id="pmenu"><div class="mbas"><img src="${KOK}logo.png" alt=""><b>${esc(yon() ? BEN.ad || 'Yönetici' : 'Yardımcı')}</b><button class="mkapa" id="mkapa" aria-label="Menüyü kapat">✕</button></div><div class="must"><span><span class="hb">☰</span> Menü</span><button class="mgizle" id="mgizle" title="Menüyü gizle" aria-label="Menüyü gizle">«</button></div>${M.map(([k, i, a]) => `<button data-s="${k}" class="${k === PS.sayfa ? 'on' : ''}"><span>${i}</span>${a}${k === 'sinif' ? `<em class="mRozet" id="mTalep" ${talepSay() ? '' : 'hidden'}>${talepSay() || ''}</em>` : ''}</button>`).join('')}
+    <button class="hcik${PS.sayfa === 'hesap' ? ' on' : ''}" id="hcik" data-s="hesap"><span>👤</span>Hesabım</button></nav>
     <section class="psayfa" id="psayfa"><div class="yuk">Yükleniyor...</div></section></div>`;
   E.querySelector('.pmenu').onclick = (e) => { const b = e.target.closest('button'); if (!b || !b.dataset.s) return; panel(b.dataset.s); };
   const pnl = E.querySelector('.panel'), menuAc = (on) => { pnl.classList.toggle('acik', on); document.documentElement.classList.toggle('menuacik', on); $('#mbtn').setAttribute('aria-expanded', on); };
@@ -86,10 +95,10 @@ async function panel(sayfa) {
   const sabitle = (kapali) => { pnl.classList.toggle('dar', kapali); try { localStorage.setItem('yarisma-menu', kapali ? 'kapali' : 'acik'); } catch (e) {} };
   $('#mbtn').onclick = () => (genis() ? sabitle(false) : menuAc(true));
   $('#mgizle').onclick = () => sabitle(true); $('#mperde').onclick = $('#mkapa').onclick = () => menuAc(false);
-  $('#hcik').onclick = hesapCik;
+  E.classList.toggle('saltBanka', !izin('banka_duzenle')); E.classList.toggle('yarismaYok', !izin('yarisma')); E.classList.toggle('yardimciMod', !yon());
   const yc = $('#cikis'); if (yc) yc.hidden = true; const lb = $('#lider'); if (lb) lb.hidden = true; // panelde lider tablosu sol menüde
   if (bekleyenOku() && !bekGonderiliyor) bekleyenGonder(); // önceki yarışmadan kalan kaydedilmemiş sonuç
-  const ciz = () => ({ baslat: sBaslat, banka: sBanka, geri: sGeri, gecmis: sGecmis, sinif: sSinif, arsiv: sArsiv, lider: sLider })[PS.sayfa]();
+  const ciz = () => ({ baslat: sBaslat, banka: sBanka, geri: sGeri, gecmis: sGecmis, sinif: sSinif, arsiv: sArsiv, lider: sLider, hesap: sHesap })[PS.sayfa]();
   const ilk = !PS.bankaHazir || !PS.gecmis; // geçmiş silindiyse (yarışma kaydı sonrası) yine beklenir
   if (ilk) await veriYukle(); // girişte bir kez beklenir; sonraki geçişler eldeki bankayla anında açılır
   if (!PS.secili) PS.secili = new Set(); // başta hiçbir konu seçili gelmez
@@ -704,7 +713,7 @@ async function ileri() {
 
 /* ---------- ekranlar ---------- */
 function goster() {
-  const yc = $('#cikis'); if (yc) yc.hidden = false; const lb = $('#lider'); if (lb) lb.hidden = false;
+  const yc = $('#cikis'); if (yc) yc.hidden = false; const lb = $('#lider'); if (lb) lb.hidden = !izin('lider');
   if (G.ph === 'lobi') lobi();
   else if (G.ph === 'soru') soruEkrani();
   else if (G.ph === 'cevap') cevapEkrani();
@@ -899,6 +908,78 @@ function sonEkrani() {
 /* 👑 Lider tablosu: kayıtlı yarışmaların toplamı; ekranda rumuz, istenirse gerçek ad */
 const LT = { donem: 'hepsi', ad: false };
 /* Lider tablosu: menüde sabit sayfa (sLider); yarışma sırasında alt çubuktaki 👑 açılır pencere olarak açar */
+/* ---------- Hesabım: hesap bilgileri, parola, yardımcılar ve yetkileri ---------- */
+function sirYenile(yeni) { let kalici = false; try { kalici = !!localStorage.getItem('yarisma-pw'); } catch (e) {} sirSil(); Yonetici.sirYaz(yeni, kalici); SIR = yeni; }
+const sirParca = () => { const i = SIR.indexOf(':'); return [SIR.slice(0, i), SIR.slice(i + 1)]; };
+const kucuk = (v) => String(v || '').trim().toLocaleLowerCase('tr');
+const parolaForm = (not) => `<div class="pkart hes"><h3>🔑 Parola değiştir</h3><form id="psF" class="hform" autocomplete="off">
+  <label>Şu anki parola<input id="p0" type="password" autocomplete="current-password"></label><label>Yeni parola<input id="p1" type="password" autocomplete="new-password"></label><label>Yeni parola (tekrar)<input id="p2" type="password" autocomplete="new-password"></label>
+  <button class="btn ana" type="submit">Parolayı değiştir</button></form><p class="ip">${not}</p></div>`;
+function sHesap() {
+  const k = P();
+  if (!yon()) { // yardımcı: kendi bilgisi, yetkileri, parolası
+    const iz = BEN.izinler || [];
+    k.innerHTML = `<h2>👤 Hesabım</h2>
+    <div class="pkart hes"><div class="hesBas"><span class="hesAv">${esc(BEN.av || '🙂')}</span><div><b>${esc(BEN.ad)}</b><small>@${esc(BEN.kadi)}, yardımcı</small></div></div>
+      <h4>Yetkilerin</h4><ul class="yetL">${iz.length ? IZINLER.filter((x) => iz.includes(x[0])).map((x) => `<li>${x[1]} ${x[2]}</li>`).join('') : '<li>Henüz yetki verilmedi</li>'}</ul><p class="ip">Yetkilerini yönetici belirler.</p>
+      <form id="yaF" class="hform"><label>Görünen adın<input id="yaAd" maxlength="16" value="${esc(BEN.ad)}"></label><button class="btn ana" type="submit">Kaydet</button></form></div>
+    ${parolaForm('En az 4 karakter. Yarışmacı girişinde de bu parolayı kullanırsın.')}
+    <div class="pkart hes"><button class="btn2 hesCik" id="hesCik">⎋ Yönetim panelinden çık</button><p class="ip">Yarışmacı hesabın açık kalır.</p></div>`;
+    const tok = SIR.slice(2);
+    $('#yaF').onsubmit = async (e) => { e.preventDefault(); const ad = $('#yaAd').value.trim().replace(/\s+/g, ' ');
+      try { const y = await Veri.rpc('uye_guncelle', { p_token: tok, p_ad: ad, p_av: BEN.av }); BEN.ad = y.ad; toast('✓ Adın güncellendi'); } catch (er) { toast(er.message); } };
+    $('#psF').onsubmit = async (e) => { e.preventDefault(); const [a, b, c] = ['#p0', '#p1', '#p2'].map((x) => $(x).value);
+      if (b.length < 4) return toast('Yeni parola en az 4 karakter olmalı'); if (b !== c) return toast('Yeni parolalar aynı değil');
+      try { await Veri.rpc('uye_sifre_degistir', { p_token: tok, p_eski: a, p_yeni: b }); toast('✓ Parolan değişti'); sHesap(); } catch (er) { toast(er.message); } };
+    $('#hesCik').onclick = hesapCik; return;
+  }
+  const [kadi] = sirParca();
+  k.innerHTML = `<h2>👤 Hesabım</h2>
+  <div class="pkart hes"><h3>🪪 Hesap bilgileri</h3><form id="hbF" class="hform" autocomplete="off">
+    <label>Görünen ad<input id="hAd" maxlength="30" value="${esc(BEN.ad || 'Yönetici')}"></label><label>Kullanıcı adı<input id="hKadi" maxlength="30" autocapitalize="off" value="${esc(BEN.kadi || kadi)}"></label><label>Şu anki parola<input id="hP0" type="password" autocomplete="current-password"></label>
+    <button class="btn ana" type="submit">Kaydet</button></form><p class="ip">Görünen ad menünün başında yazar. Kullanıcı adını değiştirirsen girişte yenisini yazarsın.</p></div>
+  ${parolaForm('En az 4 karakter, büyük küçük harf fark etmez. Parola değişince başka cihazlarda hatırlanan yönetici girişleri kapanır.')}
+  <div class="pkart hes"><h3>🤝 Yardımcılarım</h3><p class="ip">Kayıtlı yarışmacılardan birini yardımcı yap ve neleri yapabileceğini işaretle. Yardımcı kendi hesabıyla girince "🛠 Yönetim paneli" butonunu görür, yalnız izin verdiğin sayfalara girer. Sınıf listesi, şifreler, geçmiş yarışmalar, geri bildirim, konu ve kaynak silme yalnız sende kalır.</p>
+    <form id="yF" class="yform"><select id="yUye"><option value="">Yarışmacı seç...</option></select>
+      <div class="yIz">${IZINLER.map(([v, i, a]) => `<label><input type="checkbox" value="${v}"> ${i} ${a}</label>`).join('')}</div>
+      <button class="btn ana" type="submit">＋ Yardımcı ekle</button></form>
+    <h4>🔐 Yetkilendirme listesi</h4><div id="yL"><p class="ip">Yükleniyor...</p></div></div>
+  <div class="pkart hes"><button class="btn2 hesCik" id="hesCik">⎋ Hesaptan çık</button></div>`;
+  $('#hesCik').onclick = hesapCik;
+  $('#hbF').onsubmit = async (e) => { e.preventDefault(); const ad = $('#hAd').value.trim(), yk = kucuk($('#hKadi').value), p0 = kucuk($('#hP0').value);
+    if (p0 !== sirParca()[1]) return toast('Şu anki parola yanlış');
+    try { BEN = await Veri.rpc('yonetici_guncelle', { s: SIR, p_kadi: yk, p_sifre: p0, p_ad: ad }); sirYenile(yk + ':' + p0); panel('hesap'); toast('✓ Hesap bilgilerin güncellendi'); } catch (er) { toast(er.message); } };
+  $('#psF').onsubmit = async (e) => { e.preventDefault(); const [a, b, c] = ['#p0', '#p1', '#p2'].map((x) => kucuk($(x).value)); const [yk, eski] = sirParca();
+    if (a !== eski) return toast('Şu anki parola yanlış'); if (b.length < 4) return toast('Yeni parola en az 4 karakter olmalı'); if (b !== c) return toast('Yeni parolalar aynı değil');
+    try { BEN = await Veri.rpc('yonetici_guncelle', { s: SIR, p_kadi: yk, p_sifre: b, p_ad: BEN.ad || 'Yönetici' }); sirYenile(yk + ':' + b); sHesap(); toast('✓ Parolan değişti. Bir sonraki girişte yeni parolayı yaz.'); } catch (er) { toast(er.message); } };
+  yardimciCiz();
+}
+async function yardimciCiz(not) {
+  const kutu = $('#yL'), sec = $('#yUye'); if (!kutu) return;
+  let yl, ul; try { [yl, ul] = await Promise.all([Veri.rpc('yardimci_listesi', { s: SIR }), Veri.rpc('uye_listesi', { s: SIR })]); } catch (e) { kutu.innerHTML = `<p class="ip">Liste açılamadı: ${esc(e.message)}</p>`; return; }
+  yl = yl || []; ul = ul || []; const var_ = new Set(yl.map((y) => y.id));
+  sec.innerHTML = '<option value="">Yarışmacı seç...</option>' + ul.filter((u) => !var_.has(u.id)).sort((a, b) => a.ad.localeCompare(b.ad, 'tr')).map((u) => `<option value="${u.id}">${esc(u.av)} ${esc(u.ad)} (@${esc(u.kadi)})</option>`).join('');
+  if (!ul.length) sec.innerHTML = '<option value="">Henüz kayıtlı yarışmacı yok</option>';
+  kutu.innerHTML = (not ? `<div class="sifreNot">${not}</div>` : '') + (yl.length ? `<div class="ytabK"><table class="ytab"><thead><tr><th>Yardımcı</th>${IZINLER.map(([, i, a]) => `<th title="${a}"><span>${i}</span><small>${a}</small></th>`).join('')}<th></th></tr></thead><tbody>
+    ${yl.map((y) => `<tr data-u="${y.id}" data-ad="${esc(y.ad)}"><td><span class="yAv">${esc(y.av)}</span><b>${esc(y.ad)}</b><small>@${esc(y.kadi)}</small></td>${IZINLER.map(([v, , a]) => `<td><input type="checkbox" value="${v}" aria-label="${esc(y.ad)}: ${a}" ${(y.izinler || []).includes(v) ? 'checked' : ''}></td>`).join('')}<td><button class="btn2 yCik" type="button">Çıkar</button></td></tr>`).join('')}
+    </tbody></table></div><p class="ip">Kutuyu işaretleyince ya da kaldırınca hemen kaydedilir. "Soru bankasını değiştirme" görmeyi de içerir.</p>` : '<p class="ip">Henüz yardımcın yok.</p>');
+  const izAl = (kap) => [...kap.querySelectorAll('input[type=checkbox]')].filter((x) => x.checked).map((x) => x.value);
+  const duzelt = (kap, d) => { const g = kap.querySelector('[value=banka_gor]'), dz = kap.querySelector('[value=banka_duzenle]'); if (d === dz && dz.checked) g.checked = true; if (d === g && !g.checked) dz.checked = false; };
+  kutu.querySelectorAll('tbody tr').forEach((tr) => tr.querySelectorAll('input').forEach((c) => (c.onchange = async () => {
+    duzelt(tr, c);
+    try { await Veri.rpc('yardimci_kaydet', { s: SIR, p_uye: +tr.dataset.u, p_izinler: izAl(tr) }); toast(`✓ ${tr.dataset.ad} yetkileri kaydedildi`); }
+    catch (er) { toast('Kaydedilemedi: ' + er.message); yardimciCiz(); }
+  })));
+  kutu.querySelectorAll('.yCik').forEach((b) => (b.onclick = async () => { const tr = b.closest('tr');
+    if (!(await onay(`${tr.dataset.ad} yardımcılıktan çıkarılsın mı? Yarışmacı hesabı silinmez, yalnız yönetim paneline giremez.`, 'Çıkar'))) return;
+    try { await Veri.rpc('yardimci_sil', { s: SIR, p_uye: +tr.dataset.u }); yardimciCiz(`✓ <b>${esc(tr.dataset.ad)}</b> yardımcılıktan çıkarıldı.`); } catch (er) { toast(er.message); } }));
+  const f = $('#yF'); f.querySelectorAll('.yIz input').forEach((c) => (c.onchange = () => duzelt(f, c)));
+  f.onsubmit = async (e) => { e.preventDefault(); const id = +sec.value; if (!id) return toast('Önce yarışmacı seç');
+    const iz = izAl(f.querySelector('.yIz')); if (!iz.length) return toast('En az bir yetki işaretle');
+    const ad = sec.selectedOptions[0].textContent.replace(/\s*\(@.*$/, '');
+    try { await Veri.rpc('yardimci_kaydet', { s: SIR, p_uye: id, p_izinler: iz }); f.querySelectorAll('.yIz input').forEach((c) => (c.checked = false)); yardimciCiz(`✓ <b>${esc(ad)}</b> yardımcı oldu. Kendi hesabıyla girince "🛠 Yönetim paneli" butonunu görecek.`); }
+    catch (er) { toast(er.message); } };
+}
 function sLider() { P().innerHTML = '<h2>Lider tablosu</h2><div class="lt ltSayfa"><div class="yuk">Yükleniyor...</div></div>'; liderTablosu(P()); }
 async function liderTablosu(sayfa) {
   let d = sayfa || document.querySelector('.lt-perde');
@@ -948,7 +1029,7 @@ function iskelet() {
   $('#tam').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
   $('#cikis').onclick = async () => { if (G && G.ph !== 'tekrar' && G.ph !== 'rozet' && !(await onay('Yarışmadan çıkılsın mı? Yarışma kapanır, kontrol paneline dönersin.', 'Yarışmadan çık'))) return; havaiFisekDur(); durdur(); try { localStorage.removeItem('yarisma-sunucu'); } catch (e) {} kurulum(); };
 }
-async function hesapCik() { if (!(await onay('Hesaptan çıkılsın mı? Tekrar girmek için kullanıcı adı ve şifre gerekir.', 'Hesaptan çık'))) return; durdur(); BANK = null; sirSil(); try { localStorage.removeItem('yarisma-sunucu'); } catch (e) {} AKTIF = false; Giris.goster(); }
+async function hesapCik() { if (!(await onay(yon() ? 'Hesaptan çıkılsın mı? Tekrar girmek için kullanıcı adı ve parola gerekir.' : 'Yönetim panelinden çıkılsın mı? Yarışmacı hesabın açık kalır.', yon() ? 'Hesaptan çık' : 'Panelden çık'))) return; durdur(); BANK = null; sirSil(); try { localStorage.removeItem('yarisma-sunucu'); } catch (e) {} AKTIF = false; Giris.goster(); }
 function durdur() { clearTimeout(akisT); Muzik.dur(); clearInterval(tick); clearInterval(yayinT); if (ch) ch.kapat(); ch = null; G = null; const d = $('#durum'); if (d) d.textContent = ''; }
 addEventListener('keydown', (e) => {
   if (!AKTIF || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
@@ -959,8 +1040,8 @@ addEventListener('keydown', (e) => {
 window.Yonetici = {
   coz, sirOku, sirSil,
   sirYaz(sir, hatirla) { try { (hatirla ? localStorage : sessionStorage).setItem('yarisma-pw', sir); } catch (e) {} },
-  basla(bank, sir) {
-    window._tohum = bank; BANK = bank; PS.bankaHazir = false; PS.secili = null; SIR = sir || sirOku() || ''; AKTIF = true; iskelet();
+  basla(bank, sir, ben) {
+    BEN = ben || { rol: 'yonetici' }; window._tohum = bank; BANK = bank; PS.bankaHazir = false; PS.secili = null; SIR = sir || sirOku() || ''; AKTIF = true; iskelet();
     const g = yukle();
     if (g) { G = g; baglan(); if (['hazir', 'oku', 'soru'].includes(G.ph)) { G.qi--; soruBaslat(); } else goster(); }
     else kurulum();

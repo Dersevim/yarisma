@@ -253,7 +253,7 @@ function giris(hata) {
     const b = kq('#git'); b.disabled = true; b.textContent = 'Kontrol ediliyor...';
     /* yönetici bilgileriyle girilirse yönetici sayfasına geçer (bilgiler üye sistemine gönderilmez) */
     if (typeof Yonetici !== 'undefined') { const sir = kq('#ku').value.trim().toLocaleLowerCase('tr') + ':' + kq('#pw').value.trim().toLocaleLowerCase('tr');
-      try { await Yonetici.coz(sir); Yonetici.sirYaz(sir, kq('#hat').checked); b.textContent = 'Yönetici paneli açılıyor...'; location.href = KOK + 'yonetici/' + location.search; return; } catch (_) {} }
+      try { const ben = await Veri.rpc('yonetici_ben', { s: sir }); if (ben && ben.rol === 'yonetici') { Yonetici.sirYaz(sir, kq('#hat').checked); b.textContent = 'Yönetici paneli açılıyor...'; location.href = KOK + 'yonetici/' + location.search; return; } } catch (_) {} }
     try { const hat = kq('#hat').checked, u = await Veri.rpc('uye_giris', { p_kadi: kadiDuz(kq('#ku').value), p_sifre: kq('#pw').value, p_hatirla: hat }); uyeYaz(u, hat); HS.dogrulandi = true; hesapAna(null, 'Tekrar hoş geldin! Kodu yaz, katıl!'); }
     catch (er) { b.disabled = false; b.textContent = 'Giriş yap'; hataVer(er.message); }
   };
@@ -301,7 +301,11 @@ function hesapAna(hata, mesaj) {
     <button class="gir" id="git" type="submit">Katıl</button>
   </form>
   <button class="gir ikinci genis" id="hGecmis">📜 Geçmişim</button>
+  <button class="gir ikinci genis" id="hPanel" hidden>🛠 Yönetim paneli</button>
   <div class="altlnk"><button class="lnk" id="hProfil">✏️ Profilim</button><button class="lnk" id="hCik">Çıkış yap</button></div>`);
+  /* yardımcı seçilen yarışmacıya yönetim paneli girişi */
+  if (typeof Yonetici !== 'undefined') Veri.rpc('yonetici_ben', { s: 'y:' + u.token }).then((ben) => { const pb = kq('#hPanel'); if (!pb || !ben || ben.rol !== 'yardimci') return; pb.hidden = false;
+    pb.onclick = () => { let kalici = false; try { kalici = !!localStorage.getItem(UYE_KEY); } catch (e) {} Yonetici.sirSil(); Yonetici.sirYaz('y:' + u.token, kalici); location.href = KOK + 'yonetici/' + location.search; }; }).catch(() => {});
   kodGir();
   kq('#hGecmis').onclick = () => gecmis(); kq('#hProfil').onclick = () => profil(); kq('#hCik').onclick = () => cikis();
   kq('#fm').onsubmit = (e) => {
