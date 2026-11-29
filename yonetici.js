@@ -165,7 +165,7 @@ function sBaslat() {
   </div>
   </div>
   <div class="err" id="err"></div>
-  <div style="display:flex;justify-content:flex-end"><button class="btn ana" id="ac">Yarışmayı aç</button></div>`;
+  <div style="display:flex;justify-content:flex-end"><button class="btn ana acBuyuk" id="ac">🚀 YARIŞMAYI BAŞLAT</button></div>`;
   const kSuz = () => { const v = norm(PS.konuAra).trim(); let n = 0; P().querySelectorAll('.kk[data-ara]').forEach((e) => { const g = !v || e.dataset.ara.includes(v); e.hidden = !g; if (g) n++; });
     const y = $('#kYeni'); if (y) y.hidden = !!v; const b = $('#kBos'); if (b) b.hidden = !v || n > 0; const x = P().querySelector('.arasil[data-for=kAra]'); if (x) x.hidden = !v; };
   $('#kAra').oninput = (e) => { PS.konuAra = e.target.value; kSuz(); };
