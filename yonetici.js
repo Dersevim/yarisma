@@ -225,7 +225,7 @@ function sBanka(duzen) {
     <div class="bfl">${konular.map(([k, ad]) => `<label class="cb ${konuSay[k] ? '' : 'yok'}"><input type="checkbox" data-k="${k}" ${PS.bFiltre.has(k) ? 'checked' : ''}> ${esc(ad)} <small>${konuSay[k] || 0}</small></label>`).join('')}</div>
     <p class="ip">Hiçbiri seçili değilse bütün konulardan sonuç gelir.</p></div>` : ''}` : ''}
   ${tMod ? `<div class="sonucb"><span class="tmetin">📝 Onay bekleyen <b>${taslaklar.length}</b> soru (tüm konular). Her soruyu oku, gerekirse düzenle, sonra ✓ Onayla. Onaylanmayan soru yarışmaya girmez.</span><span class="sp"></span><button class="btn2" id="tOnayHepsi">✓ Hepsini onayla</button><button class="btn2" id="tKapat">Kapat</button></div>` : ''}
-  ${PS.konu || coklu ? `${coklu ? '' : `<div class="kbas"><div class="kad" id="kAd">${esc(BANK.sets[PS.konu])}</div><button class="btn2" id="kDuz">✏️ Adını değiştir</button><button class="btn2" id="kSil">🗑 Konuyu sil</button><span style="flex:1"></span><label class="cb"><input type="checkbox" id="szor" ${PS.siraZor ? 'checked' : ''}> En az bilinen önce</label><button class="btn ana" id="sEkle">＋ Yeni soru</button></div>`}
+  ${PS.konu || coklu ? `${coklu ? '' : `<div class="kbas"><div class="kad" id="kAd">${esc(BANK.sets[PS.konu])}</div><button class="btn2" id="kDuz">✏️ Adını değiştir</button><button class="btn2" id="kSil">🗑 Konuyu sil</button><button class="btn2" id="kHepsi">☑️ Tümünü seç</button><button class="btn2" id="kHic">⬜ Tümünü kaldır</button><span style="flex:1"></span><label class="cb"><input type="checkbox" id="szor" ${PS.siraZor ? 'checked' : ''}> En az bilinen önce</label><button class="btn ana" id="sEkle">＋ Yeni soru</button></div>`}
   ${duzen === 'yeni' ? form(null) : ''}
   <div class="slist">${sirala.map(({ q, st }) => duzen === q.id ? form(q) : `<div class="sk ${q.taslak ? 'taslak' : ''}"><input type="checkbox" data-id="${q.id}" ${PS.secili.has(q.id) ? 'checked' : ''} ${q.taslak ? 'disabled title="Önce onayla"' : 'title="Yarışmaya girsin"'}>
     <div>${coklu ? `<span class="kbadge">${esc(BANK.sets[q.s] || '')}</span>` : ''}${q.taslak ? '<span class="tbadge">Taslak: kontrol et ve onayla</span>' : ''}<div class="st">${esc(q.t)}</div><div class="sa">✓ ${esc(q.o[0])}</div><div class="sw">✗ ${q.o.slice(1).map(esc).join(', ')}</div>${q.why ? `<div class="sy">💡 ${esc(q.why)}</div>` : ''}
@@ -233,6 +233,9 @@ function sBanka(duzen) {
     <div class="sbtn">${q.taslak ? `<button class="btn2 s-onay" data-id="${q.id}">✓ Onayla</button>` : ''}<button class="btn2 s-duz" data-id="${q.id}">✏️ Düzenle</button><button class="btn2 s-sil" data-id="${q.id}">🗑 Sil</button></div></div>
     <div class="sx" style="--c:${oranRenk(st?.oran)}"><b>${st ? '%' + st.oran : '·'}</b><span>${st ? `${st.bilen} / ${st.kez} bildi` : 'henüz sorulmadı'}</span></div></div>`).join('') || (ara ? '<div class="pkart bos">Aramana uyan soru yok. Başka bir kelime dene.</div>' : '<div class="pkart bos">Bu konuda henüz soru yok. "＋ Yeni soru" ile ekleyebilirsin.</div>')}</div>` : '<div class="pkart bos">Henüz konu yok. "＋ Konu ekle" ile başla.</div>'}`;
   const yenile = async (msg) => { await bankaYukle(); if (msg) toast(msg); sBanka(); };
+  // bu konunun onaylı sorularını yarışmaya toplu seç / kaldır (taslaklar seçilemez)
+  const konuSec = (ac) => { const l = BANK.q.filter((q) => q.s === PS.konu && !q.taslak); l.forEach((q) => (ac ? PS.secili.add(q.id) : PS.secili.delete(q.id))); sBanka(); toast(ac ? `${l.length} soru seçildi` : 'Bu konudaki seçimler kaldırıldı'); };
+  const kh = $('#kHepsi'), kc = $('#kHic'); if (kh) kh.onclick = () => konuSec(true); if (kc) kc.onclick = () => konuSec(false);
   P().querySelector('.ktab').onclick = (e) => { const b = e.target.closest('button[data-k]'); if (b) { PS.konu = b.dataset.k; PS.bAra = ''; sBanka(); } };
   let araT; const bAra = $('#bAra');
   bAra.oninput = () => { clearTimeout(araT); araT = setTimeout(() => { PS.bAra = bAra.value; const pos = bAra.selectionStart; sBanka(); const n = $('#bAra'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }, 250); };
@@ -582,7 +585,7 @@ function siraHesapla() {
   return l;
 }
 function ciftMi() { return !!G.cift && G.qi === G.sorular.length - 1 && G.sorular.length > 1; }
-function okumaSuresi(t) { return Math.max(3000, Math.min(7000, t.length * 70)); } // uzun soruya daha çok okuma süresi
+function okumaSuresi() { return 10000; } // soru tek başına 10 sn okunur (kullanıcı isteği 2026-11-29)
 let akisT = null;
 function soruBaslat() {
   clearTimeout(akisT); clearInterval(tick);
