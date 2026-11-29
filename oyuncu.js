@@ -251,6 +251,9 @@ function giris(hata) {
   kq('#fm').onsubmit = async (e) => {
     e.preventDefault(); Ses._c();
     const b = kq('#git'); b.disabled = true; b.textContent = 'Kontrol ediliyor...';
+    /* yönetici bilgileriyle girilirse yönetici sayfasına geçer (bilgiler üye sistemine gönderilmez) */
+    if (typeof Yonetici !== 'undefined') { const sir = kq('#ku').value.trim().toLocaleLowerCase('tr') + ':' + kq('#pw').value.trim().toLocaleLowerCase('tr');
+      try { await Yonetici.coz(sir); Yonetici.sirYaz(sir, kq('#hat').checked); b.textContent = 'Yönetici paneli açılıyor...'; location.href = KOK + 'yonetici/' + location.search; return; } catch (_) {} }
     try { const hat = kq('#hat').checked, u = await Veri.rpc('uye_giris', { p_kadi: kadiDuz(kq('#ku').value), p_sifre: kq('#pw').value, p_hatirla: hat }); uyeYaz(u, hat); HS.dogrulandi = true; hesapAna(null, 'Tekrar hoş geldin! Kodu yaz, katıl!'); }
     catch (er) { b.disabled = false; b.textContent = 'Giriş yap'; hataVer(er.message); }
   };
