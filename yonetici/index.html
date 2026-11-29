@@ -667,19 +667,41 @@ input:focus-visible{outline:none}
 .kSahne.sol{left:1.5vw}.kSahne.sag{right:1.5vw}
 .Y .kSahne .kar{--kb:clamp(100px,11vw,190px)}
 .O .kar{--kb:130px}
-.kSahne.kLobi{top:20vh;bottom:auto;right:3vw}
-@media (min-width:821px){
- .Y .join:has(.kLobi){position:relative;width:max-content;max-width:100%}
- .kSahne.kLobi{position:absolute;left:calc(100% + 1.6vw);right:auto;top:50%;bottom:auto;transform:translateY(-50%);gap:.6vw}
- .Y .kSahne.kLobi .kar{--kb:clamp(150px,13vw,240px)}
-}
-@media (min-width:821px) and (max-width:1100px){.Y .kSahne.kLobi .kar{--kb:clamp(100px,12vw,135px)}}
-@media (max-width:820px){.kSahne.kLobi{position:static;align-self:flex-start;margin-top:8px}.Y .kSahne.kLobi .kar{--kb:110px}}
 .kBalon{z-index:3}
 .k-sevinc .kBalon{margin-bottom:34px}
 @media (prefers-reduced-motion:reduce){.kar *{animation:none!important}}
 .kSahneUst{bottom:150px}
 .O .kIkili{display:flex;gap:6px;align-items:flex-end}.O .kIkili .kar{--kb:110px}
+/* yönetici lobisi: ortada Hoş geldiniz + laleler, kod, QR; solda katılanlar; sağda kontroller; altta link */
+.Y .lobi2{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:2vh 3vw}
+.Y .lbSol{min-height:0;display:flex;flex-direction:column;gap:1.2vh}
+.Y .lbBas{font:700 clamp(18px,1.6vw,26px) var(--disp);opacity:.9}
+.Y .lbBos{opacity:.75;font-weight:700;margin:0}
+.Y .lbSol .oy{flex:1;min-height:0}
+.Y .lbOrta{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;min-height:0}
+.Y .lbHos{display:flex;flex-direction:column;align-items:center;gap:.4vh}
+.Y .lbHosY{font:700 clamp(26px,4.2vh,48px)/1.1 var(--disp);background:#fff;color:var(--ink);padding:.6vh 1.4vw;border-radius:18px;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.Y .lbLale{display:flex;gap:1.5vw;align-items:flex-end}
+.Y .lbLale .kar{--kb:clamp(70px,13vh,150px)}
+.Y .lbKod{display:flex;flex-direction:column;align-items:center;gap:.4vh}
+.Y .lbKod span{font-weight:800;font-size:clamp(15px,2vh,22px);opacity:.9}
+.Y .lbKod .k{font:800 clamp(56px,11vh,150px)/1 var(--disp);letter-spacing:.06em;background:#fff;color:var(--ink);border-radius:24px;padding:.6vh 2vw}
+.Y .lbOrta .qr{width:clamp(160px,30vh,320px)}
+.Y .lbSag{display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-end;gap:2vh}
+.Y .lbLink{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;font-weight:800;font-size:clamp(15px,1.6vw,22px)}
+.Y .lbLink img{width:36px;height:36px;background:#fff;border-radius:10px;padding:3px}
+.Y .lbLink b{font:700 clamp(18px,2vw,30px) var(--disp);background:rgba(0,0,0,.22);border-radius:12px;padding:4px 14px;word-break:break-all}
+@media (max-width:820px){
+ .Y .lobi2{display:flex;flex-direction:column;gap:2.4vh}
+ .Y .lbOrta{order:1}.Y .lbSol{order:2}.Y .lbSag{order:3;align-items:center}.Y .lbLink{order:4}
+ .Y .lbLale .kar{--kb:110px}
+ .Y .lobi2{flex:none;min-height:auto}
+ .Y main:has(.lobi2),.Y #ekran:has(.lobi2){justify-content:flex-start}
+ .Y .lobi2>*{flex:none}
+ .Y .lbSol .oy{flex:none;overflow:visible}
+ .Y .lbOrta .qr{width:min(70vw,300px)}
+ .Y .lbKod .k{font-size:clamp(56px,18vw,110px)}
+}
 </style>
 </head>
 <body>
@@ -689,7 +711,7 @@ input:focus-visible{outline:none}
 <script src="../ortak.js?v=e6856c3d"></script>
 <script>const APP = document.getElementById('app'); const MOD = 'yonetici'; const KOK = '../';</script>
 <script src="../oyuncu.js?v=242caefd"></script>
-<script src="../yonetici.js?v=ac994b57"></script>
+<script src="../yonetici.js?v=9cdea2d4"></script>
 <script>
 /* Giriş: ana adres yarışmacı girişi, /yonetici adresi yönetici girişi */
 const LOGO = `<div class="logo" aria-hidden="true"><img src="${KOK}logo.png" alt=""></div>`;
