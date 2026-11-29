@@ -642,7 +642,9 @@ input:focus-visible{outline:none}
 .Y .kbas2 .kbSol{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
 .Y .kbas2 .kbSat{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .Y .kbas2 .kbSat .btn2{font-size:15px;min-height:42px}
-.Y .kbas2 #szor.on{background:#9C6600;color:#fff}
+.Y .kbas2 .kzor{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.Y .kbas2 .kzor input{width:18px;height:18px;margin:0;accent-color:#9C6600}
+.Y .kbas2 .kzor.on{background:#FFF1CC;color:#7A5506}
 .Y .kbas2 #sEkle{flex:none;align-self:center;font-size:21px;min-height:64px;padding:0 28px;border-radius:16px}
 @media (max-width:699px){.Y .kbas2{flex-wrap:wrap}.Y .kbas2 #sEkle{width:100%}}
 /* ---------- hareketli karakterler ---------- */
@@ -741,7 +743,7 @@ input:focus-visible{outline:none}
 <script src="./ortak.js?v=e6856c3d"></script>
 <script>const APP = document.getElementById('app'); const MOD = 'oyuncu'; const KOK = './';</script>
 <script src="./oyuncu.js?v=242caefd"></script>
-<script src="./yonetici.js?v=5be5bda4"></script>
+<script src="./yonetici.js?v=9e58c8c2"></script>
 <script>
 /* Giriş: ana adres yarışmacı girişi, /yonetici adresi yönetici girişi */
 const LOGO = `<div class="logo" aria-hidden="true"><img src="${KOK}logo.png" alt=""></div>`;
