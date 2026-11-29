@@ -200,8 +200,8 @@ function sBanka(duzen) {
   P().innerHTML = `<div class="bara">${araKutu('bAra', PS.bAra, 'Soru bankasında ara: soru, cevap, açıklama ya da konu')}</div>
   <div class="bbas"><h2>Soru bankası</h2><span class="ip">${BANK.q.length} soru · ${konular.length} konu</span></div>
   ${ysHtml(!!PS.ysAcikS, 'Soru seçtiğin konuya kalıcı olarak kaydedilir.')}
-  <div class="kekle"><button class="btn ana" id="kEkle">＋ Konu ekle</button>${taslaklar.length ? `<button class="btn tbtn ${tMod ? 'on' : ''}" id="tGoster">📝 Onay bekleyen sorular <b>${taslaklar.length}</b></button>` : ''}</div>
-  <div class="ktab">${konular.map(([k, ad]) => { const ki = konuIst(ad); return `<button data-k="${k}" class="${k === PS.konu && !coklu ? 'on' : ''}">${esc(ad)}<small style="color:${oranRenk(ki?.oran)}">${BANK.q.filter((q) => q.s === k).length} soru${BANK.q.some((q) => q.s === k && q.taslak) ? ' · ' + BANK.q.filter((q) => q.s === k && q.taslak).length + ' taslak' : ''}${ki ? ' · %' + ki.oran : ''}</small></button>`; }).join('')}</div>
+  <div class="kekle"><button class="btn ana" id="kEkle">＋ Konu ekle</button><button class="btn tbtn ${tMod ? 'on' : ''} ${taslaklar.length ? '' : 'bos'}" id="tGoster" ${taslaklar.length ? '' : 'aria-disabled="true" title="Onay bekleyen soru yok"'}>${taslaklar.length ? '📝' : '✓'} Onay bekleyen sorular <b>${taslaklar.length}</b></button></div>
+  <div class="ktab">${konular.map(([k, ad]) => { const ki = konuIst(ad); return `<button data-k="${k}" class="${k === PS.konu && !coklu ? 'on' : ''}">${esc(ad)}<small ${ki ? `style="color:${oranRenk(ki.oran)}"` : ''}>${BANK.q.filter((q) => q.s === k).length} soru${BANK.q.some((q) => q.s === k && q.taslak) ? ' · ' + BANK.q.filter((q) => q.s === k && q.taslak).length + ' taslak' : ''}${ki ? ' · %' + ki.oran : ''}</small></button>`; }).join('')}</div>
   ${ara ? `<div class="sonucb">🔍 "${esc(PS.bAra.trim())}" için ${PS.bFiltre.size ? `seçili ${PS.bFiltre.size} konuda` : 'tüm konularda'} <b>${qs.length}</b> soru bulundu<span class="sp"></span><button class="btn2 ${PS.bFiltre.size ? 'aktif' : ''}" id="bFiltre" aria-expanded="${!!PS.bFiltreAcik}">⚙️ Filtrele${PS.bFiltre.size ? ` (${PS.bFiltre.size})` : ''}</button><button class="btn2" id="bAraSil">Aramayı temizle</button></div>
   ${PS.bFiltreAcik ? `<div class="pkart bfiltre"><div class="bfb"><b>Hangi konulardan sonuç gelsin?</b><span class="sp"></span><button class="btn2" id="bfHepsi">Tümü</button><button class="btn2" id="bfHic">Temizle</button></div>
     <div class="bfl">${konular.map(([k, ad]) => `<label class="cb ${konuSay[k] ? '' : 'yok'}"><input type="checkbox" data-k="${k}" ${PS.bFiltre.has(k) ? 'checked' : ''}> ${esc(ad)} <small>${konuSay[k] || 0}</small></label>`).join('')}</div>
@@ -226,7 +226,7 @@ function sBanka(duzen) {
   P().querySelector('.arasil[data-for=bAra]').onclick = temizle; const bs = $('#bAraSil'); if (bs) bs.onclick = temizle;
   $('#kEkle').onclick = async () => { const ad = await sor('Yeni konunun adı', ''); if (!ad) return; try { const id = await Veri.rpc('konu_kaydet', { s: SIR, p_id: null, p_ad: ad }); PS.konu = String(id); yenile('Konu eklendi'); } catch (e) { toast(e.message); } };
   ysBagla((temizle) => { const f = temizle ? null : ysAl(); sBanka(); ysVer(f); }, false, (v) => (PS.ysAcikS = v));
-  const tg = $('#tGoster'); if (tg) tg.onclick = () => { PS.bTaslak = !tMod; PS.bAra = ''; sBanka(); };
+  const tg = $('#tGoster'); if (tg) tg.onclick = () => { if (!taslaklar.length) { toast('Onay bekleyen soru yok, hepsi onaylı'); return; } PS.bTaslak = !tMod; PS.bAra = ''; sBanka(); };
   const tk = $('#tKapat'); if (tk) tk.onclick = () => { PS.bTaslak = false; sBanka(); };
   const th = $('#tOnayHepsi'); if (th) th.onclick = async () => {
     if (!(await onay(`${taslaklar.length} taslak sorunun hepsi onaylansın mı? Onaylanan sorular yarışmalarda kullanılabilir. Okumadığın soru varsa önce tek tek kontrol etmen iyi olur.`, 'Hepsini onayla'))) return;
