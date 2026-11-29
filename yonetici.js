@@ -135,7 +135,7 @@ function ysBagla(yenidenCiz, yarismayaSec, acikKaydet) {
 /* Yarışma başlat */
 function sBaslatKoru(formTemizle) {
   const al = (id) => { const e = $(id); return e ? (e.type === 'checkbox' ? e.checked : e.value) : null; };
-  const v = { adet: al('#adet'), sure: al('#sure'), pmod: al('#pmod'), kar: al('#kar'), cift: al('#cift'), lst: al('#lst') };
+  const v = { adet: al('#adet'), okus: al('#okus'), sure: al('#sure'), pmod: al('#pmod'), kar: al('#kar'), cift: al('#cift'), lst: al('#lst') };
   const f = formTemizle ? null : ysAl();
   sBaslat();
   const ver = (id, x) => { const e = $(id); if (e && x != null) e.type === 'checkbox' ? (e.checked = x) : (e.value = x); };
@@ -154,7 +154,8 @@ function sBaslat() {
   </div>
   <div class="pkart"><div class="row">
     <div><div class="lbl">Soru sayısı (en az 10)</div><input id="adet" type="number" min="10" max="20" value="10" style="width:110px"></div>
-    <div><div class="lbl">Süre</div><select id="sure">${[20, 25, 30, 35, 40, 45, 50, 55, 60].map((x) => `<option ${x === 30 ? 'selected' : ''}>${x}</option>`).join('')}</select> sn</div>
+    <div><div class="lbl">Soru süresi</div><select id="okus" title="Şıklar açılmadan önce sorunun tek başına ekranda kaldığı süre">${[5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((x) => `<option ${x === 10 ? 'selected' : ''}>${x}</option>`).join('')}</select> sn</div>
+    <div><div class="lbl">Cevap süresi</div><select id="sure">${[20, 25, 30, 35, 40, 45, 50, 55, 60].map((x) => `<option ${x === 30 ? 'selected' : ''}>${x}</option>`).join('')}</select> sn</div>
     <div><div class="lbl">Puanlama (her doğru)</div><select id="pmod">${[5, 10, 20, 50].map((x) => `<option value="${x}" ${x === 10 ? 'selected' : ''}>${x} puan</option>`).join('')}</select></div>
   </div><div class="row">
     <label class="cb"><input type="checkbox" id="kar"> Soruları karıştır</label>
@@ -188,7 +189,7 @@ function sBaslat() {
     const adet = Math.min(20, havuz.length, Math.max(10, +$('#adet').value || 10));
     const sorular = havuz.slice(0, adet).map((q) => { const sira = karistir(q.o.map((_, i) => i)); return { t: q.t, o: sira.map((i) => q.o[i]), c: sira.indexOf(0), why: q.why, konu: BANK.sets[q.s] || 'Kendi sorum' }; });
     const liste = $('#lst').checked ? PS.liste : null;
-    yeniOyun(sorular, +$('#sure').value, $('#pmod').value, $('#cift').checked, liste);
+    yeniOyun(sorular, +$('#sure').value, $('#pmod').value, $('#cift').checked, liste, +$('#okus').value);
   };
 }
 
@@ -509,10 +510,10 @@ async function uyeListesiCiz(not) {
 }
 
 /* ---------- oyun ---------- */
-function yeniOyun(sorular, sure, pmod, cift, liste) {
+function yeniOyun(sorular, sure, pmod, cift, liste, okuSure) {
   const onceki = {}; (PS.gecmis?.ogrenciler || []).forEach((o) => { if (o.toplam) onceki[o.id] = Math.round((100 * o.dogru) / o.toplam); });
   G = { kod: '0000', // şimdilik sabit kod (kullanıcı isteği)
-    olusma: Date.now(), sorular, sure, pmod, cift, liste: liste && liste.length ? liste.map((o) => ({ id: o.id, ad: o.ad })) : null, onceki, kayit: [], ist: [], ph: 'lobi', qi: -1, qBas: 0, okuBitis: 0, oy: {}, cv: {}, sonuc: {} };
+    olusma: Date.now(), sorular, sure, okuSure: okuSure || 10, pmod, cift, liste: liste && liste.length ? liste.map((o) => ({ id: o.id, ad: o.ad })) : null, onceki, kayit: [], ist: [], ph: 'lobi', qi: -1, qBas: 0, okuBitis: 0, oy: {}, cv: {}, sonuc: {} };
   kaydet(); baglan(); goster();
 }
 function baglan() {
@@ -585,7 +586,7 @@ function siraHesapla() {
   return l;
 }
 function ciftMi() { return !!G.cift && G.qi === G.sorular.length - 1 && G.sorular.length > 1; }
-function okumaSuresi() { return 10000; } // soru tek başına 10 sn okunur (kullanıcı isteği 2026-11-29)
+function okumaSuresi() { return ((G && G.okuSure) || 10) * 1000; } // Soru süresi: şıklardan önce soru tek başına (Yarışma başlat'ta 5-15 sn, varsayılan 10)
 let akisT = null;
 function soruBaslat() {
   clearTimeout(akisT); clearInterval(tick);
