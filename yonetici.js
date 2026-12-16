@@ -226,7 +226,7 @@ function sBanka(duzen) {
   if (PS.bTaslak && !taslaklar.length) PS.bTaslak = false;
   const coklu = ara || tMod;
   const qs = (tMod ? taslaklar : ara ? bulunan.filter((q) => !PS.bFiltre.size || PS.bFiltre.has(q.s)) : BANK.q.filter((q) => q.s === PS.konu)).map((q) => ({ q, st: soruIst(q) }));
-  const sirala = PS.siraZor ? qs.slice().sort((a, b) => (a.st?.oran ?? 101) - (b.st?.oran ?? 101)) : qs;
+  if (PS.siraYeni && PS.siraYeniKonu !== PS.konu) PS.siraYeni = false; const yeniMod = PS.siraYeni && !coklu; const qs2 = yeniMod ? qs.filter((x) => !x.st) : qs; const sirala = PS.siraZor ? qs2.slice().sort((a, b) => (a.st?.oran ?? 101) - (b.st?.oran ?? 101)) : qs2;
   const form = (q) => `<div class="sform" data-id="${q ? q.id : ''}">
     <label class="lbl">Soru</label><textarea class="f-metin" rows="2">${esc(q ? q.t : '')}</textarea>
     <div class="f2"><div><label class="lbl">✓ Doğru cevap</label><input class="f-dogru" value="${esc(q ? q.o[0] : '')}"></div>
@@ -278,6 +278,7 @@ function sBanka(duzen) {
   if ($('#kDuz')) $('#kDuz').onclick = async () => { const ad = await sor('Konunun yeni adı', BANK.sets[PS.konu]); if (!ad) return; try { await Veri.rpc('konu_kaydet', { s: SIR, p_id: +PS.konu, p_ad: ad }); yenile('Konu adı güncellendi'); } catch (e) { toast(e.message); } };
   if ($('#kSil')) $('#kSil').onclick = async () => { if (!(await onay(`"${BANK.sets[PS.konu]}" konusu ve içindeki ${qs.length} soru silinsin mi? Geçmiş sonuçlar silinmez.`, 'Sil'))) return; try { await Veri.rpc('konu_sil', { s: SIR, p_id: +PS.konu }); PS.konu = null; yenile('Konu silindi'); } catch (e) { toast(e.message); } };
   if ($('#szor')) $('#szor').onchange = (e) => { PS.siraZor = e.target.checked; sBanka(); };
+  if ($('#szor') && !$('#syeni')) { $('#szor').parentElement.insertAdjacentHTML('afterend', `<label class="btn2 kzor ${PS.siraYeni ? 'on' : ''}" title="Şimdiye kadar hiç sorulmamış soruları gösterir ve yarışmaya seçer"><input type="checkbox" id="syeni" ${PS.siraYeni ? 'checked' : ''}> Hiç sorulmayanlar</label>`); if (PS.siraYeni && !P().querySelector('.slist .sk')) P().querySelector('.slist').innerHTML = '<div class="pkart bos">Bu konuda hiç sorulmamış soru kalmadı, hepsi en az bir kez soruldu.</div>'; $('#syeni').onchange = (e) => { const ac = e.target.checked; PS.siraYeni = ac; PS.siraYeniKonu = PS.konu; const l = BANK.q.filter((q) => q.s === PS.konu && !q.taslak && !soruIst(q)); l.forEach((q) => (ac ? PS.secili.add(q.id) : PS.secili.delete(q.id))); sBanka(); toast(ac ? (l.length ? `Hiç sorulmamış ${l.length} soru seçildi` : 'Bu konuda hiç sorulmamış soru yok') : 'Hiç sorulmayanların seçimi kaldırıldı'); }; }
   if ($('#sEkle')) $('#sEkle').onclick = () => sBanka('yeni');
   P().querySelectorAll('.sk input').forEach((c) => (c.onchange = () => { const id = isNaN(c.dataset.id) ? c.dataset.id : +c.dataset.id; c.checked ? PS.secili.add(id) : PS.secili.delete(id); }));
   P().querySelectorAll('.s-onay').forEach((b) => (b.onclick = async () => { const q = BANK.q.find((x) => String(x.id) === b.dataset.id); try { await Veri.rpc('soru_kaydet', { s: SIR, p: { id: q.id, konu_id: +q.s, metin: q.t, dogru: q.o[0], yanlislar: q.o.slice(1), aciklama: q.why, kaynak_id: q.kid || '', kaynak_yeri: q.kyer, durum: 'onayli' } }); PS.secili.add(q.id); yenile('Soru onaylandı, artık yarışmaya girebilir'); } catch (e) { toast(e.message); } }));
