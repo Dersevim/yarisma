@@ -63,7 +63,7 @@ async function veriYukle(zorla) {
   const [, gl] = await Promise.all([bankaYukle(), gerek ? Promise.all([Veri.rpc('gecmis', { s: SIR, p_sinif: SINIF }), Veri.rpc('sinif_listesi', { s: SIR })]).catch((e) => e) : null]);
   PS.bankaHazir = true;
   if (!gerek) return;
-  if (gl instanceof Error || !gl) { PS.gecmis = { ogrenciler: [], yarismalar: [], konular: [], sorular: [] }; PS.liste = PS.liste || []; toast('Geçmiş yüklenemedi'); }
+  if (gl instanceof Error || !gl) { PS.gecmis = { ogrenciler: [], yarismalar: [], konular: [], sorular: [], hata: true }; PS.liste = PS.liste || []; toast('Geçmiş yüklenemedi'); }
   else { PS.gecmis = gl[0]; PS.liste = gl[1] || []; }
 }
 /* sayfa geçişinde banka arkada yenilenir; değiştiyse ve sayfada yazılmış bir şey yoksa sayfa yeniden çizilir */
@@ -78,7 +78,7 @@ async function arkaYenile(sayfaCiz) {
   if (yaziyor || (document.activeElement && kutu.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) return;
   sayfaCiz();
 }
-function soruIst(q) { const k = BANK.sets[q.s] || ''; return (PS.gecmis?.sorular || []).find((x) => x.soru === q.t && x.konu === k); }
+function soruIst(q) { const k = BANK.sets[q.s] || ''; const l = PS.gecmis?.sorular || []; return l.find((x) => x.soru === q.t && x.konu === k) || l.find((x) => x.soru === q.t); } // konusu sonradan değişen soru da sorulmuş sayılır
 function konuIst(k) { return (PS.gecmis?.konular || []).find((x) => x.konu === k); }
 function kurulum() { panel(PS.sayfa); }
 const SAYFALAR = [['baslat', '🚀', 'Yarışma başlat'], ['banka', '📚', 'Soru bankası'], ['arsiv', '🗄️', 'Arşiv (kaynaklar)'], ['kitaplar', '📖', 'Kitaplar'], ['dersler', '🎓', 'Dersler'], ['geri', '🌱', 'Geri bildirim'], ['gecmis', '🕘', 'Geçmiş yarışmalar'], ['lider', '👑', 'Lider tablosu'], ['sinif', '👩‍🎓', 'Sınıf listesi']];
@@ -187,7 +187,7 @@ function sBaslat() {
   <div class="pkart"><div class="kbaslik"><h3>📚 Konular</h3>${araKutu('kAra', PS.konuAra, 'Konu ara')}</div>
     <div class="klist">${konular.map(([k, ad]) => { const qs = BANK.q.filter((q) => q.s === k && !q.taslak), say = qs.length, tsay = BANK.q.filter((q) => q.s === k && q.taslak).length, sec = qs.filter((q) => PS.secili.has(q.id)).length, ki = konuIst(ad), acik = PS.kAcik && PS.kAcik.has(k);
       return `<div class="kk krow ${acik ? 'acik' : ''}" data-ara="${esc(norm(ad))}"><div class="kSat"><label class="kSec"><input type="checkbox" data-k="${k}" ${say && sec === say ? 'checked' : ''} ${sec && sec < say ? 'data-yarim="1"' : ''} ${say ? '' : 'disabled'}><span class="ka">${esc(ad)}</span></label><span class="ks">${sec} / ${say} soru${tsay ? `, ${tsay} taslak` : ''}</span><span class="ko" style="color:${oranRenk(ki?.oran)}">${oranEtiket(ki?.oran)}</span><button type="button" class="kAc" data-k="${k}" aria-expanded="${acik}" ${say ? '' : 'disabled'}>Soruları seç <span class="ok">▾</span></button></div>
-      ${acik ? `<div class="kSorular">${qs.map((q) => `<label class="kSoru"><input type="checkbox" data-q="${q.id}" ${PS.secili.has(q.id) ? 'checked' : ''}><span>${esc(q.t)}</span></label>`).join('')}</div>` : ''}</div>`; }).join('')}<button type="button" class="kk kyeni" id="kYeni">＋ Yeni konu</button></div>
+      ${acik ? `<div class="kSorular">${qs.map((q) => `<label class="kSoru"><input type="checkbox" data-q="${q.id}" ${PS.secili.has(q.id) ? 'checked' : ''}><span>${esc(q.t)}${PS.gecmis && !PS.gecmis.hata && !soruIst(q) ? ' <em>(sorulmadı)</em>' : ''}</span></label>`).join('')}</div>` : ''}</div>`; }).join('')}<button type="button" class="kk kyeni" id="kYeni">＋ Yeni konu</button></div>
     <div class="pkart bos" id="kBos" hidden>Eşleşen konu yok.</div>
     <div class="hizli"><button class="btn2" id="zor10">🎯 En zor 10 soru ile tekrar yarışması</button><button class="btn2" id="hepsi">Tümünü seç</button></div>
   </div>
