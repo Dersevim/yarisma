@@ -3,19 +3,40 @@
    Basılı kitabın sayfa numaraları sayfalar.js'ten gelir; metne yazılmaz. Okuma ekranında her basılı sayfa bir yapraktır; sayfa bilgisi olmayan kitapta her bölüm bir yapraktır. */
 window.Kitaplarim = (function () {
 const CSS = `
-.G .kRaf{position:relative;margin:4px 0 0;--dk:#8A5A33}
-.G .kSira{position:relative;display:flex;align-items:flex-end;gap:var(--ar,12px);padding:14px 12px 0;margin-bottom:34px}
-.G .kSira::after{content:"";position:absolute;left:0;right:0;bottom:-16px;height:16px;border-radius:3px 3px 6px 6px;background:linear-gradient(#B98552,#8A5A33 55%,#6F4625);box-shadow:0 8px 14px rgba(60,38,16,.28)}
+/* Kitaplık: oymalı ahşap dolap. --sut yivli direk, --yan sağ dış yüz, --duv içeride görünen sol duvar, --thk raf kalınlığı */
+.G .kRaf{--sut:36px;--yan:14px;--duv:20px;--thk:17px;--yv:6px;--ah:#A05540;position:relative;isolation:isolate;box-sizing:border-box;margin:8px 0 26px;padding:0 calc(var(--sut) + var(--yan)) 0 var(--sut);container-type:inline-size}
+.G .kRaf.dar{--sut:17px;--yan:6px;--duv:9px;--thk:13px;--yv:3px;margin-inline:-10px}
+.G .kDol{position:absolute;z-index:-1;inset:20px 0 14px}.G .kDol>*{position:absolute;top:0;bottom:0}
+.G .kDol .ic{left:var(--sut);right:calc(var(--sut) + var(--yan));background:linear-gradient(90deg,#4A2018,#6B3225 calc(var(--duv) - 1px),#3E1A12 var(--duv),rgba(62,26,18,0) calc(var(--duv) + 26px)),linear-gradient(270deg,rgba(50,18,10,.6),rgba(50,18,10,0) 30px),#874537;box-shadow:inset 0 0 0 1px #3E1A12}
+.G .kDol .dir{width:var(--sut);background:linear-gradient(90deg,#C27A63 0 1px,rgba(255,255,255,0) 2px calc(100% - 3px),#5E2A1E calc(100% - 1px)),repeating-linear-gradient(90deg,#6E3426 0 1px,#7F3E2E calc(var(--yv)*.45),#B96E57 calc(var(--yv)*.85),#C88570 var(--yv),#A05540 calc(var(--yv) + 1px) calc(var(--yv)*1.5)) calc(var(--yv)*.8) 0/calc(100% - var(--yv)*1.6) 100% no-repeat,var(--ah)}
+.G .kDol .sol{left:0}.G .kDol .sag{right:var(--yan)}
+.G .kDol .yn{right:0;width:var(--yan);background:linear-gradient(90deg,#5A281C,#7A3B2B 30%,#66301F)}
+.G .kDol .yer{top:auto;bottom:-34px;left:3%;right:-2%;height:44px;border-radius:50%;background:radial-gradient(closest-side,rgba(60,30,18,.42),rgba(60,30,18,0));z-index:-1}
+.G .kTac,.G .kTab{position:relative;z-index:2;pointer-events:none;margin:0 calc(-1*var(--sut) - var(--yan)) 0 calc(-1*var(--sut));filter:drop-shadow(0 7px 6px rgba(40,14,6,.42))}
+.G .kTac i,.G .kTab i,.G .kSira::after,.G .kAc::after{display:block;clip-path:polygon(0 0,calc(100% - var(--yan)) 0,100% 2px,100% calc(100% - 2px),calc(100% - var(--yan)) 100%,0 100%);background:linear-gradient(90deg,rgba(0,0,0,0) calc(100% - var(--yan)),#3A140B calc(100% - var(--yan)),rgba(50,18,8,.42) calc(100% - var(--yan) + 2px)),linear-gradient(#DDA18C 0 1px,#BC735C 2px,#A85C46 45%,#8C4735 88%,#5E2A1D)}
+.G .kTac i:nth-child(1){height:22px;margin:0 -9px;border-radius:3px 3px 0 0}.G .kTac i:nth-child(2){height:7px;margin:0 -5px;filter:brightness(.86)}.G .kTac i:nth-child(3){height:6px;margin:0 -2px;filter:brightness(.95)}
+.G .kRaf.dar .kTac i:nth-child(1){height:15px;margin:0 -5px}.G .kRaf.dar .kTac i:nth-child(2){height:5px;margin:0 -3px}.G .kRaf.dar .kTac i:nth-child(3){height:4px;margin:0 -1px}
+.G .kKem{position:relative;z-index:2;height:0;pointer-events:none}.G .kKem::before{content:"";position:absolute;inset:0 0 auto;height:var(--km,46px);filter:drop-shadow(0 3px 4px rgba(30,8,2,.6));--e:rgba(94,42,29,0) calc(100% - 3px),#6E3426 calc(100% - 1.6px),#A05540 calc(100% + .5px);background:linear-gradient(#8C4735,#A05540) 0 0/100% 9px no-repeat,radial-gradient(ellipse 72px calc(var(--km,46px) - 9px) at 100% 100%,var(--e)) 0 9px/72px calc(100% - 9px) no-repeat,radial-gradient(ellipse 72px calc(var(--km,46px) - 9px) at 0 100%,var(--e)) 100% 9px/72px calc(100% - 9px) no-repeat}
+.G .kRaf.dar .kKem{--km:26px}
+.G .kTab{margin-top:-1px}.G .kTab i:nth-child(1){height:8px;margin:0 -4px}.G .kTab i:nth-child(2){height:26px;margin:0 -9px;border-radius:0 0 2px 2px}
+.G .kTab::before,.G .kTab::after{content:"";position:absolute;z-index:1;bottom:-3px;height:33px;width:calc(var(--sut) + 12px);left:-12px;border-radius:2px;background:linear-gradient(90deg,#CD8A74 0 1px,rgba(255,255,255,0) 2px calc(100% - 2px),#4E2015),linear-gradient(#DDA18C 0 1px,#BC735C 2px 7px,#7E3E2D 8px,#A85C46 10px,#8C4735 90%,#5E2A1D)}
+.G .kTab::after{left:auto;right:calc(var(--yan) - 6px)}.G .kRaf.dar .kTab i:nth-child(1){height:6px;margin:0 -2px}.G .kRaf.dar .kTab i:nth-child(2){height:18px;margin:0 -5px}.G .kRaf.dar .kTab::before,.G .kRaf.dar .kTab::after{height:24px;width:calc(var(--sut) + 7px);left:-7px}.G .kRaf.dar .kTab::after{left:auto;right:calc(var(--yan) - 3px)}
+.G .kSira{position:relative;display:flex;align-items:flex-end;gap:var(--ar,12px);padding:26px 8px 7px calc(var(--duv) + 4px);margin-bottom:var(--thk);background:linear-gradient(rgba(36,10,4,.62),rgba(36,10,4,.2) 22px,rgba(36,10,4,0) 58px)}
+.G .kKem+.kSira{padding-top:52px}.G .kRaf.dar .kSira{padding:17px 4px 5px calc(var(--duv) + 2px)}.G .kRaf.dar .kKem+.kSira{padding-top:31px}
+.G .kSira::before,.G .kAc::before{content:"";position:absolute;left:0;right:0;bottom:0;height:18px;clip-path:polygon(0 100%,var(--duv) 0,100% 0,100% 100%);background:linear-gradient(#7A3D2D,#B87059)}
+.G .kRaf.dar .kSira::before,.G .kRaf.dar .kAc::before{height:12px}
+.G .kSira::after,.G .kAc::after{content:"";position:absolute;z-index:1;left:calc(-1*var(--sut) - 4px);right:calc(-1*var(--sut) - var(--yan) - 4px);top:100%;height:var(--thk);background:linear-gradient(90deg,rgba(0,0,0,0) calc(100% - var(--yan)),#3A140B calc(100% - var(--yan)),rgba(50,18,8,.42) calc(100% - var(--yan) + 2px)),linear-gradient(#E3AC98 0 1px,#C07860 2px,#AD614B 48%,#5E2A1D 52%,#B06650 58%,#954E3B 82%,#4E2015)}
 .G .kKit{position:relative;flex:none;width:calc((100% - (var(--n) - 1)*var(--ar,12px))/var(--n));aspect-ratio:5/7;box-sizing:border-box;border:0;padding:0;background:none;cursor:pointer;transition:transform .2s}
 .G .kKit:hover{transform:translateY(-6px)}.G .kKit:focus-visible{outline:3px solid #F4C24E;outline-offset:3px;border-radius:6px}
 .G .kKit.yok{visibility:hidden}
-.G .kKap{position:relative;box-sizing:border-box;width:100%;height:100%;overflow:hidden;border-radius:3px 9px 9px 3px;background:linear-gradient(90deg,rgba(0,0,0,.34),rgba(0,0,0,.1) 7%,rgba(255,255,255,.2) 9%,rgba(255,255,255,0) 14%),var(--kr);box-shadow:inset -2px 0 0 rgba(255,255,255,.18),3px 3px 8px rgba(10,40,44,.34);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7%;padding:8% 7% 20% 14%;text-align:center;font:800 var(--ky,16px)/1.18 var(--disp);overflow-wrap:break-word}
+.G .kKap{position:relative;box-sizing:border-box;width:100%;height:100%;overflow:hidden;border-radius:3px 9px 9px 3px;background:linear-gradient(90deg,rgba(0,0,0,.34),rgba(0,0,0,.1) 7%,rgba(255,255,255,.2) 9%,rgba(255,255,255,0) 14%),var(--kr);box-shadow:inset -1px 0 0 rgba(255,255,255,.2),1px 0 0 #F3EAD2,2px 1px 0 #D9CBA6,3px 1px 0 #F3EAD2,4px 2px 0 #B5A47C,7px 5px 9px rgba(20,4,0,.55);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7%;padding:8% 7% 20% 14%;text-align:center;font:800 var(--ky,16px)/1.18 var(--disp);overflow-wrap:break-word}
 .G .kKap img{width:46%;height:auto;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.3)}@media(max-width:374px){.G .kKap{font-size:11px;gap:4%;padding:6% 5% 20% 12%}.G .kKap img{width:38%}}
 .G .kKap em{position:absolute;left:14%;right:7%;bottom:6%;font:800 12px/1 var(--body);text-align:right}
 .G .kKap em i{display:block;height:5px;margin-top:4px;border-radius:9px;background:rgba(0,0,0,.35);overflow:hidden}.G .kKap em u{display:block;height:100%;background:#8FE3B4}
 .G .kUc{position:absolute;z-index:6;transform-origin:0 0;pointer-events:none}
-.G .kAc{position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(500px,100%);margin:0 auto 30px;scroll-margin:24px;perspective:1500px;filter:drop-shadow(0 12px 16px rgba(60,42,12,.26))}
-.G .kAc>*{grid-row:1;box-sizing:border-box;min-width:0;min-height:320px}
+.G .kAc{position:relative;margin-bottom:var(--thk);padding:26px 0 9px;scroll-margin:24px;background:linear-gradient(rgba(36,10,4,.62),rgba(36,10,4,.2) 22px,rgba(36,10,4,0) 58px)}
+.G .kAci{position:relative;z-index:2;display:grid;grid-template-columns:1fr 1fr;width:min(500px,100%);margin:0 auto;perspective:1500px;filter:drop-shadow(0 12px 12px rgba(20,4,0,.5))}.G .kRaf.dar .kAci{width:calc(100% + 2*var(--sut) + var(--yan) - 4px);margin-left:calc(2px - var(--sut))}
+.G .kAci>*{grid-row:1;box-sizing:border-box;min-width:0;min-height:320px}
 .G .kSl,.G .kSg{border:6px solid var(--kr);background:#FFFBF0;color:#2B2620;padding:16px 14px;display:flex;flex-direction:column;justify-content:center;gap:6px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .G .kSl{grid-column:1;border-right:0;border-radius:10px 0 0 10px;transform-origin:100% 50%;background:linear-gradient(270deg,rgba(94,66,24,.24),rgba(94,66,24,.07) 16px,rgba(94,66,24,0) 40px),#FFFBF0}
 .G .kSg{grid-column:2;border-left:0;border-radius:0 10px 10px 0;background:linear-gradient(90deg,rgba(94,66,24,.24),rgba(94,66,24,.07) 16px,rgba(94,66,24,0) 40px),#FFFBF0}
@@ -25,7 +46,7 @@ const CSS = `
 .G .kSl .kCb{display:block;height:10px;border-radius:99px;background:#E9DFC8;overflow:hidden;margin:4px 0 0}.G .kSl .kCb u{display:block;height:100%;background:#22A06B;border-radius:99px}
 .G .kSl .kKoy{align-self:flex-start;margin-top:8px;border:0;background:none;padding:8px 0;min-height:40px;font:800 14.5px var(--body);color:var(--bg1);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .G .kSg .yBtn{width:100%;margin:0;padding:11px 8px;min-height:48px;font-size:16px;line-height:1.2}
-@media (max-width:520px){.G .kAc>*{min-height:216px}.G .kSl,.G .kSg{padding:12px 9px;border-width:5px}.G .kSl{border-right:0}.G .kSg{border-left:0}.G .kSg .yBtn{font-size:15px;padding:10px 5px}}
+@media (max-width:520px){.G .kAci>*{min-height:216px}.G .kSl,.G .kSg{padding:12px 9px;border-width:5px}.G .kSl{border-right:0}.G .kSg{border-left:0}.G .kSg .yBtn{font-size:15px;padding:10px 5px}}
 .G .yBtn.not{background:#fff;color:var(--bg1);box-shadow:inset 0 0 0 3px var(--bg1)}
 .G .yBtn.sari{background:#F4C24E;color:#3A2A00}
 .G .kUst i{display:block;height:10px;border-radius:99px;background:#E6F1F2;overflow:hidden;margin:8px 0 0}
@@ -121,7 +142,7 @@ const CSS = `
 .G .kAra input{flex:1;min-width:0;border:0;outline:0;background:none;padding:10px 0;font:700 17px var(--body);color:var(--ink)}
 .G .kAra input::-webkit-search-cancel-button{display:none}
 .G .kAra button{flex:none;border:0;border-radius:10px;background:#E6F1F2;color:var(--ink);width:40px;height:40px;font:800 15px var(--body);cursor:pointer}
-.G .kAra [hidden]{display:none}
+.G .kAra [hidden],.G .kFi [hidden],.G #kGvd[hidden]{display:none}
 .G .kSo{font-weight:800;font-size:15px;color:var(--muted);margin:14px 0 6px}
 .G .kSb{margin:14px 0 0}.G .kSb h3{font:800 20px/1.2 var(--disp);margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}.G .kSb h3 small{flex:none;font:800 14px var(--body);color:var(--muted)}
 .G .kSb .kSy{display:block;width:100%;box-sizing:border-box;border:0;border-top:1px solid #E3EEEF;background:none;padding:11px 2px;text-align:left;font:600 16px/1.5 var(--body);color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
@@ -258,16 +279,19 @@ let rafL = [], acik = null; // acik: raftan inen kitap {id, el, dugme}
 const tireli = (t) => esc(t).replace(/\S*-\S*/g, (w) => (w.length < 10 ? `<span style="white-space:nowrap">${w}</span>` : w)); // kısa tireli kelime (Menakıb-ı) satır sonunda bölünmez
 const kapak = (k) => { const o = oran(kd(k.id)); return `<span class="kKap"><img src="${KOK}hakikat.webp" alt=""><span>${tireli(k.baslik)}</span>${o ? `<em>%${o}<i><u style="width:${o}%"></u></i></em>` : ''}</span>`; };
 const renk = (k) => RENK[Math.max(0, liste.findIndex((x) => x.id === k.id)) % RENK.length];
-const rafSutun = (w) => Math.max(3, Math.floor(w / (w < 480 ? 100 : 136)));
+const rafEn = (raf) => { raf.classList.toggle('dar', raf.parentElement.clientWidth < 560); const c = getComputedStyle(raf); return raf.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight); }; // dolabın iç eni
+const rafSutun = (w) => Math.max(3, Math.floor(w / (w < 480 ? 100 : 118)));
 function rafKur(l) {
-  const raf = K.kq('.kRaf'), n = rafSutun(raf.clientWidth), dar = raf.clientWidth < 480; rafL = l; acik = null;
-  raf.style.setProperty('--n', n); raf.style.setProperty('--ar', dar ? '10px' : '16px'); raf.style.setProperty('--ky', dar ? '13px' : '17px'); raf.dataset.n = n; raf.innerHTML = '';
+  const raf = K.kq('.kRaf'), n = rafSutun(rafEn(raf)), dar = raf.classList.contains('dar'); rafL = l; acik = null;
+  raf.style.setProperty('--n', n); raf.style.setProperty('--ar', dar ? '9px' : '16px'); raf.style.setProperty('--ky', dar ? '12px' : '15px'); raf.dataset.n = n;
+  raf.innerHTML = '<div class="kDol" aria-hidden="true"><b class="yer"></b><b class="ic"></b><b class="dir sol"></b><b class="dir sag"></b><b class="yn"></b></div><div class="kTac" aria-hidden="true"><i></i><i></i><i></i></div><div class="kKem" aria-hidden="true"></div>';
   for (let i = 0; i < l.length; i += n) { const s = document.createElement('div'); s.className = 'kSira'; s.innerHTML = l.slice(i, i + n).map((k) => `<button type="button" class="kKit" data-k="${k.id}" style="--kr:${renk(k)}" aria-label="${esc(k.baslik)}, ${okundu(kd(k.id))}" aria-expanded="false">${kapak(k)}</button>`).join(''); raf.append(s); }
+  const tb = document.createElement('div'); tb.className = 'kTab'; tb.setAttribute('aria-hidden', 'true'); tb.innerHTML = '<i></i><i></i>'; raf.append(tb);
   raf.onclick = (e) => { const b = e.target.closest('button'); if (!b) return;
     if (b.classList.contains('kKit')) return raftanAl(b); if (b.classList.contains('kKoy')) return rafaKoy();
     if (b.classList.contains('yBtn')) kitapAc(+b.dataset.k, !!b.dataset.ac, !!b.dataset.not); };
 }
-addEventListener('resize', () => { const raf = K && K.kq('.kRaf'); if (raf && raf.clientWidth && rafL.length && rafSutun(raf.clientWidth) !== +raf.dataset.n) rafKur(rafL); });
+addEventListener('resize', () => { const raf = K && K.kq('.kRaf'); if (raf && raf.clientWidth && rafL.length && rafSutun(rafEn(raf)) !== +raf.dataset.n) rafKur(rafL); });
 const ucus = (raf, b, hedef) => { // kitabın raftaki yeri ile açılacağı yer arasındaki yol
   const o = raf.getBoundingClientRect(), r = b.getBoundingClientRect(), h = hedef.getBoundingClientRect(), u = document.createElement('div'); u.className = 'kUc'; u.setAttribute('aria-hidden', 'true'); u.style.cssText = `--kr:${b.style.getPropertyValue('--kr')};left:${r.left - o.left}px;top:${r.top - o.top}px;width:${r.width}px;height:${r.height}px`; u.innerHTML = b.innerHTML;
   const git = `translate(${h.left - r.left}px,${h.top - r.top}px) scale(${h.width / r.width},${h.height / r.height})`; raf.append(u);
@@ -277,12 +301,12 @@ async function raftanAl(b) {
   const id = +b.dataset.k, k = liste.find((x) => x.id === id), raf = K.kq('.kRaf'), d = kd(id); if (!k || (acik && acik.id === id)) return;
   if (acik) { acik.el.remove(); acik.dugme.classList.remove('yok'); acik.dugme.setAttribute('aria-expanded', 'false'); }
   const el = document.createElement('div'); el.className = 'kAc'; el.style.setProperty('--kr', renk(k));
-  el.innerHTML = `<div class="kSl"><h3>${tireli(k.baslik)}</h3><small>${okundu(d)}</small>${cubuk(d)}<button type="button" class="kKoy">Rafa koy</button></div>
-    <div class="kSg"><button type="button" class="yBtn" data-k="${id}">${d.son != null ? '▶ Kaldığın yerden devam et' : '📖 Okumaya başla'}</button>${d.son != null ? `<button type="button" class="yBtn sari" data-k="${id}" data-ac="1">📖 Kitabı aç</button><button type="button" class="yBtn not" data-k="${id}" data-not="1">🖍 Notlarıma git</button>` : ''}</div><div class="kKpk" aria-hidden="true">${kapak(k)}</div>`;
+  el.innerHTML = `<div class="kAci"><div class="kSl"><h3>${tireli(k.baslik)}</h3><small>${okundu(d)}</small>${cubuk(d)}<button type="button" class="kKoy">Rafa koy</button></div>
+    <div class="kSg"><button type="button" class="yBtn" data-k="${id}">${d.son != null ? '▶ Kaldığın yerden devam et' : '📖 Okumaya başla'}</button>${d.son != null ? `<button type="button" class="yBtn sari" data-k="${id}" data-ac="1">📖 Kitabı aç</button><button type="button" class="yBtn not" data-k="${id}" data-not="1">🖍 Notlarıma git</button>` : ''}</div><div class="kKpk" aria-hidden="true">${kapak(k)}</div></div>`;
   const sira = b.closest('.kSira'); sira.after(el); const bu = (acik = { id, el, dugme: b }); b.setAttribute('aria-expanded', 'true');
   const odak = () => el.querySelector('.kSg .yBtn').focus({ preventScroll: true });
   if (azHareket()) { b.classList.add('yok'); el.scrollIntoView({ block: 'nearest' }); return odak(); }
-  const [sol, sag, kp] = ['.kSl', '.kSg', '.kKpk'].map((s) => el.querySelector(s)), H = el.offsetHeight + 30;
+  const [sol, sag, kp] = ['.kSl', '.kSg', '.kKpk'].map((s) => el.querySelector(s)), H = el.offsetHeight + parseFloat(getComputedStyle(el).marginBottom);
   const { u, yol } = ucus(raf, b, kp); b.classList.add('yok'); el.style.visibility = 'hidden';
   for (let s = el.nextElementSibling; s; s = s.nextElementSibling) if (s !== u) s.animate([{ transform: `translateY(${-H}px)` }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); // alttaki raflar yer açar
   el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -303,7 +327,7 @@ let araQ = '', araNo = 0, araYer = 0, aramada = false; const araCok = new Map();
 const SADE = { ı: 'i', â: 'a', î: 'i', û: 'u', ô: 'o', ê: 'e', ç: 'c', ğ: 'g', ö: 'o', ş: 's', ü: 'u', '’': "'", '‘': "'", '`': "'", '´': "'" };
 const sade = (t) => t.replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase().replace(/[ıâîûôêçğöşü’‘`´]/g, (c) => SADE[c]); // harf sayısı değişmez
 const araDuzen = (q) => { const h = sade(q.normalize('NFC')).replace(/['-]/g, ' ').replace(/\s+/g, ' ').trim(); return h && new RegExp(h.split(/\s+/).map((w) => [...w].map((c) => c.replace(/[^a-z0-9]/g, '\\$&')).join("['-]?")).join("['-]? ?['(]?"), 'g'); };
-const araKutusu = () => `<label class="kAra"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="kAra" type="search" value="${esc(araQ)}" placeholder="Kitaplarda ara" aria-label="Kitaplarda ara: kitap adı ya da kitabın içinde geçen bir yazı" autocomplete="off" maxlength="80"><button type="button" id="kAraS" aria-label="Aramayı temizle" ${araQ ? '' : 'hidden'}>✕</button></label>`;
+const araKutusu = (q = araQ, yazi = 'Kitaplarda ara', et = 'Kitaplarda ara: kitap adı ya da kitabın içinde geçen bir yazı') => `<label class="kAra"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="kAra" type="search" value="${esc(q)}" placeholder="${yazi}" aria-label="${et}" autocomplete="off" maxlength="80"><button type="button" id="kAraS" aria-label="Aramayı temizle" ${q ? '' : 'hidden'}>✕</button></label>`;
 const yuklu = new Map();
 function kitapYukle(id) {
   if (!yuklu.has(id)) { const s = (async () => {
@@ -313,8 +337,19 @@ function kitapYukle(id) {
   return yuklu.get(id);
 }
 function metindeBul(k, D) { // kitabın her yerinde: {i: bölüm, p: paragraf (-1 başlık), a: harf yeri, u: uzunluk}
-  k.sade ||= k.bolumler.map((b) => [b.ad, ...b.par].map((t) => (/^\[\[s\d+-\d+\]\]$/.test(t) ? '' : sade(t)))); const R = [];
+  k.sade ||= k.bolumler.map((b) => [b.ad, ...b.par].map((t) => (/^\[\[s\d+-\d+[b-f]?\]\]$/.test(t) ? '' : sade(t)))); const R = [];
   k.sade.forEach((P, i) => P.forEach((t, p) => { for (const m of t.matchAll(D)) R.push({ i, p: p - 1, a: m.index, u: m[0].length }); })); return R;
+}
+const araMetin = (kt, r) => (r.p < 0 ? kt.bolumler[r.i].ad : kt.bolumler[r.i].par[r.p]);
+const araSatir = (kt, r, j) => { // bulunan yer: sayfa, bölüm ve aranan yazının geçtiği cümle
+  const t = araMetin(kt, r), y = kt.yaprak[araYaprak(kt, r, t)];
+  let a = Math.max(0, r.a - 60), b = Math.min(t.length, r.a + r.u + 80); if (a) a = t.indexOf(' ', a) + 1 || a; if (a > r.a) a = r.a; if (b < t.length) b = Math.max(r.a + r.u, t.lastIndexOf(' ', b));
+          
+  return `<button type="button" class="kSy" data-k="${kt.id}" data-j="${j}"><small>${y && y.n ? `Sayfa ${y.n}, ` : ''}${esc(kt.bolumler[r.i].ad)}</small>${a ? '…' : ''}${esc(t.slice(a, r.a))}<mark>${esc(t.slice(r.a, r.a + r.u))}</mark>${esc(t.slice(r.a + r.u, b))}${b < t.length ? '…' : ''}</button>`;
+};
+function araAc(kt, r, nereden) { // sonucun sayfasını açar, aranan yazıyı işaretler; nereden: geri dönülecek arama (true raf, 'kitap' fihrist)
+  const t = araMetin(kt, r), w = t.slice(0, r.a).split(' ').length - 1; araYer = kayan().scrollTop; aramada = nereden; kitap = kt; hazirla();
+  oku(araYaprak(kt, r, t), { i: r.i, p: r.p, w, ws: w + t.slice(r.a, r.a + r.u).split(' ').length - 1 });
 }
 function araBagla(donen) {
   const g = K.kq('#kAra'), yer = K.kq('#kSonuc'); let bekle = null;
@@ -329,14 +364,12 @@ function araBagla(donen) {
     const ciz = () => {
       const top = [...S.values()].reduce((t, x) => t + x.R.length, 0);
       yer.innerHTML = `<p class="kSo">${biten < liste.length ? `⏳ Kitapların içinde aranıyor (${biten} / ${liste.length})` : top ? `Kitapların içinde ${top.toLocaleString('tr-TR')} yerde geçiyor. Birine basınca o sayfa açılır.` : 'Kitapların içinde geçmiyor.'}${hata.length ? ` Açılamayan kitap: ${esc(hata.join(', '))}.` : ''}</p>${liste.filter((k) => S.get(k.id)?.R.length).map((k) => { const { kt, R } = S.get(k.id), n = araCok.get(k.id) || 3;
-        return `<section class="kSb"><h3>${esc(k.baslik)}<small>${R.length.toLocaleString('tr-TR')} yerde</small></h3>${R.slice(0, n).map((r, j) => { const t = r.p < 0 ? kt.bolumler[r.i].ad : kt.bolumler[r.i].par[r.p], y = kt.yaprak[araYaprak(kt, r, t)]; let a = Math.max(0, r.a - 60), b = Math.min(t.length, r.a + r.u + 80); if (a) a = t.indexOf(' ', a) + 1 || a; if (a > r.a) a = r.a; if (b < t.length) b = Math.max(r.a + r.u, t.lastIndexOf(' ', b));
-          return `<button type="button" class="kSy" data-k="${k.id}" data-j="${j}"><small>${y && y.n ? `Sayfa ${y.n}, ` : ''}${esc(kt.bolumler[r.i].ad)}</small>${a ? '…' : ''}${esc(t.slice(a, r.a))}<mark>${esc(t.slice(r.a, r.a + r.u))}</mark>${esc(t.slice(r.a + r.u, b))}${b < t.length ? '…' : ''}</button>`; }).join('')}${R.length > n ? `<button type="button" class="yBtn sade kDh" data-k="${k.id}">Daha fazla göster</button>` : ''}</section>`; }).join('')}`;
+        return `<section class="kSb"><h3>${esc(k.baslik)}<small>${R.length.toLocaleString('tr-TR')} yerde</small></h3>${R.slice(0, n).map((r, j) => araSatir(kt, r, j)).join('')}${R.length > n ? `<button type="button" class="yBtn sade kDh" data-k="${k.id}">Daha fazla göster</button>` : ''}</section>`; }).join('')}`;
     };
     yer.onclick = (e) => {
       const b = e.target.closest('button'); if (!b || no !== araNo) return; const id = +b.dataset.k;
       if (b.classList.contains('kDh')) { const n = araCok.get(id) || 3; araCok.set(id, n + 10); ciz(); const y = yer.querySelector(`.kSy[data-k="${id}"][data-j="${n}"]`); if (y) y.focus({ preventScroll: true }); return; }
-      const { kt, R } = S.get(id), r = R[+b.dataset.j], t = r.p < 0 ? kt.bolumler[r.i].ad : kt.bolumler[r.i].par[r.p], w = t.slice(0, r.a).split(' ').length - 1;
-      araYer = kayan().scrollTop; aramada = true; kitap = kt; hazirla(); oku(araYaprak(kt, r, t), { i: r.i, p: r.p, w, ws: w + t.slice(r.a, r.a + r.u).split(' ').length - 1 });
+      const { kt, R } = S.get(id); araAc(kt, R[+b.dataset.j], true);
     };
     ciz();
     await Promise.all(liste.map(async (k) => { try { const kt = await kitapYukle(k.id); if (!burada()) return; S.set(k.id, { kt, R: metindeBul(kt, D) }); } catch (e) { hata.push(k.baslik); } biten++; if (burada()) ciz(); }));
@@ -348,6 +381,34 @@ function araBagla(donen) {
   if (araQ) ara(true);
 }
 const araYaprak = (kt, r, t) => { const w = t.slice(0, r.a).split(' ').length - 1; return Math.max(0, kt.yaprak.findIndex((s) => s.par.some((x) => x.i === r.i && x.p === r.p && w >= x.w0 && w < x.w0 + x.t.split(' ').length))); };
+/* Kitapta ara: fihristin üstündeki arama yalnız açık kitapta arar. Yazınca fihristte uyan başlıklar kalır, altına kitabın içinde geçtiği yerler gelir */
+let kitQ = '', kitCok = 5; const BAS = 6; // BAS: ilk gösterilen fihrist başlığı
+function kitaptaAra(donen) {
+  const g = K.kq('#kAra'), yer = K.kq('#kSonuc'), govde = K.kq('#kGvd'), fi = K.kq('.kFi'), kt = kitap, satir = [...fi.children]; let no = 0, bekle = null, tum = false, R = [];
+  const adlar = satir.map((e) => { const b = e.querySelector('.b'); return b ? sade(b.textContent) : null; });
+  const ara = async (hemen) => {
+    const bu = ++no, q = kitQ.trim(), D = araDuzen(q), harf = q.replace(/[^\p{L}\p{N}]/gu, '').length; clearTimeout(bekle); K.kq('#kAraS').hidden = !kitQ;
+    govde.hidden = !!D; const ust = K.kq('#kBas');
+    if (!D) { satir.forEach((e) => (e.hidden = false)); ust.innerHTML = yer.innerHTML = ''; return; }
+    const adR = new RegExp(D.source); let n = 0; satir.forEach((e, k) => { const u = adlar[k] !== null && adR.test(adlar[k]); if (u) n++; e.hidden = !u || (!tum && n > BAS); });
+    ust.innerHTML = `<p class="kSo">${n ? `Fihristte ${n.toLocaleString('tr-TR')} başlıkta geçiyor.` : 'Fihristte bu adla başlık yok.'}</p>`;
+    const dahaB = !tum && n > BAS ? '<button type="button" class="yBtn sade kBh">Bütün başlıkları göster</button>' : '';
+    if (harf < 3) { yer.innerHTML = `${dahaB}<p class="kSo">Kitabın içinde aramak için en az 3 harf yaz.</p>`; return; }
+    if (!hemen) { yer.innerHTML = `${dahaB}<p class="kSo">⏳ Kitabın içinde aranıyor...</p>`; await new Promise((r) => (bekle = setTimeout(r, 300))); if (bu !== no || !yer.isConnected) return; }
+    R = metindeBul(kt, D);
+    yer.innerHTML = `${dahaB}<section class="kSb"><h3>Kitabın içinde<small>${R.length ? R.length.toLocaleString('tr-TR') + ' yerde' : 'geçmiyor'}</small></h3>${R.slice(0, kitCok).map((r, j) => araSatir(kt, r, j)).join('')}${R.length > kitCok ? '<button type="button" class="yBtn sade kDh">Daha fazla göster</button>' : ''}</section>`;
+  };
+  yer.onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.classList.contains('kBh')) { tum = true; return void ara(true); }
+    if (b.classList.contains('kDh')) { const n = kitCok; kitCok += 10; ara(true); const y = yer.querySelector(`.kSy[data-j="${n}"]`); if (y) y.focus({ preventScroll: true }); return; }
+    araAc(kt, R[+b.dataset.j], 'kitap');
+  };
+  g.oninput = () => { kitQ = g.value; kitCok = 5; tum = false; ara(); };
+  g.onkeydown = (e) => { if (e.key === 'Enter') { g.blur(); ara(true); } };
+  K.kq('#kAraS').onclick = () => { g.value = kitQ = ''; kitCok = 5; ara(); g.focus(); };
+  if (kitQ) { ara(true); if (donen) kayan().scrollTop = araYer; }
+}
 async function kitapAc(id, bastan, not) { // bastan: kalınan yere gitmeden fihristi açar; not: Notlarım sayfasını açar
   aramada = false;
   if (!kitap || kitap.id !== id) {
@@ -365,19 +426,20 @@ function hazirla() { // açılan kitabın kaydını tamamlar
     (x.not || []).forEach(notEtiket); });
 }
 /* Kitabın ana sayfası: basılı kitaptaki fihrist. Başlığa ya da sayfa numarasına basınca o yer açılır. Sayfa bilgisi olmayan kitapta liste bölümlerden kurulur */
-function icindekiler(donus) {
-  aramada = false;
+function icindekiler(donus) { // donus: 'ara' ise açılan sonuçtan aramaya dönülür
+  aramada = false; if (donus !== 'ara') { kitQ = ''; kitCok = 5; }
   const d = kd(kitap.id), ok = new Set(d.ok), F = kitap.bolumler.some((b) => b.sy && b.sy.length) && (window.KITAP_FIHRIST || {})[kitap.id];
   const L = F ? F.map(([ad, a, s]) => { if (!s) return { ad }; const y = s.map((x) => yerBul(x, ad)), h = y.find((x) => x && !x.n) || y.find(Boolean); return { ad, a, s, h }; })
     : kitap.gruplar.flatMap((g) => [...(g.alt ? [{ ad: g.ad + ': ' + g.alt }] : []), ...g.bol.map((i) => ({ ad: kitap.bolumler[i].ad, a: 0, s: [], h: { i, p: -1 } }))]);
   const son = L.findIndex((x) => x.h && x.h.i === d.son);
-  K.kartAc(`${K.ust()}<div class="kOz fi"><span><b>📖 ${esc(kitap.baslik)}</b><em>%${oran(d)}</em></span>${cubuk(d)}<small>${okundu(d)}</small></div><button class="gir genis kDv" id="kDv">${d.yp != null ? '▶ Kaldığım yerden okumaya devam et' : '📖 Okumaya başla'}</button><button type="button" class="gir ikinci genis kNg" id="kNg">🖍 Notlarım${(d.not || []).length ? ` (${d.not.length})` : ''}</button><div class="kUst fi"><h2>FİHRİST</h2></div>
-  <div class="kFi">${F ? '<span class="kNo">Sahîfe No:</span>' : ''}${L.map((x, k) => (!x.s ? `<h3>${esc(x.ad)}</h3>` : `<div class="kSt a${x.a}${k === son ? ' son' : ''}"><button class="b${x.h && x.h.p < 0 && ok.has(x.h.i) ? ' ok' : ''}" data-k="${k}">${esc(x.ad)}</button><i></i>${x.s.length ? `<span class="${x.s.length > 1 ? 'cok' : ''}">${x.s.map((s, j) => `<button class="n" data-s="${s}" data-k="${k}" aria-label="${esc(x.ad)}, sayfa ${s}">${s}${j + 1 < x.s.length ? ',' : ''}</button>`).join('')}</span>` : ''}</div>`)).join('')}</div>`, true);
+  K.kartAc(`${K.ust()}${araKutusu(kitQ, 'Bu kitapta ara', 'Bu kitapta ara: başlık ya da kitabın içinde geçen bir yazı')}<div id="kGvd"><div class="kOz fi"><span><b>📖 ${esc(kitap.baslik)}</b><em>%${oran(d)}</em></span>${cubuk(d)}<small>${okundu(d)}</small></div><button class="gir genis kDv" id="kDv">${d.yp != null ? '▶ Kaldığım yerden okumaya devam et' : '📖 Okumaya başla'}</button><button type="button" class="gir ikinci genis kNg" id="kNg">🖍 Notlarım${(d.not || []).length ? ` (${d.not.length})` : ''}</button><div class="kUst fi"><h2>FİHRİST</h2></div></div><div id="kBas" aria-live="polite"></div>
+  <div class="kFi">${F ? '<span class="kNo">Sahîfe No:</span>' : ''}${L.map((x, k) => (!x.s ? `<h3>${esc(x.ad)}</h3>` : `<div class="kSt a${x.a}${k === son ? ' son' : ''}"><button class="b${x.h && x.h.p < 0 && ok.has(x.h.i) ? ' ok' : ''}" data-k="${k}">${esc(x.ad)}</button><i></i>${x.s.length ? `<span class="${x.s.length > 1 ? 'cok' : ''}">${x.s.map((s, j) => `<button class="n" data-s="${s}" data-k="${k}" aria-label="${esc(x.ad)}, sayfa ${s}">${s}${j + 1 < x.s.length ? ',' : ''}</button>`).join('')}</span>` : ''}</div>`)).join('')}</div><div id="kSonuc" aria-live="polite"></div>`, true);
+  kitaptaAra(donus === 'ara');
   K.kq('#kNg').onclick = notlar;
   K.bagla();
   K.kq('#kDv').onclick = () => oku(kitap.yaprak[d.yp] ? d.yp : 0);
   K.kq('.kFi').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const x = L[+b.dataset.k], y = b.dataset.s && x.s.length > 1 ? yerBul(+b.dataset.s, x.ad) : x.h; if (y) oku(yaprakNo(y), y); };
-  const r = donus && K.kq('.kSt.son'); if (r) r.scrollIntoView({ block: 'center' });
+  const r = donus === true && K.kq('.kSt.son'); if (r) r.scrollIntoView({ block: 'center' });
 }
 /* Yaprak çevirme: yaprağın bütünü sağ kenardan kıvrılıp cilde doğru akar (yon 1 ileri, -1 geri: aynı hareketin tersi).
    Kıvrım çizgisi her karede hesaplanır: solunda yaprağın ön yüzü, üstüne katlanan kısımda arkası, sağında alttaki yaprak görünür. Gerçek sayfa altta hazırdır */
@@ -409,7 +471,7 @@ function cevir(yon, eski) {
 }
 /* Fosforlu kalem: çizilen yer kelime kelime tutulur. not: [{z: kimlik, c: [{i, p, a, b}] (paragraf ve kelime aralığı, b dahil), t: yazı}]. Kitap metni değişmez */
 let kalem = false;
-const resim = (x) => { const m = /^\[\[(s\d+-(\d+))\]\]$/.exec(x.t); return m && `<div class="kRs" data-y="${x.i}:${x.p}"><img src="${KOK}arsiv/${m[1]}.webp" alt="Sayfa ${m[2]}: basılı kitaptaki şekil, tablo ya da formül"></div>`; }; // [[s5-383]]: yazıya dökülemeyen yer, basılı sayfanın resmi
+const resim = (x) => { const m = /^\[\[(s\d+-(\d+)[b-f]?)\]\]$/.exec(x.t); return m && `<div class="kRs" data-y="${x.i}:${x.p}"><img src="${KOK}arsiv/${m[1]}.webp" alt="Sayfa ${m[2]}: basılı kitaptaki şekil, tablo ya da formül"></div>`; }; // [[s5-383]]: yazıya dökülemeyen yer, basılı sayfanın resmi
 const kelimeli = (x) => x.t.split(' ').map((w, j, d) => `<span data-w="${x.w0 + j}">${esc(w)}${j + 1 < d.length ? ' ' : ''}</span>`).join('');
 const notYeri = (o) => { const c = o.c[0]; return kitap.yaprak.findIndex((s) => s.par.some((x) => x.i === c.i && x.p === c.p && c.a >= x.w0 && c.a < x.w0 + x.t.split(' ').length)); };
 const yerW = (e) => { const [i, p] = e.parentNode.dataset.y.split(':'); return { i: +i, p: +p, w: +e.dataset.w }; };
@@ -457,7 +519,7 @@ function oku(k, y0, yon) { // k: yaprak; y0: açılınca gidilecek yer (yerBul);
   <div class="kIp" id="kIp" ${kalem ? '' : 'hidden'}>Yazının üstünden geçerek çiz. Silmek için çizdiğin yere dokun.</div>
   <article class="kOku" id="kOku" style="font-size:${YAZI[y]}px">${!ilk.dv && (ilk.p < 0 || buyuk(ilk.t)) ? '' : `<span class="kUs">${esc(kitap.bolumler[ilk.i].ad)}</span>`}${s.par.map(yazi).join('')}${s.n ? `<span class="kSn">– ${s.n} –</span>` : ''}</article>
   <div class="kAl"><button class="gir ikinci" id="kOn" ${k ? '' : 'disabled'}>‹ Önceki</button><button class="gir" id="kSo">✓ ${k + 1 < n ? 'Okudum, sonraki' : 'Kitabı bitirdim'}</button></div>${ok('sol', 'Önceki sayfa', 'M15 5l-7 7 7 7', k > 0)}${ok('sag', 'Sonraki sayfa', 'M9 5l7 7-7 7', k + 1 < n)}`, true);
-  K.kq('#kIc').onclick = () => (aramada ? ac(K, true) : icindekiler(true));
+  K.kq('#kIc').onclick = () => (aramada === 'kitap' ? icindekiler('ara') : aramada ? ac(K, true) : icindekiler(true));
   boya(); kalemBagla();
   const kl = (v) => { kalem = v; K.kq('#kKl').setAttribute('aria-pressed', v); K.kq('#kIp').hidden = !v; K.kq('#kOku').classList.toggle('cizer', v); }; kl(kalem); K.kq('#kKl').onclick = () => kl(!kalem);
   if (yon) { const kt = kayan(); kt.scrollTop = Math.min(kay, K.kq('.kAr').getBoundingClientRect().top + kt.scrollTop - (K.kutu ? kt.getBoundingClientRect().top : 0)); if (eski) cevir(yon, eski); }

@@ -101,8 +101,8 @@ function konfetiPatlat(n = 110, x = innerWidth / 2, y = innerHeight * 0.38) {
   }
 }
 
-/* Havai fişek: yarışma sonu gösterisi. Roketler alttan yükselir, farklı biçimlerde patlar.
-   Tipler: kasımpatı, çift renk, halka, söğüt (altın kuyruk), çıtır (yıldızlanan), yıldız, kalp. */
+/* Havai fişek: yarışma sonu gösterisi. Roketler kıvılcım saçarak yükselir, küre biçiminde patlar; ışıklar renk değiştirip iz bırakarak süzülür.
+   Tipler: krizantem, şakayık (çift renk), halka, söğüt ve palmiye (altın), çıtır (yıldızlanan), saçılan (parçalar yeniden patlar), kalp, lale. Sonda altın final. */
 let _fisek = null;
 function havaiFisek({ sure = 8000, yogun = 1 } = {}) {
   if (AZ_HAREKET()) yogun *= 0.5;
@@ -111,12 +111,20 @@ function havaiFisek({ sure = 8000, yogun = 1 } = {}) {
   cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:95;pointer-events:none';
   document.body.appendChild(cv);
   let W = 0, H = 0, dpr = 1;
-  const boyut = () => { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  const boyut = () => { dpr = Math.min(1.5, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); };
   boyut(); addEventListener('resize', boyut);
-  const RENK = ['#FF4D33', '#4FD1DC', '#F4C24E', '#C77DFF', '#FFFFFF', '#FF8FB1', '#7BE495', '#FFB347'];
-  const ALTIN = '#FFC94D', rnd = (a, b) => a + Math.random() * (b - a), sec = (l) => l[Math.floor(Math.random() * l.length)];
-  const TIP = ['kasimpati', 'kasimpati', 'cift', 'halka', 'sogut', 'citir', 'yildiz', 'kalp'];
-  const roket = [], kivilcim = [], olcek = Math.min(1.25, Math.max(0.55, Math.min(W, H) / 700));
+  const RENK = ['#FF5A3C', '#3FD8E8', '#FFC94D', '#B97BFF', '#FF7FB0', '#6BEB94', '#FF9A3D', '#6FA8FF'];
+  const ALTIN = '#FFC24A', KEHRIBAR = '#FF8A2B', rnd = (a, b) => a + Math.random() * (b - a), sec = (l) => l[Math.floor(Math.random() * l.length)];
+  const TIP = ['krizantem', 'krizantem', 'sakayik', 'sakayik', 'halka', 'sogut', 'palmiye', 'citir', 'sacilan', 'kalp', 'lale'];
+  const roket = [], kivilcim = [], EN_COK = 2600, olcek = Math.min(1.3, Math.max(0.55, Math.min(W, H) / 700));
+  const isikR = new Map(); // her renk için bir kez çizilen ışık topu: beyaz öz, renkli hâle
+  const isik = (renk) => {
+    if (!isikR.has(renk)) {
+      const c = document.createElement('canvas'), y = c.getContext('2d'), g = y.createRadialGradient(32, 32, 0, 32, 32, 32); c.width = c.height = 64;
+      g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.08, '#FFFFFF'); g.addColorStop(0.26, renk); g.addColorStop(0.4, renk + '77'); g.addColorStop(1, renk + '00'); y.fillStyle = g; y.fillRect(0, 0, 64, 64); isikR.set(renk, c);
+    }
+    return isikR.get(renk);
+  };
   const ses = (tur) => { if (!Ses.ac) return; try {
     const c = Ses._c(), t = c.currentTime;
     if (tur === 'fiss') { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(500, t); o.frequency.exponentialRampToValueAtTime(1500, t + 0.7); g.gain.setValueAtTime(0.025, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.75); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.8); return; }
@@ -126,53 +134,62 @@ function havaiFisek({ sure = 8000, yogun = 1 } = {}) {
     s.buffer = b; f.type = 'lowpass'; f.frequency.value = tur === 'cit' ? 6000 : rnd(500, 900); g.gain.value = tur === 'cit' ? 0.22 : 0.3;
     s.connect(f); f.connect(g); g.connect(c.destination); s.start(t);
   } catch (e) {} };
-  const firlat = () => {
-    const hx = rnd(W * 0.12, W * 0.88), hy = rnd(H * 0.12, H * 0.42);
-    roket.push({ x: hx + rnd(-W * 0.08, W * 0.08), y: H + 10, hx, hy, vy: -Math.sqrt(2 * 0.16 * (H + 10 - hy)), vx: 0, tip: sec(TIP), renk: sec(RENK) });
-    roket[roket.length - 1].vx = (hx - roket[roket.length - 1].x) / (Math.abs(roket[roket.length - 1].vy) / 0.16);
+  let sonTip = '';
+  const firlat = (tip, hx = rnd(W * 0.12, W * 0.88), hy = rnd(H * 0.12, H * 0.4)) => {
+    if (!tip) { do tip = sec(TIP); while (tip === sonTip); sonTip = tip; }
+    const vy = -Math.sqrt(2 * 0.16 * (H + 10 - hy)), bx = hx + rnd(-W * 0.08, W * 0.08);
+    roket.push({ x: bx, y: H + 10, hy, vy, vx: (hx - bx) / (-vy / 0.16), tip, renk: sec(RENK) });
     ses('fiss');
   };
-  const parca = (px, py, vx, vy, renk, o = {}) => kivilcim.push({ x: px, y: py, vx, vy, renk, omur: o.omur || rnd(55, 85), yas: 0, g: o.g ?? 0.045, surt: o.surt ?? 0.975, r: o.r || rnd(1.6, 2.6), citir: o.citir || false, iz: o.iz || false });
+  const parca = (px, py, vx, vy, renk, o = {}) => { if (kivilcim.length < EN_COK) kivilcim.push({ x: px, y: py, vx, vy, renk, renk2: null, omur: rnd(60, 90), yas: 0, g: 0.04, surt: 0.965, r: rnd(1.5, 2.3), citir: false, iz: 0, bol: 0, ...o }); };
+  const kure = (n, f) => { // yönler küre yüzeyine eşit dağılır; patlama düz bir daire değil, dolgun bir top görünür
+    const d = rnd(0, 7); for (let i = 0; i < n; i++) { const z = 1 - (2 * (i + 0.5)) / n, q = Math.sqrt(1 - z * z), a = i * 2.39996 + d, s = rnd(0.94, 1.04); f(Math.cos(a) * q * s, Math.sin(a) * q * s, i); }
+  };
+  const sekil = (r, noktalar, k) => noktalar.forEach(([a, b, renk]) => parca(r.x, r.y, a * k, b * k, renk, { g: 0.01, surt: 0.95, omur: rnd(82, 98), r: 2.4 }));
   const patlat = (r) => {
-    const v = rnd(3.2, 4.6) * olcek, n = Math.round(rnd(70, 110) * Math.min(1.2, yogun + 0.2));
-    const r2 = sec(RENK.filter((c) => c !== r.renk));
-    // parlama
-    kivilcim.push({ x: r.x, y: r.y, vx: 0, vy: 0, renk: '#FFFFFF', omur: 8, yas: 0, g: 0, surt: 1, r: 26 * olcek, flas: true });
-    if (r.tip === 'kasimpati' || r.tip === 'cift') for (let i = 0; i < n; i++) { const a = rnd(0, Math.PI * 2), h = v * Math.sqrt(Math.random()) * 1.15; parca(r.x, r.y, Math.cos(a) * h, Math.sin(a) * h, r.tip === 'cift' && h < v * 0.62 ? r2 : r.renk); }
-    else if (r.tip === 'halka') { const e = rnd(0.55, 1), d = rnd(0, Math.PI); for (let i = 0; i < 60; i++) { const a = (i / 60) * Math.PI * 2, cx = Math.cos(a) * v, cy = Math.sin(a) * v * e; parca(r.x, r.y, cx * Math.cos(d) - cy * Math.sin(d), cx * Math.sin(d) + cy * Math.cos(d), r.renk, { omur: 70 }); } for (let i = 0; i < 20; i++) { const a = rnd(0, Math.PI * 2), h = rnd(0, v * 0.35); parca(r.x, r.y, Math.cos(a) * h, Math.sin(a) * h, r2); } }
-    else if (r.tip === 'sogut') for (let i = 0; i < n; i++) { const a = rnd(0, Math.PI * 2), h = v * Math.sqrt(Math.random()); parca(r.x, r.y, Math.cos(a) * h, Math.sin(a) * h, ALTIN, { omur: rnd(110, 150), g: 0.03, surt: 0.965, iz: true, r: rnd(1.3, 2) }); }
-    else if (r.tip === 'citir') { for (let i = 0; i < n; i++) { const a = rnd(0, Math.PI * 2), h = v * Math.sqrt(Math.random()) * 1.1; parca(r.x, r.y, Math.cos(a) * h, Math.sin(a) * h, i % 3 ? '#FFFFFF' : r.renk, { citir: true, omur: rnd(60, 95) }); } setTimeout(() => ses('cit'), 700); }
-    else if (r.tip === 'yildiz' || r.tip === 'kalp') {
-      const m = r.tip === 'kalp' ? 90 : 75, k = v * 0.29, renk = r.tip === 'kalp' ? sec(['#FF4D6D', '#FF8FB1', '#FF4D33']) : sec([ALTIN, '#FFFFFF', '#4FD1DC']);
-      for (let i = 0; i < m; i++) {
-        const t = (i / m) * Math.PI * 2; let px, py;
-        if (r.tip === 'kalp') { px = 16 * Math.sin(t) ** 3; py = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)); px *= k / 4.2; py *= k / 4.2; }
-        else { const uc = 5, u = (t * uc) / (Math.PI * 2), f = u - Math.floor(u), R = 1 - 0.55 * (1 - Math.abs(1 - 2 * f)), a = t - Math.PI / 2; px = Math.cos(a) * R * k * 3.4; py = Math.sin(a) * R * k * 3.4; }
-        parca(r.x, r.y, px, py, renk, { g: 0.012, surt: 0.955, omur: rnd(70, 85), r: 2.3 });
-      }
+    const v = rnd(5, 6.6) * olcek, cok = Math.min(1.15, 0.45 + yogun * 0.5), n = Math.round(rnd(110, 150) * cok), r2 = sec(RENK.filter((c) => c !== r.renk)), { x: X, y: Y } = r;
+    kivilcim.push({ x: X, y: Y, vx: 0, vy: 0, renk: r.renk, omur: 16, yas: 0, g: 0, surt: 1, r: 150 * olcek, flas: true });
+    if (r.tip === 'krizantem') { kure(n, (a, b) => parca(X, Y, a * v, b * v, r.renk, { renk2: r2, iz: 1.6, omur: rnd(70, 95) })); kure(Math.round(n / 4), (a, b) => parca(X, Y, a * v * 0.38, b * v * 0.38, '#FFFFFF', { renk2: ALTIN, omur: rnd(50, 70) })); }
+    else if (r.tip === 'sakayik') { kure(n, (a, b) => parca(X, Y, a * v, b * v, r.renk, { r: rnd(2, 2.8) })); kure(Math.round(n / 2), (a, b) => parca(X, Y, a * v * 0.56, b * v * 0.56, r2, { r: rnd(1.8, 2.5) })); }
+    else if (r.tip === 'halka') {
+      const cember = (h, egim, d, renk) => { for (let i = 0; i < 54; i++) { const a = (i / 54) * Math.PI * 2, p = Math.cos(a) * h, q = Math.sin(a) * h * egim; parca(X, Y, p * Math.cos(d) - q * Math.sin(d), p * Math.sin(d) + q * Math.cos(d), renk, { omur: rnd(72, 84), iz: 1.2, r: 2.1 }); } }, d = rnd(-0.6, 0.6);
+      cember(v * 1.05, rnd(0.25, 0.45), d, r2); kure(Math.round(n / 2), (a, b) => parca(X, Y, a * v * 0.5, b * v * 0.5, r.renk));
+    }
+    else if (r.tip === 'sogut') kure(Math.round(n * 0.8), (a, b) => { const h = v * rnd(0.55, 1); parca(X, Y, a * h, b * h - 0.5, ALTIN, { renk2: KEHRIBAR, omur: rnd(130, 190), g: 0.05, surt: 0.968, iz: 1.7, r: rnd(1, 1.5), sac: 0.04 }); });
+    else if (r.tip === 'palmiye') for (let i = 0; i < 15; i++) { const a = (i / 15) * Math.PI * 2 + rnd(-0.1, 0.1), h = v * rnd(0.85, 1.1); parca(X, Y, Math.cos(a) * h, Math.sin(a) * h - 0.8, ALTIN, { renk2: KEHRIBAR, omur: rnd(105, 130), g: 0.045, surt: 0.965, iz: 3, r: 2.8, sac: 0.5 }); }
+    else if (r.tip === 'citir') { kure(n, (a, b, i) => parca(X, Y, a * v * rnd(0.6, 1), b * v * rnd(0.6, 1), i % 3 ? '#FFFFFF' : r.renk, { citir: true, omur: rnd(75, 115) })); setTimeout(() => ses('cit'), 700); }
+    else if (r.tip === 'sacilan') kure(16, (a, b) => parca(X, Y, a * v * 1.1, b * v * 1.1, r.renk, { omur: 34, iz: 2.4, r: 2.6, bol: r2 }));
+    else if (r.tip === 'kalp') { const c = sec(['#FF4D6D', '#FF7FB0', '#FF5A3C']); sekil(r, Array.from({ length: 84 }, (_, i) => { const t = (i / 84) * Math.PI * 2, h = i % 4 ? 1 : 0.6; return [(16 * Math.sin(t) ** 3 * h) / 16, (-(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * h) / 16, c]; }), v * 0.95); }
+    else { // lale: üç dilimli çanak, sap ve iki yaprak
+      const c = sec(['#FF4D3A', '#FFC24A']), p = [], cizgi = (l, m, renk) => { for (let i = 1; i < l.length; i++) for (let q = 0; q < m; q++) { const t = q / m; p.push([l[i - 1][0] + (l[i][0] - l[i - 1][0]) * t, l[i - 1][1] + (l[i][1] - l[i - 1][1]) * t, renk]); } };
+      cizgi([[-0.55, -1], [-0.6, -0.5], [-0.5, -0.12], [-0.25, 0.1], [0, 0.16], [0.25, 0.1], [0.5, -0.12], [0.6, -0.5], [0.55, -1], [0.27, -0.6], [0, -1.05], [-0.27, -0.6], [-0.55, -1]], 5, c);
+      cizgi([[0, 0.2], [0, 1.1]], 12, '#6BEB94'); cizgi([[0, 1], [-0.4, 0.75], [-0.6, 0.35], [-0.25, 0.6], [0, 1]], 5, '#6BEB94'); cizgi([[0, 1], [0.4, 0.75], [0.6, 0.35], [0.25, 0.6], [0, 1]], 5, '#6BEB94'); sekil(r, p, v);
     }
     ses('pat');
   };
-  let son = performance.now(), sonraki = 0, bitis = son + sure, kare = 0, durdu = false;
+  let son = performance.now(), sonraki = 0, final = false, kare = 0, durdu = false; const bitis = son + sure;
   const adim = (t) => {
     if (durdu) return;
-    const dt = Math.min(2.5, (t - son) / 16.67); son = t;
-    if (t < bitis && t >= sonraki) { const salvo = Math.random() < 0.22 * yogun ? 3 : 1; for (let i = 0; i < salvo; i++) setTimeout(firlat, i * 140); sonraki = t + rnd(380, 820) / Math.max(0.4, yogun); }
-    x.globalCompositeOperation = 'destination-out'; x.fillStyle = 'rgba(0,0,0,0.22)'; x.fillRect(0, 0, W, H);
-    x.globalCompositeOperation = 'lighter';
+    const dt = Math.min(2.5, Math.max(0, (t - son) / 16.67)); son = t;
+    if (t < bitis - 1500 && t >= sonraki) { const salvo = Math.random() < 0.25 * yogun ? 3 : 1; for (let i = 0; i < salvo; i++) setTimeout(() => durdu || firlat(), i * 160); sonraki = t + rnd(480, 900) / Math.max(0.4, yogun); }
+    if (!final && t >= bitis - 1300) { final = true; const m = W < 600 ? 3 : 5; for (let i = 0; i < m; i++) setTimeout(() => durdu || firlat(i % 2 ? 'krizantem' : 'sogut', W * (0.18 + (0.64 * i) / (m - 1)), H * (i % 2 ? 0.16 : 0.27)), i * 130); } // final: gökyüzünü kaplayan altın söğütler
+    x.globalCompositeOperation = 'destination-out'; x.globalAlpha = 1; x.fillStyle = `rgba(0,0,0,${1 - 0.87 ** dt})`; x.fillRect(0, 0, W, H);
+    x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';
     for (let i = roket.length - 1; i >= 0; i--) { const r = roket[i];
       r.x += r.vx * dt; r.y += r.vy * dt; r.vy += 0.16 * dt;
-      x.fillStyle = '#FFE9B0'; x.beginPath(); x.arc(r.x, r.y, 2.2, 0, 7); x.fill();
-      if (kare % 2 === 0) parca(r.x + rnd(-1, 1), r.y + 4, rnd(-0.3, 0.3), rnd(0.5, 1.4), '#FFB347', { omur: 22, g: 0.02, r: 1.3 });
+      x.globalAlpha = 1; x.drawImage(isik(ALTIN), r.x - 9, r.y - 9, 18, 18);
+      if (kare % 2 === 0) for (let q = 0; q < 2; q++) parca(r.x + rnd(-1, 1), r.y + 5, rnd(-0.5, 0.5), rnd(0.4, 1.8), ALTIN, { renk2: KEHRIBAR, omur: rnd(14, 30), g: 0.03, r: rnd(0.7, 1.2) });
       if (r.vy >= -0.6 || r.y <= r.hy) { patlat(r); roket.splice(i, 1); } }
-    for (let i = kivilcim.length - 1; i >= 0; i--) { const p = kivilcim[i];
-      p.yas += dt; if (p.yas >= p.omur) { kivilcim.splice(i, 1); continue; }
-      const ox = p.x, oy = p.y; p.vx *= p.surt ** dt; p.vy = p.vy * p.surt ** dt + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
-      let a = 1 - p.yas / p.omur; if (p.citir && p.yas > p.omur * 0.45) a *= Math.random() < 0.5 ? 1 : 0.1;
-      if (p.flas) { const gr = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2); gr.addColorStop(0, `rgba(255,255,255,${0.55 * a})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(p.x - p.r * 2, p.y - p.r * 2, p.r * 4, p.r * 4); continue; }
-      x.globalAlpha = Math.max(0, a);
-      if (p.iz) { x.strokeStyle = p.renk; x.lineWidth = p.r; x.beginPath(); x.moveTo(ox, oy); x.lineTo(p.x, p.y); x.stroke(); }
-      x.fillStyle = p.renk; x.beginPath(); x.arc(p.x, p.y, p.r * (0.6 + 0.4 * a), 0, 7); x.fill();
+    x.globalCompositeOperation = 'source-over'; // üst üste binen ışıklar beyazlaşmasın, rengi kalsın
+    for (let i = kivilcim.length - 1; i >= 0; i--) { const p = kivilcim[i], ox = p.x, oy = p.y;
+      p.yas += dt; if (p.yas >= p.omur) { kivilcim.splice(i, 1); if (p.bol) for (let q = 0; q < 7; q++) { const a = (q / 7) * Math.PI * 2 + p.x; parca(p.x, p.y, Math.cos(a) * 1.9 * olcek + p.vx * 0.3, Math.sin(a) * 1.9 * olcek + p.vy * 0.3, p.bol, { omur: rnd(38, 52), iz: 1 }); } continue; }
+      const f = p.surt ** dt, y = p.yas / p.omur; p.vx *= f; p.vy = p.vy * f + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.flas) { x.globalAlpha = 0.5 * (1 - y) ** 2; const R = p.r * (0.6 + 0.4 * y); x.drawImage(isik(p.renk), p.x - R, p.y - R, R * 2, R * 2); continue; }
+      let a = y < 0.5 ? 1 : 1 - ((y - 0.5) / 0.5) ** 1.6; if (p.citir && y > 0.35) a *= Math.random() < 0.45 ? 1 : 0.08; else if (y > 0.6) a *= rnd(0.65, 1); // sönerken titreşir
+      const renk = p.renk2 && y > 0.45 ? p.renk2 : p.renk;
+      if (p.iz) { x.globalAlpha = a * 0.75; x.strokeStyle = renk; x.lineWidth = p.iz * (1 - 0.5 * y); x.beginPath(); x.moveTo(ox, oy); x.lineTo(p.x, p.y); x.stroke(); }
+      if (p.sac && Math.random() < p.sac * dt) parca(p.x, p.y, rnd(-0.3, 0.3), rnd(0, 0.4), ALTIN, { omur: rnd(18, 36), g: 0.02, r: rnd(0.7, 1.1), citir: true });
+      const R = p.r * (y < 0.08 ? 5 : 3.6 - 1.2 * y); x.globalAlpha = a; x.drawImage(isik(renk), p.x - R, p.y - R, R * 2, R * 2);
     }
     x.globalAlpha = 1; kare++;
     if (t >= bitis && !roket.length && !kivilcim.length) return api.dur();
@@ -184,7 +201,7 @@ function havaiFisek({ sure = 8000, yogun = 1 } = {}) {
 }
 function havaiFisekDur() { if (_fisek) _fisek.dur(); }
 
-/* Kırmızı lalenin kuklası: lale-kukla.webp içindeki parçalar (baş, yüz, kollar, sap, bacaklar) ayrı ayrı oynar.
+/* Lale kuklaları. Kırmızı: lale-kukla.webp içindeki parçalar (baş, yüz, kollar, sap, bacaklar) ayrı ayrı oynar.
    Lale yerinde bir tur döner (yüz başın arkasına dolanır), çömelir, zıplar. Hareket burada hesaplanıp CSS'e çevrilir. */
 const Kukla = (() => {
   const W = 407, H = 520, N = 56, SURE = 2.9, PARCA = ['bas', 'yL', 'yM', 'yR', 'isik', 'kolL', 'kolR', 'sap', 'bacL', 'bacR'];
@@ -198,9 +215,9 @@ const Kukla = (() => {
     return { don, donus, zip, hop, comel, uza, sal, y: 21 * zip + 5 * hop + 2.5 * donus };
   };
   const r = (x) => +x.toFixed(2);
-  function kareler(ad, f) {
+  function kareler(ad, f, an_ = an) {
     let s = '', onceki = null;
-    for (let i = 0; i <= N; i++) { const v = f(an(i / N)), p = (100 * i) / N; if (onceki && v.yon !== onceki.yon) s += `${r(p - 0.02)}%{${onceki.css}}`; s += `${r(p)}%{${v.css}}`; onceki = v; } // yön değişince ara değer çizilmez
+    for (let i = 0; i <= N; i++) { const v = f(an_(i / N)), p = (100 * i) / N; if (onceki && v.yon !== onceki.yon) s += `${r(p - 0.02)}%{${onceki.css}}`; s += `${r(p)}%{${v.css}}`; onceki = v; } // yön değişince ara değer çizilmez
     return `@keyframes kk-${ad}{${s}}`;
   }
   function stil() {
@@ -228,18 +245,45 @@ const Kukla = (() => {
       + `\n${Object.keys(K).map((ad) => `.kukla .kk-${ad}{animation-name:kk-${ad};animation-duration:${SURE}s}`).join('')}`
       + '\n@media (prefers-reduced-motion:reduce){.kukla *{animation:none!important}.kukla .kk-arka,.kukla .ters .kk-isik{opacity:0}.kar .kGovde.kukla{animation:kNazikZipla 1.4s ease-in-out infinite}}';
   }
-  function hazirla() { if (hazir) return; hazir = true; const s = document.createElement('style'); s.textContent = stil(); document.head.append(s); new Image().src = KOK + 'karakter/lale-kukla.webp'; }
+  /* Sarı lale: gözleri açık (arada kırpar), dönmez; iki kez zıplar, kollarını inip kalkan kanat gibi çırpar */
+  const SW = 373, SSURE = 2.6, SPARCA = ['bas', 'gozL', 'gozR', 'isik', 'kolL', 'kolR', 'sap', 'bacL', 'bacR'];
+  const KOL = [[0, 0], [0.09, 1], [0.15, 1], [0.25, -0.12], [0.38, 0.85], [0.5, 1], [0.6, -0.12], [0.7, 0.85], [0.79, -0.12], [0.9, 0.35], [1, 0]]; // zaman, kol (0 yukarıda, 1 aşağıda)
+  const anS = (t) => {
+    const i = Math.max(1, KOL.findIndex((k) => k[0] >= t)), [a, x] = KOL[i - 1], [b, y] = KOL[i], kol = x + (y - x) * yum(a, b, t);
+    const zip = 0.72 * yay(0.17, 0.41, t) + yay(0.54, 0.86, t), comel = tepe(0.03, 0.12, 0.18, t) + tepe(0.4, 0.47, 0.55, t) + 0.8 * tepe(0.84, 0.89, 0.97, t);
+    return { kol, zip, comel, uza: tepe(0.16, 0.21, 0.3, t) + tepe(0.53, 0.59, 0.69, t), sal: Math.sin(4 * Math.PI * t), yana: Math.sin(2 * Math.PI * t), kirp: tepe(0.42, 0.45, 0.48, t) + tepe(0.93, 0.955, 0.985, t), y: 19 * zip };
+  };
+  function stilSari() {
+    const on = (x, y) => `transform-origin:${r((100 * x) / SW)}% ${r((100 * y) / H)}%`, don = (d) => (a) => ({ css: `transform:rotate(${r(d(a))}deg)` });
+    const goz = (a) => ({ css: `transform:scaleY(${r(Math.max(0.1, 1 - 0.92 * a.kirp + 0.06 * a.zip))})` });
+    const K = {
+      tum: (a) => ({ css: `transform:translateY(${r(-a.y)}%) rotate(${r(2.5 * a.yana)}deg) scale(${r(1 + 0.07 * a.comel - 0.04 * a.uza)},${r(1 - 0.11 * a.comel + 0.06 * a.uza)})` }),
+      kafa: (a) => ({ css: `transform:rotate(${r(4 * a.yana + 3 * a.zip)}deg) translateY(${r(1.6 * a.comel - 0.8 * a.uza)}%)` }),
+      gozL: goz, gozR: goz,
+      kolL: don((a) => -66 * a.kol + 3 * a.sal), kolR: don((a) => 66 * a.kol + 3 * a.sal),
+      bacL: don((a) => 30 * a.zip + 5 * a.comel), bacR: don((a) => 2 * a.sal + 20 * a.zip - 6 * a.comel),
+      isik: (a) => ({ css: `transform:scale(${r(0.75 + 0.3 * a.zip)});opacity:${r(Math.min(1, 2.2 * a.zip))}` }),
+      golge: (a) => ({ css: `transform:scale(${r(1 - 0.02 * a.y + 0.1 * a.comel)});opacity:${r(1 - 0.028 * a.y)}` }),
+    }, ORTA = { tum: [165, 518], kafa: [186, 268], gozL: [129, 160], gozR: [241, 182], kolL: [184, 350], kolR: [206, 358], bacL: [193, 385], bacR: [198, 382], isik: [300, 90] };
+    return Object.entries(K).map(([ad, f]) => kareler('s-' + ad, f, anS)).join('\n')
+      + `\n.kar .kGovde.kukla.sari{aspect-ratio:${SW}/${H}}.kukla.sari i{background-image:url("${new URL(KOK + 'karakter/lale-sari-kukla.webp', location.href)}")}`
+      + SPARCA.map((ad, i) => `.kukla.sari i.p-${ad}{background-position:${(i % 5) * 25}% ${i < 5 ? 0 : 100}%}`).join('') + '.kukla.sari .kk-golge{inset:auto 38% -2% 26%}'
+      + Object.keys(K).map((ad) => `.kukla.sari .kk-${ad}{${ORTA[ad] ? on(...ORTA[ad]) + ';' : ''}animation-name:kk-s-${ad};animation-duration:${SSURE}s}`).join('')
+      + '\n@media (prefers-reduced-motion:reduce){.kukla.sari *{animation:none!important}}';
+  }
+  function hazirla() { if (hazir) return; hazir = true; const s = document.createElement('style'); s.textContent = stil() + stilSari(); new Image().src = KOK + 'karakter/lale-sari-kukla.webp'; document.head.append(s); new Image().src = KOK + 'karakter/lale-kukla.webp'; }
   addEventListener('load', () => setTimeout(hazirla, 1500)); // ilk doğru cevapta parçalar inmiş olsun
   const p = (ad) => `<i class="kk-${ad} p-${ad}"></i>`;
-  return { html() { hazirla(); return `<div class="kGovde kukla" aria-hidden="true"><b class="kk-golge"></b><div class="kk-tum"><div class="kk-kollar">${p('kolL')}${p('kolR')}</div><div class="kk-govde">${p('bacR')}${p('bacL')}<i class="p-sap"></i></div><div class="kk-kafa"><i class="p-bas"></i><div class="kk-arka"><i class="p-bas ters"></i></div><div class="kk-yuz">${p('yL')}${p('yM')}${p('yR')}</div></div>${p('isik')}<div class="ters">${p('isik')}</div></div></div>`; } };
+  return { sari() { hazirla(); return `<div class="kGovde kukla sari" aria-hidden="true"><b class="kk-golge"></b><div class="kk-tum">${p('kolL')}${p('kolR')}${p('bacL')}${p('bacR')}<i class="p-sap"></i><div class="kk-kafa"><i class="p-bas"></i>${p('gozL')}${p('gozR')}</div>${p('isik')}</div></div>`; },
+    html() { hazirla(); return `<div class="kGovde kukla" aria-hidden="true"><b class="kk-golge"></b><div class="kk-tum"><div class="kk-kollar">${p('kolL')}${p('kolR')}</div><div class="kk-govde">${p('bacR')}${p('bacL')}<i class="p-sap"></i></div><div class="kk-kafa"><i class="p-bas"></i><div class="kk-arka"><i class="p-bas ters"></i></div><div class="kk-yuz">${p('yL')}${p('yM')}${p('yR')}</div></div>${p('isik')}<div class="ters">${p('isik')}</div></div></div>`; } };
 })();
 
 /* ---------- Hareketli karakterler (Dersevim logosundan, kullanıcının çizimleri): kırmızı ve sarı lale.
    durum: selam | sevinc (kendi etrafında dönüp zıplar) | uzgun (sarı, gözleri dolar, yaş süzülür) | dans ---------- */
 function karakter(ad, durum = 'selam', balon = '', ek = '') {
-  const dosya = ad === 'sari' ? (durum === 'uzgun' ? 'lale-sari-uzgun' : 'lale-sari') : 'lale-kirmizi';
-  if (ad === 'kirmizi' && (durum === 'sevinc' || durum === 'dans')) return `<div class="kar k-kirmizi k-${durum} ${ek}">${balon ? `<div class="kBalon">${esc(balon)}</div>` : ''}${Kukla.html()}</div>`;
-  return `<div class="kar k-${ad} k-${durum} ${ek}">${balon ? `<div class="kBalon">${esc(balon)}</div>` : ''}<div class="kGovde"><img src="${KOK}karakter/${dosya}.png" alt="" draggable="false">${durum === 'uzgun' ? '<i class="yas y1"></i><i class="yas y2"></i><i class="yas y3"></i>' : ''}</div></div>`;
+  const dosya = ad === 'sari' ? (durum === 'uzgun' ? 'lale-sari-uzgun.png' : 'lale-sari-acik.webp') : 'lale-kirmizi.png';
+  if (durum === 'sevinc' || durum === 'dans') return `<div class="kar k-kirmizi k-${durum} ${ek}">${balon ? `<div class="kBalon">${esc(balon)}</div>` : ''}${ad === 'sari' ? Kukla.sari() : Kukla.html()}</div>`;
+  return `<div class="kar k-${ad} k-${durum} ${ek}">${balon ? `<div class="kBalon">${esc(balon)}</div>` : ''}<div class="kGovde"><img src="${KOK}karakter/${dosya}" alt="" draggable="false">${durum === 'uzgun' ? '<i class="yas y1"></i><i class="yas y2"></i><i class="yas y3"></i>' : ''}</div></div>`;
 }
 
 /* uzunluğu koruyan arama biçimi: Türkçe küçük harf, şapkasız (nemâz = nemaz) */
