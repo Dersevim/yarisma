@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap">
 <style>
-:root{--bg1:#0E6B75;--bg2:#14899A;--ink:#12302F;--bz:#FAF7EE;--card:var(--bz);--muted:#5E6F70;--ok:#22A06B;--bad:#E42E16;--disp:"Baloo 2",system-ui,sans-serif;--body:"Nunito",system-ui,sans-serif}
+:root{--bg1:#0E6B75;--bg2:#14899A;--ink:#12302F;--bz:#FCFAF5;--card:var(--bz);--muted:#5E6F70;--ok:#22A06B;--bad:#E42E16;--disp:"Baloo 2",system-ui,sans-serif;--body:"Nunito",system-ui,sans-serif}
 input,select,textarea{background-color:var(--bz)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;min-height:100%}
@@ -867,19 +867,20 @@ input:focus-visible{outline:none}
   .Y .anaS h2{font:800 32px/1.2 var(--disp);margin:0;color:#fff;text-align:center;overflow-wrap:anywhere}
   /* asılı tabelalar: ::before ahşap çerçeveli levha, ::after çivi ve ip; levha çividen sallanır */
   .Y .anaK{--ip:34px;display:flex;flex-wrap:wrap;justify-content:center;gap:22px 34px;margin:auto;max-width:812px;padding:10px 4px 16px}
-  .Y .anaK button{--r:#BDE3DF;position:relative;isolation:isolate;flex:none;width:244px;height:calc(var(--ip) + 92px);box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:var(--ip) 18px 0 20px;border:0;background:none;color:var(--ink);cursor:pointer;text-align:left;transform-origin:50% 6px;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
-  .Y .anaK button::before{content:"";position:absolute;z-index:-1;inset:var(--ip) 0 0;box-sizing:border-box;border:8px solid transparent;border-radius:14px;background:linear-gradient(170deg,color-mix(in srgb,var(--r) 55%,#fff),var(--r) 60%) padding-box,repeating-linear-gradient(3deg,rgba(70,38,10,.22) 0 1px,rgba(70,38,10,0) 1px 5px) border-box,linear-gradient(180deg,#E6C292,#C99A62) border-box;box-shadow:inset 0 0 0 1px rgba(110,70,30,.4),0 3px 0 #A2743F,0 14px 18px rgba(3,34,40,.36)}
+  .Y .anaK button{--r:#0E6B75;position:relative;isolation:isolate;flex:none;width:244px;height:calc(var(--ip) + 92px);box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:var(--ip) 18px 0 20px;border:0;background:none;color:#fff;cursor:pointer;text-align:left;transform-origin:50% 6px;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+  .Y .anaK button::before{content:"";position:absolute;z-index:-1;inset:var(--ip) 0 0;box-sizing:border-box;border:8px solid transparent;border-radius:14px;background:repeating-linear-gradient(3deg,rgba(70,38,10,.22) 0 1px,rgba(70,38,10,0) 1px 5px) border-box,linear-gradient(180deg,#D09A5C,#9A6430) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0)}
+  .Y .anaK .lvh{position:absolute;z-index:-1;inset:var(--ip) 0 0;box-sizing:border-box;border:8px solid transparent;border-radius:14px;background:linear-gradient(170deg,color-mix(in srgb,color-mix(in srgb,var(--r) 84%,#fff) 78%,transparent),color-mix(in srgb,var(--r) 78%,transparent) 60%) padding-box;box-shadow:0 3px 0 #6E441C,0 14px 18px rgba(3,34,40,.36)} /* levha hafif saydam: arkadaki desen görünür */
   .Y .anaK button::after{content:"";position:absolute;z-index:-2;left:0;right:0;top:0;height:calc(var(--ip) + 6px);background:radial-gradient(circle at 50% 6px,#FFF4D6 0 2px,#C9A14A 2.5px 5.5px,rgba(0,0,0,0) 6px),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath d='M16 40 50 6 84 40' fill='none' stroke='%23E8CF9F' stroke-width='3' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
-  .Y .anaK button:nth-child(6n+2){--r:#F8CABF}.Y .anaK button:nth-child(6n+3){--r:#C6D9F4}.Y .anaK button:nth-child(6n+4){--r:#C8E8CC}.Y .anaK button:nth-child(6n+5){--r:#FAE3AC}.Y .anaK button:nth-child(6n){--r:#DECFF1}
+  .Y .anaK button:nth-child(6n+2){--r:#A8361F}.Y .anaK button:nth-child(6n+3){--r:#2F568F}.Y .anaK button:nth-child(6n+4){--r:#23784E}.Y .anaK button:nth-child(6n+5){--r:#8A5A00}.Y .anaK button:nth-child(6n){--r:#6A4590}
   .Y .anaK button span{flex:none;font-size:38px;line-height:1}
-  .Y .anaK button b{flex:1;min-width:0;font:800 19px/1.2 var(--disp)}
+  .Y .anaK button b{flex:1;min-width:0;font:800 19px/1.2 var(--disp);text-shadow:0 1px 2px rgba(0,0,0,.35)}
   .Y .anaK button:hover{transform:rotate(-2.5deg)}
   .Y .anaK button:active{transform:rotate(1.5deg)}
   .Y .anaK button:focus-visible{outline:4px solid #F2B632;outline-offset:3px;border-radius:14px}
   .Y .anaK .mRozet{position:absolute;top:calc(var(--ip) - 9px);right:-7px;font-style:normal;background:#C42812;color:#fff;font:800 14px var(--body);min-width:28px;height:28px;border-radius:14px;display:grid;place-items:center;padding:0 6px;box-sizing:border-box;box-shadow:0 0 0 2px #fff}
   .Y .anaK .mRozet[hidden]{display:none}
   @media(min-width:700px) and (max-width:900px){.Y .anaK{gap:20px}.Y .anaK button{width:calc((100% - 40px)/3);padding-left:16px;padding-right:12px;gap:9px}.Y .anaK button b{font-size:17px}}
-  @media(max-width:699px){.Y .anaS h2{font-size:24px}.Y .anaK{--ip:24px;gap:12px 14px;margin:0;padding:6px 6px 16px}.Y .anaK button{width:calc((100% - 14px)/2);height:calc(var(--ip) + 72px);gap:8px;padding:var(--ip) 11px 0 13px}.Y .anaK button::before{border-width:6px;border-radius:11px}.Y .anaK button span{font-size:28px}.Y .anaK button b{font-size:15.5px}}
+  @media(max-width:699px){.Y .anaS h2{font-size:24px}.Y .anaK{--ip:24px;gap:12px 14px;margin:0;padding:6px 6px 16px}.Y .anaK button{width:calc((100% - 14px)/2);height:calc(var(--ip) + 72px);gap:8px;padding:var(--ip) 11px 0 13px}.Y .anaK button::before,.Y .anaK .lvh{border-width:6px;border-radius:11px}.Y .anaK button span{font-size:28px}.Y .anaK button b{font-size:15.5px}}
   @media(max-width:379px){.Y .anaK button b{font-size:14px}}
   @media(prefers-reduced-motion:reduce){.Y .anaK button{transition:none}.Y .anaK button:hover,.Y .anaK button:active{transform:none}}
 .Y .pkart.kodK{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
@@ -899,7 +900,7 @@ input:focus-visible{outline:none}
 <script src="../sayfalar.js?v=fc86e644"></script>
 <script src="../kitap.js?v=1bb47b27"></script>
 <script src="../oyuncu.js?v=2a9177a9"></script>
-<script src="../yonetici.js?v=39595c7e"></script>
+<script src="../yonetici.js?v=02595d90"></script>
 <script>
 /* Giriş: herkes ana adresten girer; yönetici bilgileri tanınırsa /yonetici açılır */
 const LOGO = `<div class="logo" aria-hidden="true"><img src="${KOK}logo.png" alt=""></div>`;

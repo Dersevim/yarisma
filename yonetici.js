@@ -89,7 +89,7 @@ function hesapIsaret() { const b = $('#hesapB'); if (!b) return; b.hidden = fals
 function anaSayfa() {
   PS.sayfa = 'ana'; hesapIsaret(); document.documentElement.classList.remove('menuacik');
   const K = SAYFALAR.filter((m) => sayfaIzin(m[0]));
-  E.innerHTML = `<div class="anaS"><h2>${BEN.ad ? `Hoş geldin, ${esc(BEN.ad)}` : 'Yönetim paneli'}</h2><nav class="anaK" aria-label="Bölümler">${K.map(([k, i, a]) => `<button data-s="${k}"><span aria-hidden="true">${i}</span><b>${a}</b>${k === 'sinif' ? `<em class="mRozet" id="mTalep" ${talepSay() ? '' : 'hidden'}>${talepSay() || ''}</em>` : ''}</button>`).join('')}</nav></div>`;
+  E.innerHTML = `<div class="anaS"><h2>${BEN.ad ? `Hoş geldin, ${esc(BEN.ad)}` : 'Yönetim paneli'}</h2><nav class="anaK" aria-label="Bölümler">${K.map(([k, i, a]) => `<button data-s="${k}"><i class="lvh"></i><span aria-hidden="true">${i}</span><b>${a}</b>${k === 'sinif' ? `<em class="mRozet" id="mTalep" ${talepSay() ? '' : 'hidden'}>${talepSay() || ''}</em>` : ''}</button>`).join('')}</nav></div>`;
   E.querySelector('.anaK').onclick = (e) => { const b = e.target.closest('button'); if (b) { PS.uye = null; panel(b.dataset.s); } };
   if (!PS.bankaHazir || !PS.gecmis) ilkYuk = ilkYuk || veriYukle().catch(() => {}).finally(() => (ilkYuk = null)); else if (yon()) talepYukle(); // veriler kutuya basılmadan yüklenmeye başlar
 }
