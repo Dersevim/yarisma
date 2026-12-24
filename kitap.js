@@ -6,6 +6,7 @@ const CSS = `
 /* Kitaplık: oymalı ahşap dolap. --sut yivli direk, --yan sağ dış yüz, --duv içeride görünen sol duvar, --thk raf kalınlığı */
 .G .kRaf{--sut:36px;--yan:14px;--duv:20px;--thk:17px;--yv:6px;--ah:#A05540;position:relative;isolation:isolate;box-sizing:border-box;margin:8px 0 26px;padding:0 calc(var(--sut) + var(--yan)) 0 var(--sut);container-type:inline-size}
 .G .kRaf.dar{--sut:17px;--yan:6px;--duv:9px;--thk:13px;--yv:3px;margin-inline:-10px}
+.G .kart:has(.kRaf){background:rgba(250,236,208,.93)}
 .G .kDol{position:absolute;z-index:-1;inset:20px 0 14px}.G .kDol>*{position:absolute;top:0;bottom:0}
 .G .kDol .ic{left:var(--sut);right:calc(var(--sut) + var(--yan));background:linear-gradient(90deg,#4A2018,#6B3225 calc(var(--duv) - 1px),#3E1A12 var(--duv),rgba(62,26,18,0) calc(var(--duv) + 26px)),linear-gradient(270deg,rgba(50,18,10,.6),rgba(50,18,10,0) 30px),#874537;box-shadow:inset 0 0 0 1px #3E1A12}
 .G .kDol .dir{width:var(--sut);background:linear-gradient(90deg,#C27A63 0 1px,rgba(255,255,255,0) 2px calc(100% - 3px),#5E2A1E calc(100% - 1px)),repeating-linear-gradient(90deg,#6E3426 0 1px,#7F3E2E calc(var(--yv)*.45),#B96E57 calc(var(--yv)*.85),#C88570 var(--yv),#A05540 calc(var(--yv) + 1px) calc(var(--yv)*1.5)) calc(var(--yv)*.8) 0/calc(100% - var(--yv)*1.6) 100% no-repeat,var(--ah)}
@@ -21,8 +22,8 @@ const CSS = `
 .G .kTab{margin-top:-1px}.G .kTab i:nth-child(1){height:8px;margin:0 -4px}.G .kTab i:nth-child(2){height:26px;margin:0 -9px;border-radius:0 0 2px 2px}
 .G .kTab::before,.G .kTab::after{content:"";position:absolute;z-index:1;bottom:-3px;height:33px;width:calc(var(--sut) + 12px);left:-12px;border-radius:2px;background:linear-gradient(90deg,#CD8A74 0 1px,rgba(255,255,255,0) 2px calc(100% - 2px),#4E2015),linear-gradient(#DDA18C 0 1px,#BC735C 2px 7px,#7E3E2D 8px,#A85C46 10px,#8C4735 90%,#5E2A1D)}
 .G .kTab::after{left:auto;right:calc(var(--yan) - 6px)}.G .kRaf.dar .kTab i:nth-child(1){height:6px;margin:0 -2px}.G .kRaf.dar .kTab i:nth-child(2){height:18px;margin:0 -5px}.G .kRaf.dar .kTab::before,.G .kRaf.dar .kTab::after{height:24px;width:calc(var(--sut) + 7px);left:-7px}.G .kRaf.dar .kTab::after{left:auto;right:calc(var(--yan) - 3px)}
-.G .kSira{position:relative;display:flex;align-items:flex-end;gap:var(--ar,12px);padding:26px 8px 7px calc(var(--duv) + 4px);margin-bottom:var(--thk);background:linear-gradient(rgba(36,10,4,.62),rgba(36,10,4,.2) 22px,rgba(36,10,4,0) 58px)}
-.G .kKem+.kSira{padding-top:52px}.G .kRaf.dar .kSira{padding:17px 4px 5px calc(var(--duv) + 2px)}.G .kRaf.dar .kKem+.kSira{padding-top:31px}
+.G .kSira{position:relative;display:flex;align-items:flex-end;gap:var(--ar,12px);padding:26px 12px 7px calc(var(--duv) + 4px);margin-bottom:var(--thk);background:linear-gradient(rgba(36,10,4,.62),rgba(36,10,4,.2) 22px,rgba(36,10,4,0) 58px)}
+.G .kKem+.kSira{padding-top:52px}.G .kRaf.dar .kSira{padding:17px 8px 5px calc(var(--duv) + 2px)}.G .kRaf.dar .kKem+.kSira{padding-top:31px}
 .G .kSira::before,.G .kAc::before{content:"";position:absolute;left:0;right:0;bottom:0;height:18px;clip-path:polygon(0 100%,var(--duv) 0,100% 0,100% 100%);background:linear-gradient(#7A3D2D,#B87059)}
 .G .kRaf.dar .kSira::before,.G .kRaf.dar .kAc::before{height:12px}
 .G .kSira::after,.G .kAc::after{content:"";position:absolute;z-index:1;left:calc(-1*var(--sut) - 4px);right:calc(-1*var(--sut) - var(--yan) - 4px);top:100%;height:var(--thk);background:linear-gradient(90deg,rgba(0,0,0,0) calc(100% - var(--yan)),#3A140B calc(100% - var(--yan)),rgba(50,18,8,.42) calc(100% - var(--yan) + 2px)),linear-gradient(#E3AC98 0 1px,#C07860 2px,#AD614B 48%,#5E2A1D 52%,#B06650 58%,#954E3B 82%,#4E2015)}
