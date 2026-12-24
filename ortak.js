@@ -352,6 +352,16 @@ Object.assign(YerelDB, {
     d.uyeler.splice(i, 1); const yy = this._yy(); delete yy.yard[p_id]; this._yyz(yy); Object.keys(d.oturum).forEach((t) => { if (d.oturum[t].id === p_id) delete d.oturum[t]; }); this._uy(d); },
   uye_sifre_degistir({ p_token, p_eski, p_yeni }) { const d = this._u(), u = this._ub(d, p_token); if (u.sifre !== p_eski) throw new Error('Şu anki şifren yanlış'); if (String(p_yeni || '').length < 4) throw new Error('Yeni şifre en az 4 karakter olmalı');
     u.sifre = p_yeni; Object.keys(d.oturum).forEach((t) => { if (d.oturum[t].id === u.id && t !== p_token) delete d.oturum[t]; }); this._uy(d); },
+  /* Yanlışlarım: yarışmacının bütün yanlışları; "öğrendim" işareti son yanlıştan yeniyse geçerli */
+  uye_yanlislar({ p_token }) { const db = this._u(), u = this._ub(db, p_token), d = this._o(), b = this._b(), isr = (db.ogrendi || {})[u.id] || {}, g = {};
+    d.cev.filter((c) => c.uye === u.kod).forEach((c) => { const x = (g[c.soru] ||= { soru: c.soru, konu: c.konu, kez: 0, son_yanlis: null, son_dogru: null }); if (c.dogru_mu) { if (!x.son_dogru || c.tarih > x.son_dogru) x.son_dogru = c.tarih; } else { x.kez++; if (!x.son_yanlis || c.tarih > x.son_yanlis) x.son_yanlis = c.tarih; } });
+    return Object.values(g).filter((x) => x.kez).map((x) => { const q = b.sorular.find((s) => s.metin === x.soru), k = q && b.konular.find((z) => z.id === q.konu_id);
+      return { ...x, konu: k ? k.ad : x.konu, dogru: q ? q.dogru : null, yanlislar: q ? q.yanlislar : [], aciklama: q ? q.aciklama : null, ogrendi: !!isr[x.soru] && isr[x.soru] > x.son_yanlis }; }).sort((a, z) => String(z.son_yanlis).localeCompare(String(a.son_yanlis)) || z.kez - a.kez); },
+  /* Kitaplarım: öğrenciye açılan kaynaklar (deneme modunda eşitleme dosyasındaki ogrenci işareti) */
+  _kit() { return ((window._esitleme || {}).kaynaklar || []).filter((k) => k.ogrenci); },
+  uye_kitaplar({ p_token }) { this._ub(this._u(), p_token); return this._kit().map(({ id, baslik, aciklama }) => ({ id, baslik, aciklama })); },
+  async uye_kitap({ p_token, p_id }) { this._ub(this._u(), p_token); if (!this._kit().some((k) => k.id === p_id)) throw new Error('Kitap bulunamadı'); const k = await this.kaynak_getir({ p_id }); return k && { id: k.id, baslik: k.baslik, metin: k.metin }; },
+  uye_ogrendi({ p_token, p_soru, p_ogrendi }) { const db = this._u(), u = this._ub(db, p_token), m = ((db.ogrendi ||= {})[u.id] ||= {}); if (p_ogrendi) m[p_soru] = new Date().toISOString(); else delete m[p_soru]; this._uy(db); },
   uye_cikis({ p_token }) { const d = this._u(); delete d.oturum[p_token]; this._uy(d); },
   uye_gecmis({ p_token }) {
     const u = this._ub(this._u(), p_token), d = this._o(), sorular = (this._b().sorular || []);

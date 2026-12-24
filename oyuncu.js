@@ -149,7 +149,7 @@ function son(m) {
   E.innerHTML = `<div class="kIkili">${karakter('kirmizi', 'dans', madalya + ' Tebrikler!')}${karakter('sari', 'dans')}</div><h1>Yarışma bitti!</h1>${rz.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${rz.map((x) => `<span class="pill pop">${esc(x)}</span>`).join('')}</div>` : ''}
   ${r ? `<div class="rank">${r[3]}.</div><div class="pill">${r[2]} puan, ${r[6] || 0} doğru</div>` : ''}
   <p>Katıldığın için teşekkürler!</p>
-  ${ben.uye ? '<button class="gbtn" id="sGecmis">📜 Geçmişimi gör</button>' : '<button class="gbtn" id="sKayit">✨ Hesap oluştur, sonraki yarışmaların saklansın</button>'}${liste(m)}`;
+  ${ben.uye ? '<button class="gbtn" id="sGecmis">🌷 Benim sayfama git</button>' : '<button class="gbtn" id="sKayit">✨ Hesap oluştur, sonraki yarışmaların saklansın</button>'}${liste(m)}`;
   const g = $('#sGecmis'), k = $('#sKayit');
   if (g) g.onclick = () => { birak(); havaiFisekDur(); Hesap.gecmis(); };
   if (k) k.onclick = () => { birak(); havaiFisekDur(); Hesap.kayit(); };
@@ -164,7 +164,8 @@ function uyeYaz(u, hat) { try { localStorage.removeItem(UYE_KEY); sessionStorage
 function uyeTazele(u) { try { const yer = localStorage.getItem(UYE_KEY) ? localStorage : sessionStorage; yer.setItem(UYE_KEY, JSON.stringify(u)); } catch (e) {} }
 const HS = { geri: null, dogrulandi: false, kod: '' };
 const kq = (s) => APP.querySelector(s);
-function kartAc(ic, genis) { APP.className = 'G' + (genis ? ' H' : ''); document.title = 'Bilgi Yarışması'; APP.innerHTML = `<div class="kart" id="kart">${LOGO}${ic}</div>`; scrollTo(0, 0); }
+let kartNo = 0; // geç gelen veri başka ekranın üstüne yazmasın diye
+function kartAc(ic, genis) { kartNo++; APP.className = 'G' + (genis ? ' H' : ''); document.title = 'Bilgi Yarışması'; APP.innerHTML = `<div class="kart" id="kart">${LOGO}${ic}</div>`; scrollTo(0, 0); return kartNo; }
 function hataVer(t) { const e = kq('#err'); if (!e) return; e.textContent = t; const c = kq('#kart'); c.classList.remove('salla'); void c.offsetWidth; c.classList.add('salla'); }
 function rastgeleAv() { return AVATAR[Math.floor(Math.random() * AVATAR.length)]; }
 function avIzgara(av) { return `<div class="av" id="avs">${AVATAR.map((a) => `<button type="button" data-a="${a}" class="${a === av ? 'on' : ''}">${a}</button>`).join('')}</div>`; }
@@ -191,7 +192,7 @@ function yolSec(hata) {
 /* 2) Kayıt ol */
 function kayit(hata) {
   let av = rastgeleAv(), elle = false;
-  kartAc(`<h1>Kayıt ol</h1><p class="alt">Bir kere kaydol, geçmişini her zaman gör</p>
+  kartAc(`<h1>Kayıt ol</h1><p class="alt">Bir kere kaydol, kendi sayfan olsun</p>
   <form id="fm" autocomplete="on">
     <label class="lbl" for="ad">İsmin</label>
     <div class="fld"><span>👤</span><input id="ad" maxlength="16" placeholder="ör. Zeynep" autocomplete="nickname"></div>
@@ -218,7 +219,7 @@ function kayit(hata) {
     if (ku.length < 3) return hataVer('Kullanıcı adı en az 3 harf olmalı');
     if (pw.length < 4) return hataVer('Şifre en az 4 karakter olmalı');
     const b = kq('#git'); b.disabled = true; b.textContent = 'Kaydediliyor...';
-    try { const hat = kq('#hat').checked, u = await Veri.rpc('uye_kayit', { p_kadi: ku, p_sifre: pw, p_ad: ad, p_av: av, p_hatirla: hat }); uyeYaz(u, hat); HS.dogrulandi = true; hesapAna(null, 'Kaydın oluşturuldu 🎉 Kodu yaz, katıl!'); }
+    try { const hat = kq('#hat').checked, u = await Veri.rpc('uye_kayit', { p_kadi: ku, p_sifre: pw, p_ad: ad, p_av: av, p_hatirla: hat }); uyeYaz(u, hat); HS.dogrulandi = true; hesapAna(null, 'Kaydın oluşturuldu 🎉'); }
     catch (er) { b.disabled = false; b.textContent = 'Kaydol'; hataVer(er.message); }
   };
   kq('#ad').focus();
@@ -254,7 +255,7 @@ function giris(hata) {
     /* yönetici bilgileriyle girilirse yönetici sayfasına geçer (bilgiler üye sistemine gönderilmez) */
     if (typeof Yonetici !== 'undefined') { const sir = kq('#ku').value.trim().toLocaleLowerCase('tr') + ':' + kq('#pw').value.trim().toLocaleLowerCase('tr');
       try { const ben = await Veri.rpc('yonetici_ben', { s: sir }); if (ben && ben.rol === 'yonetici') { Yonetici.sirYaz(sir, kq('#hat').checked); b.textContent = 'Yönetici paneli açılıyor...'; location.href = KOK + 'yonetici/' + location.search; return; } } catch (_) {} }
-    try { const hat = kq('#hat').checked, u = await Veri.rpc('uye_giris', { p_kadi: kadiDuz(kq('#ku').value), p_sifre: kq('#pw').value, p_hatirla: hat }); uyeYaz(u, hat); HS.dogrulandi = true; hesapAna(null, 'Tekrar hoş geldin! Kodu yaz, katıl!'); }
+    try { const hat = kq('#hat').checked, u = await Veri.rpc('uye_giris', { p_kadi: kadiDuz(kq('#ku').value), p_sifre: kq('#pw').value, p_hatirla: hat }); uyeYaz(u, hat); HS.dogrulandi = true; hesapAna(null, 'Tekrar hoş geldin!'); }
     catch (er) { b.disabled = false; b.textContent = 'Giriş yap'; hataVer(er.message); }
   };
   kq('#ku').focus();
@@ -274,7 +275,7 @@ function misafir(hata) {
     <div class="err" id="err" role="alert">${esc(hata || '')}</div>
     <button class="gir" id="git" type="submit">Katıl</button>
   </form>
-  <div class="altlnk"><button class="lnk" id="geri">‹ Geri</button><button class="lnk" id="hKayit">Geçmişini saklamak için kaydol</button></div>`);
+  <div class="altlnk"><button class="lnk" id="geri">‹ Geri</button><button class="lnk" id="hKayit">Kendi sayfan için kaydol</button></div>`);
   avBagla((a) => (av = a)); kq('#geri').onclick = () => yolSec(); kq('#hKayit').onclick = () => kayit();
   kq('#kod').oninput = () => { kq('#kod').value = kq('#kod').value.replace(/\D/g, ''); if (kq('#kod').value.length === 4 && !kq('#ad').value) kq('#ad').focus(); };
   kq('#fm').onsubmit = (e) => {
@@ -288,31 +289,50 @@ function misafir(hata) {
   if (!kq('#kod').value) kq('#kod').focus(); else kq('#ad').focus();
 }
 
+/* Tek tuşla katıl: yönetici açık yarışmayı 'duyuru' kanalında 3 sn'de bir bildirir; yalnız giriş yapmış yarışmacı dinler */
+const Duyuru = {
+  k: null, acik: new Map(), t: null,
+  dinle() { if (this.k) return; this.k = kanal('duyuru', (m) => { if (!m || !/^\d{4}$/.test(String(m.kod))) return; if (m.t === 'acik') this.acik.set(m.kod, { ph: m.ph, z: Date.now() }); else if (m.t === 'bitti') this.acik.delete(m.kod); katilCiz(); });
+    this.t = setInterval(() => { let d = false; this.acik.forEach((v, kod) => { if (Date.now() - v.z > 9000) { this.acik.delete(kod); d = true; } }); if (d) katilCiz(); }, 2000); },
+  birak() { clearInterval(this.t); this.acik.clear(); if (this.k) { this.k.kapat(); this.k = null; } },
+};
+function katilCiz() {
+  const y = kq('#yAcik'); if (!y) return; const l = [...Duyuru.acik.entries()], imza = JSON.stringify(l.map(([k, v]) => [k, v.ph === 'lobi']));
+  if (y.dataset.imza === imza) return; y.dataset.imza = imza;
+  y.innerHTML = l.length ? l.map(([k, v]) => `<button type="button" class="yKatil" data-k="${k}">🚀 ${v.ph === 'lobi' ? 'Yarışma açıldı, katıl!' : 'Yarışma sürüyor, katıl!'}<small>Kod ${k}</small></button>`).join('') : '<div class="yBekle">Yarışma açılınca buradan katılacaksın</div>';
+  kq('#fm').hidden = l.length > 0;
+}
+function uyeKatil(kod) { const u = uyeOku(); if (!u) return yolSec(); const eski = kayitliOku(); HS.kod = kod;
+  Oyuncu.basla({ kod, ad: u.ad, av: u.av, uye: u.kod, ogr: (eski && eski.uye === u.kod && eski.ogr) || null, id: katilKimlik(kod, u.kod) }); }
+const bolumCtx = (b) => ({ ust: () => sayfaUst(b), bagla: sayfaBagla, no: () => kartNo, kartAc, kq, uyeOku, hata: hataVer, geri: (h) => hesapAna(h), oturumBitti: (m) => { uyeYaz(null); yolSec(m); } });
+
 /* 5) Hesabım: kayıtlı yarışmacının ana ekranı */
 function hesapAna(hata, mesaj) {
   const u = uyeOku(); if (!u) return yolSec(hata);
   HS.geri = 'hesap';
   kartAc(`<div class="uyeBas"><span class="uyeAv">${esc(u.av)}</span><div><h2>Merhaba ${esc(String(u.ad).split(' ')[0])}!</h2><small>@${esc(u.kadi)}</small></div></div>
-  <p class="alt">${esc(mesaj || 'Kodu yaz, yarışmaya katıl!')}</p>
+  <p class="alt">${esc(mesaj || '')}</p>
+  <div id="yAcik" style="width:100%" aria-live="polite"></div>
   <form id="fm" autocomplete="off">
     <label class="lbl" for="kod">Yarışma kodu</label>
     <div class="fld"><span>#</span><input class="kod" id="kod" inputmode="numeric" maxlength="4" placeholder="••••" value="${esc(kodAl())}"></div>
-    <div class="err" id="err" role="alert">${esc(hata || '')}</div>
     <button class="gir" id="git" type="submit">Katıl</button>
   </form>
-  <button class="gir ikinci genis" id="hGecmis">📜 Geçmişim</button>
+  <div class="err" id="err" role="alert">${esc(hata || '')}</div>
+  <button class="gir ikinci genis" id="hGecmis">🌷 Benim sayfam</button>
   <button class="gir ikinci genis" id="hPanel" hidden>🛠 Yönetim paneli</button>
   <div class="altlnk"><button class="lnk" id="hProfil">✏️ Profilim</button><button class="lnk" id="hCik">Çıkış yap</button></div>`);
   /* yardımcı seçilen yarışmacıya yönetim paneli girişi */
   if (typeof Yonetici !== 'undefined') Veri.rpc('yonetici_ben', { s: 'y:' + u.token }).then((ben) => { const pb = kq('#hPanel'); if (!pb || !ben || ben.rol !== 'yardimci') return; pb.hidden = false;
     pb.onclick = () => { let kalici = false; try { kalici = !!localStorage.getItem(UYE_KEY); } catch (e) {} Yonetici.sirSil(); Yonetici.sirYaz('y:' + u.token, kalici); location.href = KOK + 'yonetici/' + location.search; }; }).catch(() => {});
-  kodGir();
+  kodGir(); Duyuru.dinle(); katilCiz();
+  kq('#yAcik').onclick = (e) => { const b = e.target.closest('.yKatil'); if (b) { Ses._c(); uyeKatil(b.dataset.k); } };
+  Yanlislarim.yukle(u.token).then(takilRozet).catch(() => {}); // Benim sayfam'daki sayı hazır olsun
   kq('#hGecmis').onclick = () => gecmis(); kq('#hProfil').onclick = () => profil(); kq('#hCik').onclick = () => cikis();
   kq('#fm').onsubmit = (e) => {
     e.preventDefault(); Ses._c();
     const kod = kq('#kod').value; if (!/^\d{4}$/.test(kod)) return hataVer('Yarışma kodu 4 haneli olmalı');
-    const eski = kayitliOku(); HS.kod = kod;
-    Oyuncu.basla({ kod, ad: u.ad, av: u.av, uye: u.kod, ogr: (eski && eski.uye === u.kod && eski.ogr) || null, id: katilKimlik(kod, u.kod) });
+    uyeKatil(kod);
   };
   if (!kq('#kod').value) kq('#kod').focus();
   if (!HS.dogrulandi) { HS.dogrulandi = true; Veri.rpc('uye_ben', { p_token: u.token }).then((y) => { if (y) uyeTazele({ ...u, ...y, token: u.token }); }).catch((er) => { if (/Oturum/.test(er.message)) { uyeYaz(null); yolSec('Oturumun sona erdi, tekrar giriş yap.'); } }); }
@@ -353,40 +373,47 @@ function profil() {
   };
 }
 async function cikis() {
-  if (!(await onay('Hesaptan çıkılsın mı? Geçmişine tekrar bakmak için kullanıcı adı ve şifren gerekir.', 'Çıkış yap'))) return;
+  if (!(await onay('Hesaptan çıkılsın mı? Sayfana tekrar bakmak için kullanıcı adı ve şifren gerekir.', 'Çıkış yap'))) return;
   const u = uyeOku(); if (u) Veri.rpc('uye_cikis', { p_token: u.token }).catch(() => {});
   uyeYaz(null); HS.dogrulandi = false; yolSec();
 }
 
-/* 6) Geçmişim */
+/* 6) Benim sayfam: ortak başlık ve dört bölüm */
+const BOLUM = [['yarisma', '🎮', 'Yarışmalarım'], ['kitap', '📚', 'Kitaplarım'], ['ders', '🎓', 'Derslerim'], ['takil', '🔁', 'Takıldığım sorular']];
+function sayfaUst(sec) { const u = uyeOku() || {}, n = Yanlislarim.sayilar().eksik;
+  return `<div class="gBas"><span class="uyeAv">${esc(u.av)}</span><div class="gAd"><h2>Benim sayfam</h2><small>${esc(u.ad)}, @${esc(u.kadi)}</small></div><button class="lnk" id="geri">‹ Geri</button></div>
+  <nav class="bolum" aria-label="Benim sayfam bölümleri">${BOLUM.map(([k, i, ad]) => `<button type="button" data-b="${k}" class="${k === sec ? 'on' : ''}" ${k === sec ? 'aria-current="page"' : ''}><span>${i}</span><b>${ad}</b>${k === 'takil' ? `<em ${n ? '' : 'hidden'}>${n}</em>` : ''}</button>`).join('')}</nav>`; }
+function takilRozet() { const e = kq('.bolum em'), n = Yanlislarim.sayilar().eksik; if (e) { e.textContent = n; e.hidden = !n; } }
+function sayfaBagla() { kq('#geri').onclick = () => hesapAna(); kq('.bolum').onclick = (e) => { const b = e.target.closest('button'); if (b) sayfaAc(b.dataset.b); }; }
+function sayfaAc(b) { if (b === 'takil') return Yanlislarim.ac(bolumCtx(b)); if (b === 'kitap') return Kitaplarim.ac(bolumCtx(b)); if (b === 'yarisma') return gecmis(); return bosBolum(b); }
+/* Derslerim: içerik kararlaştırılınca doldurulacak */
+function bosBolum(b) { if (!uyeOku()) return yolSec(); const [, i, ad] = BOLUM.find((x) => x[0] === b);
+  kartAc(`${sayfaUst(b)}<div class="bos bosB"><span>${i}</span>${ad} çok yakında burada olacak</div>`, true); sayfaBagla(); }
+
 const ayTarih = (t) => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) + ', saat ' + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); };
 const oranRenk = (o) => (o >= 70 ? '#22A06B' : o >= 40 ? '#CA8E0B' : '#E42E16');
 async function gecmis() {
   const u = uyeOku(); if (!u) return yolSec();
-  kartAc(`<p class="alt" style="text-align:center">⏳ Geçmişin yükleniyor...</p>`, true);
+  const no = kartAc(`${sayfaUst('yarisma')}<div class="bos">⏳ Yarışmaların yükleniyor...</div>`, true); sayfaBagla();
   let v;
-  try { v = await Veri.rpc('uye_gecmis', { p_token: u.token }); }
-  catch (er) { if (/Oturum/.test(er.message)) { uyeYaz(null); return yolSec(er.message); } return hesapAna('Geçmiş açılamadı: ' + er.message); }
-  const Y = (v && v.yarismalar) || [], me = (v && v.uye) || u;
+  try { v = await Veri.rpc('uye_gecmis', { p_token: u.token }); if (no !== kartNo) return; }
+  catch (er) { if (no !== kartNo) return; if (/Oturum/.test(er.message)) { uyeYaz(null); return yolSec(er.message); } return hesapAna('Sayfan açılamadı: ' + er.message); }
+  const Y = (v && v.yarismalar) || [];
   const top = Y.reduce((t, y) => t + (y.puan || 0), 0), dog = Y.reduce((t, y) => t + (y.dogru || 0), 0), sor = Y.reduce((t, y) => t + (y.soru_sayisi || y.cevaplanan || 0), 0);
   const bir = Y.filter((y) => y.sira === 1).length, oran = sor ? Math.round((100 * dog) / sor) : 0;
   const rz = {}; Y.forEach((y) => (y.rozetler || []).forEach((r) => (rz[r] = (rz[r] || 0) + 1)));
   const kn = {}; Y.forEach((y) => (y.cevaplar || []).forEach((c) => { if (!c.konu) return; const o = (kn[c.konu] ||= { d: 0, t: 0 }); o.t++; if (c.dogru_mu) o.d++; }));
   const konular = Object.entries(kn).map(([k, o]) => ({ k, o: Math.round((100 * o.d) / o.t), t: o.t })).sort((a, b) => a.o - b.o);
-  const gor = new Set(), tekrar = [];
-  Y.forEach((y) => (y.cevaplar || []).forEach((c) => { if (c.dogru_mu || gor.has(c.soru) || tekrar.length >= 3) return; gor.add(c.soru); tekrar.push(c); }));
   const soruSatir = (c) => `<li><span class="d" style="background:${c.dogru_mu ? '#22A06B' : c.cevap_verdi ? '#E42E16' : '#9AA8A9'}">${c.dogru_mu ? '✓' : c.cevap_verdi ? '✗' : '⏰'}</span><div><div>${esc(c.soru)}</div>${!c.dogru_mu && c.dogru_cevap ? `<div class="dc">Doğru cevap: ${esc(c.dogru_cevap)}</div>` : ''}</div></li>`;
-  kartAc(`<div class="gBas"><span class="uyeAv">${esc(me.av)}</span><div class="gAd"><h2>${esc(me.ad)}</h2><small>@${esc(me.kadi)}</small></div><button class="lnk" id="geri">‹ Geri</button></div>
+  kartAc(`${sayfaUst('yarisma')}<div id="kOzet"></div>
   ${Y.length ? `
   <div class="kpi4"><div><b>${Y.length}</b><span>Yarışma</span></div><div><b>${top}</b><span>Toplam puan</span></div><div><b>%${oran}</b><span>Doğru</span></div><div><b>${bir}</b><span>👑 Birincilik</span></div></div>
   ${Object.keys(rz).length ? `<h3>🏅 Rozetlerim</h3><div class="rzs">${Object.entries(rz).map(([r, n]) => `<span class="rz">${esc(r)}${n > 1 ? ` ×${n}` : ''}</span>`).join('')}</div>` : ''}
-  <h3>🎮 Yarışmalarım</h3>
-  ${Y.map((y) => `<details class="yr"><summary><span class="sb${y.sira === 1 ? ' ilk' : ''}">${y.sira === 1 ? '👑' : (y.sira || '-') + '.'}<small>${y.katilimci || ''} kişi</small></span><span class="yi"><b>${esc((y.konular || []).join(', ') || 'Yarışma')}</b><small>${ayTarih(y.tarih)}</small></span><span class="yp">${y.puan || 0} puan<small>${y.dogru || 0} / ${y.soru_sayisi || y.cevaplanan || 0} doğru</small></span></summary>
+  ${Y.map((y) => `<details class="yr"><summary><span class="sb${y.sira === 1 ? ' ilk' : ''}">${y.sira === 1 ? '👑' : (y.sira || '-') + '.'}<small>${y.katilimci || ''} kişi</small></span><span class="yi"><b>${esc((y.konular || []).join(', ') || 'Yarışma')}</b><small>${ayTarih(y.tarih)}</small>${(y.cevaplar || []).length ? '<span class="yGor"><i aria-hidden="true">▾</i><span class="kp">Soruları gör</span><span class="ac">Soruları gizle</span></span>' : ''}</span><span class="yp">${y.puan || 0} puan<small>${y.dogru || 0} / ${y.soru_sayisi || y.cevaplanan || 0} doğru</small></span></summary>
     <div class="ic">${(y.rozetler || []).length ? `<div class="rzs">${y.rozetler.map((r) => `<span class="rz">${esc(r)}</span>`).join('')}</div>` : ''}${(y.cevaplar || []).length ? `<ol>${y.cevaplar.map(soruSatir).join('')}</ol>` : '<p class="bos">Bu yarışmanın soru ayrıntısı yok.</p>'}</div></details>`).join('')}
-  ${konular.length ? `<h3>📚 Konulara göre</h3>${konular.map((x) => `<div class="kbar"><span>${esc(x.k)}</span><i><b style="width:${x.o}%;background:${oranRenk(x.o)}"></b></i><span>%${x.o}</span></div>`).join('')}` : ''}
-  ${tekrar.length ? `<h3>🔁 Birlikte tekrar edelim</h3>${tekrar.map((c) => `<div class="tk"><div class="q">${esc(c.soru)}</div>${c.dogru_cevap ? `<div class="dc">✓ ${esc(c.dogru_cevap)}</div>` : ''}${c.aciklama ? `<div class="ac">💡 ${esc(c.aciklama)}</div>` : ''}</div>`).join('')}` : ''}`
+  ${konular.length ? `<h3>📊 Konulara göre</h3>${konular.map((x) => `<div class="kbar"><span>${esc(x.k)}</span><i><b style="width:${x.o}%;background:${oranRenk(x.o)}"></b></i><span>%${x.o}</span></div>`).join('')}` : ''}`
   : `<div class="bos">🌱 Henüz kayıtlı yarışman yok.<br>Hesabınla katıldığın yarışmalar burada görünecek.</div><button class="gir" id="hKatil">Yarışmaya katıl</button>`}`, true);
-  kq('#geri').onclick = () => hesapAna(); const k = kq('#hKatil'); if (k) k.onclick = () => hesapAna();
+  sayfaBagla(); Kitaplarim.ozet(bolumCtx('kitap'), kq('#kOzet')); const k = kq('#hKatil'); if (k) k.onclick = () => hesapAna();
 }
 
 window.Hesap = {
@@ -398,6 +425,7 @@ window.Oyuncu = {
   kayitliOku,
   ayril() { try { if (ch && ben) { const c = ch; ch = null; c.gonder({ t: 'ayril', id: ben.id }); setTimeout(() => c.kapat(), 100); } localStorage.removeItem(BEN_KEY); } catch (e) {} },
   basla(b) {
+    Duyuru.birak();
     APP.className = 'O';
     APP.innerHTML = `<div class="conn" id="conn" hidden>Bağlantı kuruluyor...</div><div class="top" id="top" hidden><div class="me" id="me"></div><div class="pt" id="pt">0 puan</div></div><main id="ekran"></main><div class="foot"><img src="${KOK}logo.png" alt="" style="width:22px;height:22px;background:#fff;border-radius:6px;padding:2px;vertical-align:middle;margin-right:6px">Dersevim Bilgi Yarışması</div>`;
     E = $('#ekran'); ben = b; toplam = 0; sonDurum = null; kayitliYaz(); baglan();

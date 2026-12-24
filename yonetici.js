@@ -7,7 +7,7 @@ const BANKA = {"s":"8NdscMxIIa9FhsQnr7i3fw==","i":"73BvfsDnZTnw86N4","c":"DklsYI
 const $ = (s) => document.querySelector(s); let E = null, AKTIF = false;
 let BANK = null;           // çözülmüş soru bankası
 let G = null;              // oyun durumu
-let ch = null, tick = null, yayinT = null;
+let ch = null, tick = null, yayinT = null, duy = null, duyHazir = false;
 
 /* ---------- kalıcılık: sayfa yenilense de oyun sürer ---------- */
 function kaydet() { try { localStorage.setItem('yarisma-sunucu', JSON.stringify(G)); } catch (e) {} }
@@ -153,12 +153,19 @@ function ysBagla(yenidenCiz, yarismayaSec, acikKaydet) {
 /* Yarışma başlat */
 function sBaslatKoru(formTemizle) {
   const al = (id) => { const e = $(id); return e ? (e.type === 'checkbox' ? e.checked : e.value) : null; };
-  const v = { adet: al('#adet'), okus: al('#okus'), sure: al('#sure'), pmod: al('#pmod'), kar: al('#kar'), cift: al('#cift'), lst: al('#lst') };
+  const v = { yKod: al('#yKod'), adet: al('#adet'), okus: al('#okus'), sure: al('#sure'), pmod: al('#pmod'), kar: al('#kar'), cift: al('#cift'), lst: al('#lst') };
   const f = formTemizle ? null : ysAl();
   sBaslat();
   const ver = (id, x) => { const e = $(id); if (e && x != null) e.type === 'checkbox' ? (e.checked = x) : (e.value = x); };
   Object.entries(v).forEach(([k, x]) => ver('#' + k, x));
   if (f) ysVer(f); else { const m = $('#ys-metin'); if (m && PS.ysAcikB) m.focus(); }
+}
+/* İstenen sayıda soruyu seçili konulara eşit dağıtır (biten konunun payı diğerlerine geçer). Karıştır kapalıysa konu ve soru sırası korunur */
+function konulardanSec(havuz, adet, karisik) {
+  const g = new Map(); havuz.forEach((q) => { if (!g.has(q.s)) g.set(q.s, []); g.get(q.s).push(q); });
+  const kuyruk = [...g.values()].map((l) => (karisik ? karistir(l) : l.slice())), sec = new Set();
+  while (sec.size < adet && kuyruk.some((l) => l.length)) for (const l of kuyruk) { if (sec.size >= adet) break; if (l.length) sec.add(l.shift()); }
+  const l = havuz.filter((q) => sec.has(q)); return karisik ? karistir(l) : l;
 }
 function sBaslat() {
   const konular = Object.entries(BANK.sets);
@@ -171,8 +178,10 @@ function sBaslat() {
     <div class="pkart bos" id="kBos" hidden>Eşleşen konu yok.</div>
     <div class="hizli"><button class="btn2" id="zor10">🎯 En zor 10 soru ile tekrar yarışması</button><button class="btn2" id="hepsi">Tümünü seç</button></div>
   </div>
+  <div class="pkart kodK"><div><h3>🔑 Yarışma kodu</h3><div class="lbl">Her yarışmada kodu sen belirlersin: 4 rakam</div></div>
+    <div class="kodG"><input id="yKod" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="Yarışma kodu, 4 rakam"><button class="btn2" type="button" id="yKodR">🎲 Kod öner</button></div></div>
   <div class="pkart"><div class="row">
-    <div><div class="lbl">Soru sayısı (en az 10)</div><input id="adet" type="number" min="10" max="20" value="10" style="width:110px"></div>
+    <div><div class="lbl">Soru sayısı (en az 10)</div><input id="adet" type="number" min="10" max="200" value="10" style="width:110px"> <span class="lbl" id="adetS"></span></div>
     <div><div class="lbl">Soru süresi</div><select id="okus" title="Şıklar açılmadan önce sorunun tek başına ekranda kaldığı süre">${[5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((x) => `<option ${x === 10 ? 'selected' : ''}>${x}</option>`).join('')}</select> sn</div>
     <div><div class="lbl">Cevap süresi</div><select id="sure">${[20, 25, 30, 35, 40, 45, 50, 55, 60].map((x) => `<option ${x === 30 ? 'selected' : ''}>${x}</option>`).join('')}</select> sn</div>
     <div><div class="lbl">Puanlama (her doğru)</div><select id="pmod">${[5, 10, 20, 50, 100].map((x) => `<option value="${x}" ${x === 10 ? 'selected' : ''}>${x} puan</option>`).join('')}</select></div>
@@ -201,15 +210,20 @@ function sBaslat() {
     if (!sirali.length) return toast('Önce birkaç yarışma yapılmalı');
     PS.secili = new Set(sirali.map((x) => x.i)); sBaslatKoru(); $('#adet').value = sirali.length; $('#kar').checked = false; toast('En az bilinen ' + sirali.length + ' soru seçildi');
   };
+  $('#adetS').textContent = `/ ${BANK.q.filter((q) => PS.secili.has(q.id) && !q.taslak).length} seçili`;
+  $('#yKod').oninput = (e) => { e.target.value = e.target.value.replace(/\D/g, ''); $('#err').textContent = ''; };
+  $('#yKodR').onclick = () => { $('#yKod').value = String(1000 + Math.floor(Math.random() * 9000)); $('#err').textContent = ''; };
   $('#ac').onclick = () => {
     let havuz = BANK.q.filter((q) => PS.secili.has(q.id) && !q.taslak);
     if (!havuz.length) return ($('#err').textContent = 'Önce en az bir konu ya da soru seç');
-    if ($('#kar').checked) havuz = karistir(havuz);
     if (havuz.length < 10) return ($('#err').textContent = `En az 10 soru gerekli. Şu an ${havuz.length} soru seçili, başka konu da seç.`);
-    const adet = Math.min(20, havuz.length, Math.max(10, +$('#adet').value || 10));
-    const sorular = havuz.slice(0, adet).map((q) => { const sira = karistir(q.o.map((_, i) => i)); return { t: q.t, o: sira.map((i) => q.o[i]), c: sira.indexOf(0), why: q.why, konu: BANK.sets[q.s] || 'Kendi sorum' }; });
+    const kod = $('#yKod').value; if (!/^\d{4}$/.test(kod)) { $('#err').textContent = 'Yarışma kodunu yaz: 4 rakam'; $('#yKod').focus(); return; }
+    const adet = Math.max(10, Math.floor(+$('#adet').value) || 10);
+    if (adet > havuz.length) return ($('#err').textContent = `${adet} soru istedin ama ${havuz.length} soru seçili. Başka konu ekle ya da soru sayısını ${havuz.length} yap.`);
+    havuz = konulardanSec(havuz, adet, $('#kar').checked);
+    const sorular = havuz.map((q) => { const sira = karistir(q.o.map((_, i) => i)); return { t: q.t, o: sira.map((i) => q.o[i]), c: sira.indexOf(0), why: q.why, konu: BANK.sets[q.s] || 'Kendi sorum' }; });
     const liste = $('#lst').checked ? PS.liste : null;
-    yeniOyun(sorular, +$('#sure').value, $('#pmod').value, $('#cift').checked, liste, +$('#okus').value);
+    yeniOyun(sorular, +$('#sure').value, $('#pmod').value, $('#cift').checked, liste, +$('#okus').value, kod);
   };
 }
 
@@ -569,17 +583,20 @@ async function uyeListesiCiz(not) {
 }
 
 /* ---------- oyun ---------- */
-function yeniOyun(sorular, sure, pmod, cift, liste, okuSure) {
+function yeniOyun(sorular, sure, pmod, cift, liste, okuSure, kod) {
   const onceki = {}; (PS.gecmis?.ogrenciler || []).forEach((o) => { if (o.toplam) onceki[o.id] = Math.round((100 * o.dogru) / o.toplam); });
-  G = { kod: '0000', // şimdilik sabit kod (kullanıcı isteği)
+  G = { kod, // Yarışma başlat'ta yönetici yazar
     olusma: Date.now(), sorular, sure, okuSure: okuSure || 10, pmod, cift, liste: liste && liste.length ? liste.map((o) => ({ id: o.id, ad: o.ad })) : null, onceki, kayit: [], ist: [], ph: 'lobi', qi: -1, qBas: 0, okuBitis: 0, oy: {}, cv: {}, sonuc: {} };
   kaydet(); baglan(); goster();
 }
 function baglan() {
   if (ch) ch.kapat();
   ch = kanal(G.kod, mesaj, (st) => { $('#durum').textContent = st === 'SUBSCRIBED' ? '🟢 Bağlı, kod ' + G.kod : '🟠 Bağlanıyor...'; if (st === 'SUBSCRIBED') { ch.gonder({ t: 'kim' }); yayinla(); } });
-  clearInterval(yayinT); yayinT = setInterval(yayinla, 3000); // geç gelenler ve kopanlar için
+  if (!duy) duy = kanal('duyuru', () => {}, (st) => { duyHazir = st === 'SUBSCRIBED'; duyur(); });
+  clearInterval(yayinT); yayinT = setInterval(() => { yayinla(); duyur(); }, 3000); // geç gelenler ve kopanlar için
 }
+/* Giriş yapmış yarışmacıların "tek tuşla katıl" düğmesi için açık yarışmayı bildirir; provada ve yarışma bitince bildirmez */
+function duyur() { if (!duy || !duyHazir || !G) return; const kapali = G.oy.prova || G.ph === 'son' || G.ph === 'tekrar' || G.ph === 'rozet'; duy.gonder(kapali ? { t: 'bitti', kod: G.kod } : { t: 'acik', kod: G.kod, ph: G.ph }); }
 function oyuncuListesi() { return Object.entries(G.oy).map(([id, o]) => [id, o.ad, o.av]); }
 
 function mesaj(m) {
@@ -1031,7 +1048,7 @@ function iskelet() {
   $('#cikis').onclick = async () => { if (G && G.ph !== 'tekrar' && G.ph !== 'rozet' && !(await onay('Yarışmadan çıkılsın mı? Yarışma kapanır, kontrol paneline dönersin.', 'Yarışmadan çık'))) return; havaiFisekDur(); durdur(); try { localStorage.removeItem('yarisma-sunucu'); } catch (e) {} kurulum(); };
 }
 async function hesapCik() { if (!(await onay(yon() ? 'Hesaptan çıkılsın mı? Tekrar girmek için kullanıcı adı ve parola gerekir.' : 'Yönetim panelinden çıkılsın mı? Yarışmacı hesabın açık kalır.', yon() ? 'Hesaptan çık' : 'Panelden çık'))) return; durdur(); BANK = null; sirSil(); try { localStorage.removeItem('yarisma-sunucu'); } catch (e) {} AKTIF = false; Giris.goster(); }
-function durdur() { clearTimeout(akisT); Muzik.dur(); clearInterval(tick); clearInterval(yayinT); if (ch) ch.kapat(); ch = null; G = null; const d = $('#durum'); if (d) d.textContent = ''; }
+function durdur() { clearTimeout(akisT); Muzik.dur(); clearInterval(tick); clearInterval(yayinT); if (duy) { const d = duy; if (duyHazir && G) d.gonder({ t: 'bitti', kod: G.kod }); duy = null; duyHazir = false; setTimeout(() => d.kapat(), 300); } if (ch) ch.kapat(); ch = null; G = null; const d = $('#durum'); if (d) d.textContent = ''; }
 addEventListener('keydown', (e) => {
   if (!AKTIF || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); ileri(); }

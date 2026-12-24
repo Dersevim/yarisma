@@ -575,6 +575,21 @@ body{font-family:var(--body);color:#fff;background:linear-gradient(160deg,var(--
 .G .yr .yi{flex:1;min-width:0}
 .G .yr .yi b{display:block;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .G .yr .yi small,.G .yr .yp small{display:block;color:var(--muted);font-weight:700;font-size:13px}
+.G.H{justify-content:flex-start}
+.G .bolum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:2px 0 14px}
+.G .bolum button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:74px;border:3px solid #D4E7E8;border-radius:18px;background:#fff;color:var(--ink);padding:9px 6px;cursor:pointer}
+.G .bolum button span{font-size:26px;line-height:1.1}
+.G .bolum button b{font:800 15.5px/1.15 var(--body);text-wrap:balance}
+.G .bolum button.on{background:var(--bg1);border-color:var(--bg1);color:#fff}
+.G .bolum button em{position:absolute;top:-8px;right:-4px;min-width:26px;padding:2px 7px;border-radius:99px;background:#C42812;color:#fff;font:800 14px/1.5 var(--body);box-shadow:0 0 0 3px #fff}
+@media (max-width:599px){.G .bolum{grid-template-columns:1fr 1fr}.G .bolum button{min-height:68px}}
+.G .bosB span{display:block;font-size:54px;line-height:1.2;margin-bottom:6px}
+.G .yr .yGor{display:inline-flex;align-items:center;gap:6px;margin-top:7px;padding:6px 13px 6px 9px;border-radius:99px;background:var(--bg1);color:#fff;font:800 14px/1.2 var(--body);white-space:nowrap}
+.G .yr .yGor i{font-style:normal;font-size:16px;line-height:1;transition:transform .2s}
+.G .yr[open] .yGor i{transform:rotate(180deg)}
+.G .yr .yGor .ac,.G .yr[open] .yGor .kp{display:none}
+.G .yr[open] .yGor .ac{display:inline}
+.G .yr[open] .yGor{background:#E6F1F2;color:var(--bg1)}
 .G .yr .yp{text-align:right;font-weight:800;flex:none;white-space:nowrap}
 .G .yr .ic{padding:6px 12px 12px}
 .G .yr ol{list-style:none;padding:0;margin:6px 0 0}
@@ -811,16 +826,24 @@ input:focus-visible{outline:none}
 /* yetkiye göre gizlenenler (sunucu da ayrıca denetler) */
 .saltBanka #kEkle,.saltBanka #tGoster,.saltBanka #kDuz,.saltBanka #kSil,.saltBanka #sEkle,.saltBanka .s-duz,.saltBanka .s-onay,.saltBanka .s-sil,.saltBanka #tOnayHepsi,.saltBanka #ysD,
 .yarismaYok #kHepsi,.yarismaYok #kHic,.yardimciMod #kSil,.yardimciMod .kSilA{display:none !important}
+.Y .pkart.kodK{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
+.Y .kodK h3{margin:0 0 2px}
+.Y .kodG{display:flex;align-items:center;gap:10px}
+.Y .panel #err:not(:empty){background:#fff;border-radius:14px;padding:12px 16px;font-size:17px;color:#B3240F}
+.Y .pkart.kodK .kodG input{width:170px;flex:none;font:800 32px/1 var(--disp);letter-spacing:10px;text-align:center;padding:10px 6px 10px 16px}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script src="./supabase.js?v=8816af04"></script>
 <script src="./qr.js?v=79ec86f8"></script>
-<script src="./ortak.js?v=8757a68f"></script>
+<script src="./ortak.js?v=224ba776"></script>
 <script>const APP = document.getElementById('app'); const MOD = 'oyuncu'; const KOK = './';</script>
-<script src="./oyuncu.js?v=27c854ca"></script>
-<script src="./yonetici.js?v=2ca083b4"></script>
+<script src="./yanlis.js?v=6c38263d"></script>
+<script src="./sayfalar.js?v=f1742fba"></script>
+<script src="./kitap.js?v=943f870e"></script>
+<script src="./oyuncu.js?v=770eafca"></script>
+<script src="./yonetici.js?v=a9a15a02"></script>
 <script>
 /* Giriş: herkes ana adresten girer; yönetici bilgileri tanınırsa /yonetici açılır */
 const LOGO = `<div class="logo" aria-hidden="true"><img src="${KOK}logo.png" alt=""></div>`;
