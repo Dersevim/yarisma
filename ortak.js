@@ -374,6 +374,13 @@ Object.assign(YerelDB, {
   uye_cikis({ p_token }) { const d = this._u(); delete d.oturum[p_token]; this._uy(d); },
   uye_gecmis({ p_token }) { const u = this._ub(this._u(), p_token); return { uye: this._uj(u, null), yarismalar: this._gec(u) }; },
   uye_yarismalari({ p_id }) { const u = this._u().uyeler.find((x) => x.id === p_id); if (!u) throw new Error('Kullanıcı bulunamadı'); return this._gec(u); },
+  _ders() { const d = this._u(); return d.dersler || []; },
+  _dersYaz(l) { const d = this._u(); d.dersler = l; this._uy(d); },
+  ders_listele() { return this._ders(); },
+  ders_kaydet({ p }) { const l = this._ders(), b = String(p.baslik || '').trim(); if (!b) throw new Error('Ders başlığı boş olamaz'); const y = { id: p.id || Math.max(0, ...l.map((x) => x.id)) + 1, baslik: b, metin: p.metin || '', gorunur: p.gorunur !== false }, i = l.findIndex((x) => x.id === y.id); if (i < 0) l.push(y); else l[i] = y; this._dersYaz(l); return y.id; },
+  ders_sil({ p_id }) { this._dersYaz(this._ders().filter((x) => x.id !== p_id)); },
+  ders_sirala({ p_idler }) { this._dersYaz(this._ders().sort((a, b) => p_idler.indexOf(a.id) - p_idler.indexOf(b.id))); },
+  uye_dersler({ p_token }) { this._ub(this._u(), p_token); return this._ders().filter((x) => x.gorunur).map(({ id, baslik, metin }) => ({ id, baslik, metin })); },
   ogretmen_notu({ p_id }) { return (this._u().ogrNot || {})[p_id] || { metin: '', zaman: null }; },
   ogretmen_notu_kaydet({ p_id, p_metin }) { const d = this._u(), n = (d.ogrNot ||= {}); if (String(p_metin || '').trim()) n[p_id] = { metin: p_metin, zaman: new Date().toISOString() }; else delete n[p_id]; this._uy(d); return this.ogretmen_notu({ p_id }); },
   _gec(u) {

@@ -384,9 +384,24 @@ function sayfaUst(sec) { const u = uyeOku() || {}, n = Yanlislarim.sayilar().eks
   return `<div class="gBas"><span class="uyeAv">${esc(u.av)}</span><div class="gAd"><h2>Benim sayfam</h2><small>${esc(u.ad)}, @${esc(u.kadi)}</small></div><button class="lnk" id="geri">‹ Geri</button></div>
   <nav class="bolum" aria-label="Benim sayfam bölümleri">${BOLUM.map(([k, i, ad]) => `<button type="button" data-b="${k}" class="${k === sec ? 'on' : ''}" ${k === sec ? 'aria-current="page"' : ''}><span>${i}</span><b>${ad}</b>${k === 'takil' ? `<em ${n ? '' : 'hidden'}>${n}</em>` : ''}</button>`).join('')}</nav>`; }
 function takilRozet() { const e = kq('.bolum em'), n = Yanlislarim.sayilar().eksik; if (e) { e.textContent = n; e.hidden = !n; } }
-function sayfaBagla() { kq('#geri').onclick = () => hesapAna(); kq('.bolum').onclick = (e) => { const b = e.target.closest('button'); if (b) sayfaAc(b.dataset.b); }; }
-function sayfaAc(b) { if (b === 'takil') return Yanlislarim.ac(bolumCtx(b)); if (b === 'kitap') return Kitaplarim.ac(bolumCtx(b)); if (b === 'yarisma') return gecmis(); return bosBolum(b); }
-/* Derslerim: içerik kararlaştırılınca doldurulacak */
+function sayfaBagla() { kq('#kart').insertAdjacentHTML('beforeend', '<div class="sCik"><button type="button" id="sCik"><span aria-hidden="true">⎋</span> Hesaptan çık</button></div>'); kq('#sCik').onclick = cikis; kq('#geri').onclick = () => hesapAna(); kq('.bolum').onclick = (e) => { const b = e.target.closest('button'); if (b) sayfaAc(b.dataset.b); }; }
+function sayfaAc(b) { if (b === 'takil') return Yanlislarim.ac(bolumCtx(b)); if (b === 'kitap') return Kitaplarim.ac(bolumCtx(b)); if (b === 'yarisma') return gecmis(); if (b === 'ders') return dersler(); return bosBolum(b); }
+/* Derslerim: yöneticinin Dersler sayfasında eklediği dersler; başlığa basınca ders açılır */
+async function dersler() {
+  const u = uyeOku(); if (!u) return yolSec();
+  const no = kartAc(`${sayfaUst('ders')}<div class="bos">⏳ Derslerin yükleniyor...</div>`, true); sayfaBagla();
+  let l; try { l = (await Veri.rpc('uye_dersler', { p_token: u.token })) || []; if (no !== kartNo) return; }
+  catch (er) { if (no !== kartNo) return; if (/Oturum/.test(er.message)) { uyeYaz(null); return yolSec(er.message); } return hesapAna('Derslerin açılamadı: ' + er.message); }
+  const metin = (t) => t.split(/\n\s*\n/).filter((p) => p.trim()).map((p) => `<p>${esc(p.trim()).replace(/https?:\/\/(?:(?!&(?:quot|lt|gt|#39);)[^\s<])+/g, (a) => `<a href="${a}" target="_blank" rel="noopener noreferrer">${a}</a>`)}</p>`).join('');
+  const liste = () => {
+    if (!l.length) return bosBolum('ders');
+    kartAc(`${sayfaUst('ders')}<div class="drL">${l.map((d, i) => { const ic = `<span class="n">${i + 1}</span><b>${esc(d.baslik)}</b>`; return d.metin.trim() ? `<button type="button" data-i="${i}">${ic}<span class="o" aria-hidden="true">›</span></button>` : `<div>${ic}</div>`; }).join('')}</div>`, true); sayfaBagla();
+    kq('.drL').onclick = (e) => { const b = e.target.closest('button'); if (b) oku(+b.dataset.i); };
+  };
+  const oku = (i) => { kartAc(`${sayfaUst('ders')}<button type="button" class="drGeri" id="drGeri">‹ Bütün dersler</button><article class="drO"><h3>${esc(l[i].baslik)}</h3>${metin(l[i].metin)}</article>`, true); sayfaBagla(); kq('#drGeri').onclick = liste; };
+  liste();
+}
+/* henüz içeriği olmayan bölüm */
 function bosBolum(b) { if (!uyeOku()) return yolSec(); const [, i, ad] = BOLUM.find((x) => x[0] === b);
   kartAc(`${sayfaUst(b)}<div class="bos bosB"><span>${i}</span>${ad} çok yakında burada olacak</div>`, true); sayfaBagla(); }
 
