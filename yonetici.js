@@ -72,7 +72,8 @@ async function arkaYenile(sayfaCiz) {
   const no = ++arkaNo, sayfa = PS.sayfa, once = JSON.stringify(BANK);
   await veriYukle();
   if (no !== arkaNo || sayfa !== PS.sayfa || G || JSON.stringify(BANK) === once) return;
-  const kutu = P(); if (!kutu || sayfa === 'arsiv') return;
+  const kutu = P(); if (!kutu || sayfa === 'arsiv' || sayfa === 'kitaplar') return; // okunan sayfa yeniden çizilmesin
+
   const yaziyor = [...kutu.querySelectorAll('input,textarea')].some((e) => (e.type === 'checkbox' || e.type === 'radio' ? e.checked !== e.defaultChecked : e.value !== e.defaultValue));
   if (yaziyor || (document.activeElement && kutu.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) return;
   sayfaCiz();
@@ -81,8 +82,8 @@ function soruIst(q) { const k = BANK.sets[q.s] || ''; return (PS.gecmis?.sorular
 function konuIst(k) { return (PS.gecmis?.konular || []).find((x) => x.konu === k); }
 function kurulum() { panel(PS.sayfa); }
 async function panel(sayfa) {
-  PS.sayfa = sayfa || 'baslat'; const M0 = ['baslat', 'banka', 'arsiv', 'dersler', 'geri', 'gecmis', 'lider', 'sinif'].filter(sayfaIzin); if (!sayfaIzin(PS.sayfa)) PS.sayfa = M0[0] || 'hesap'; document.documentElement.classList.remove('menuacik'); if (PS.sayfa === 'baslat') { PS.ysKonu = null; PS.ysAcikB = false; } if (PS.sayfa === 'banka') { PS.ysAcikS = false; } // kaydedilecek konu her açılışta bilinçli seçilir
-  const M = [['baslat', '🚀', 'Yarışma başlat'], ['banka', '📚', 'Soru bankası'], ['arsiv', '🗄️', 'Arşiv (kaynaklar)'], ['dersler', '🎓', 'Dersler'], ['geri', '🌱', 'Geri bildirim'], ['gecmis', '🕘', 'Geçmiş yarışmalar'], ['lider', '👑', 'Lider tablosu'], ['sinif', '👩‍🎓', 'Sınıf listesi']].filter((m) => sayfaIzin(m[0]));
+  PS.sayfa = sayfa || 'baslat'; const M0 = ['baslat', 'banka', 'arsiv', 'kitaplar', 'dersler', 'geri', 'gecmis', 'lider', 'sinif'].filter(sayfaIzin); if (!sayfaIzin(PS.sayfa)) PS.sayfa = M0[0] || 'hesap'; document.documentElement.classList.remove('menuacik'); if (PS.sayfa === 'baslat') { PS.ysKonu = null; PS.ysAcikB = false; } if (PS.sayfa === 'banka') { PS.ysAcikS = false; } // kaydedilecek konu her açılışta bilinçli seçilir
+  const M = [['baslat', '🚀', 'Yarışma başlat'], ['banka', '📚', 'Soru bankası'], ['arsiv', '🗄️', 'Arşiv (kaynaklar)'], ['kitaplar', '📖', 'Kitaplar'], ['dersler', '🎓', 'Dersler'], ['geri', '🌱', 'Geri bildirim'], ['gecmis', '🕘', 'Geçmiş yarışmalar'], ['lider', '👑', 'Lider tablosu'], ['sinif', '👩‍🎓', 'Sınıf listesi']].filter((m) => sayfaIzin(m[0]));
   const aktifAd = (M.find((m) => m[0] === PS.sayfa) || (PS.sayfa === 'hesap' ? ['hesap', '👤', 'Hesabım'] : M[0]));
   let dar = !matchMedia('(min-width:1101px)').matches; try { const v = localStorage.getItem('yarisma-menu'); if (v) dar = v === 'kapali'; } catch (e) {}
   E.innerHTML = `<div class="panel${dar ? ' dar' : ''}"><button class="mbtn${talepSay() ? ' talepVar' : ''}" id="mbtn" aria-label="Menüyü aç" aria-expanded="false"><span class="hb">☰</span><b>Menü</b><span class="mak">${aktifAd[1]} ${aktifAd[2]}</span></button><div class="mperde" id="mperde"></div>
@@ -98,7 +99,7 @@ async function panel(sayfa) {
   E.classList.toggle('saltBanka', !izin('banka_duzenle')); E.classList.toggle('yarismaYok', !izin('yarisma')); E.classList.toggle('yardimciMod', !yon());
   const yc = $('#cikis'); if (yc) yc.hidden = true; const lb = $('#lider'); if (lb) lb.hidden = true; // panelde lider tablosu sol menüde
   if (bekleyenOku() && !bekGonderiliyor) bekleyenGonder(); // önceki yarışmadan kalan kaydedilmemiş sonuç
-  const ciz = () => ({ baslat: sBaslat, banka: sBanka, geri: sGeri, gecmis: sGecmis, sinif: sSinif, arsiv: sArsiv, dersler: sDersler, lider: sLider, hesap: sHesap })[PS.sayfa]();
+  const ciz = () => ({ baslat: sBaslat, banka: sBanka, geri: sGeri, gecmis: sGecmis, sinif: sSinif, arsiv: sArsiv, dersler: sDersler, kitaplar: sKitaplar, lider: sLider, hesap: sHesap })[PS.sayfa]();
   const ilk = !PS.bankaHazir || !PS.gecmis; // geçmiş silindiyse (yarışma kaydı sonrası) yine beklenir
   if (ilk) await veriYukle(); // girişte bir kez beklenir; sonraki geçişler eldeki bankayla anında açılır
   if (!PS.secili) PS.secili = new Set(); // başta hiçbir konu seçili gelmez
@@ -352,6 +353,23 @@ function sGecmis() {
   </tbody></table></div></div>` : '<div class="pkart bos">Henüz yarışma kaydı yok.</div>'}`;
 }
 
+/* Kitaplar: öğrencilerin Kitaplarım ekranı (raf, fihrist, okuma, notlar) panelin içinde. Okuma kaydı yöneticinin cihazında durur */
+let ktpNo = 0;
+function sKitaplar() {
+  const kutu = P(), burada = () => kutu.isConnected && PS.sayfa === 'kitaplar', kq = (x) => kutu.querySelector(x);
+  const yerles = () => { const g = kq('.kPnl'); if (!g) return; const r = kutu.getBoundingClientRect(), w = kutu.clientWidth, dar = w < 756, m = dar ? 0 : w / 2 - 376; // yan oklar panelin kenarlarına göre
+    g.classList.toggle('dar', dar); g.style.setProperty('--sol', r.left + m + 'px'); g.style.setProperty('--sag', document.documentElement.clientWidth - r.left - w + m + 'px'); };
+  const ctx = {
+    ust: () => '<h2 class="kPb">Kitaplar</h2>', bagla: () => { const b = kq('.kPb'); if (b && kq('.kRaf') === null) b.outerHTML = '<button type="button" class="lnk kPb" id="kRafa">‹ Kitaplar</button>'; const g = kq('#kRafa'); if (g) g.onclick = () => Kitaplarim.ac(ctx); },
+    no: () => (burada() ? ktpNo : -1), kq, uyeOku: () => ({ kadi: '@yonetici' }), kutu: () => kutu,
+    kartAc: (ic) => { if (!burada()) return -2; ktpNo++; kutu.innerHTML = `<div class="G H kPnl"><div class="kart" id="kart">${ic}</div></div>`; kutu.scrollTop = 0; yerles(); return ktpNo; },
+    geri: (h) => { if (!burada()) return; kutu.innerHTML = `<h2>Kitaplar</h2><div class="pkart"><p class="ip">${esc(h || 'Kitaplar açılamadı')}</p><div><button type="button" class="btn2" id="kYen">Yeniden dene</button></div></div>`; $('#kYen').onclick = () => Kitaplarim.ac(ctx); }, oturumBitti: (h) => ctx.geri(h),
+    veri: { liste: () => Veri.rpc('yonetici_kitaplar', { s: SIR }), kitap: (id) => Veri.rpc('yonetici_kitap', { s: SIR, p_id: id }) },
+  };
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => (burada() ? yerles() : ro.disconnect())); ro.observe(kutu); }
+  Kitaplarim.ac(ctx);
+}
+
 /* Dersler: yönetici hazırlar, öğrenciler Benim sayfam > Derslerim'de okur. duz: düzenlenen dersin id'si */
 async function sDersler(duz) {
   let l; try { l = (await Veri.rpc('ders_listele', { s: SIR })) || []; } catch (e) { if (PS.sayfa === 'dersler') P().innerHTML = `<h2>Dersler</h2><div class="pkart"><p class="ip">Dersler açılamadı: ${esc(e.message)}</p></div>`; return; }
@@ -408,6 +426,8 @@ async function sArsiv(acik, araIlk) {
   if (acik) {
     let k = null; try { k = await Veri.rpc('kaynak_getir', { s: SIR, p_id: acik }); } catch (e) {}
     if (!k) return sArsiv();
+    if (!k.metin && !k.eksik) try { // metni veritabanında değil sitede duran kitap (arsiv/kN.txt)
+      const y = await Veri.rpc('yonetici_kitap', { s: SIR, p_id: acik }), r = y && y.dosya && await fetch(`${KOK}arsiv/${y.dosya}`); if (r && r.ok) k.metin = await r.text(); } catch (e) {}
     const qs = BANK.q.filter((q) => String(q.kid) === String(k.id));
     P().innerHTML = `<div class="bbas"><button class="btn2" id="geriA">‹ Arşiv</button><h2>${esc(k.baslik)}</h2><span class="ip">${esc(k.tur)}, ${(k.eksik ? k.uzunluk || 0 : (k.metin || '').length).toLocaleString('tr-TR')} karakter${k.eksik ? ' (metin yalnız GitHub sitesinde)' : ''}</span></div>
     ${k.aciklama ? `<div class="pkart"><p class="ip">${esc(k.aciklama)}</p></div>` : ''}

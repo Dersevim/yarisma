@@ -361,6 +361,8 @@ Object.assign(YerelDB, {
     return Object.values(g).filter((x) => x.kez).map((x) => { const q = b.sorular.find((s) => s.metin === x.soru), k = q && b.konular.find((z) => z.id === q.konu_id);
       return { ...x, konu: k ? k.ad : x.konu, dogru: q ? q.dogru : null, yanlislar: q ? q.yanlislar : [], aciklama: q ? q.aciklama : null, ogrendi: !!isr[x.soru] && isr[x.soru] > x.son_yanlis }; }).sort((a, z) => String(z.son_yanlis).localeCompare(String(a.son_yanlis)) || z.kez - a.kez); },
   /* Kitaplarım: öğrenciye açılan kaynaklar (deneme modunda eşitleme dosyasındaki ogrenci işareti) */
+  yonetici_kitaplar() { return this._kit().map(({ id, baslik, aciklama }) => ({ id, baslik, aciklama })); },
+  async yonetici_kitap({ p_id }) { if (!this._kit().some((k) => k.id === p_id)) throw new Error('Kitap bulunamadı'); const k = await this.kaynak_getir({ p_id }); return k && { id: k.id, baslik: k.baslik, metin: k.metin }; },
   _kit() { return ((window._esitleme || {}).kaynaklar || []).filter((k) => k.ogrenci); },
   uye_kitaplar({ p_token }) { this._ub(this._u(), p_token); return this._kit().map(({ id, baslik, aciklama }) => ({ id, baslik, aciklama })); },
   async uye_kitap({ p_token, p_id }) { this._ub(this._u(), p_token); if (!this._kit().some((k) => k.id === p_id)) throw new Error('Kitap bulunamadı'); const k = await this.kaynak_getir({ p_id }); return k && { id: k.id, baslik: k.baslik, metin: k.metin }; },
