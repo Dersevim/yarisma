@@ -2,7 +2,7 @@
    Kendi hızında, süresiz ve puansız: lider tablosuna yazmaz. Bir soru sonraki yarışmada yine yanlış yapılırsa Eksiklerim'e geri döner (sunucu hesaplar). */
 window.Yanlislarim = (function () {
 const CSS = `
-.G .yKatil{width:100%;border:0;border-radius:18px;padding:16px 14px;background:#C42812;color:#fff;font:800 24px/1.1 var(--disp);cursor:pointer;box-shadow:0 7px 0 #8E1B0B;animation:yNab 1.4s ease-in-out infinite;margin:4px 0 8px}
+.G .yKatil{width:100%;border:0;border-radius:18px;padding:16px 14px;background:#C42812;color:var(--bz);font:800 24px/1.1 var(--disp);cursor:pointer;box-shadow:0 7px 0 #8E1B0B;animation:yNab 1.4s ease-in-out infinite;margin:4px 0 8px}
 .G .yKatil small{display:block;font:800 14px var(--body);margin-top:5px}
 .G .yKatil:active{transform:translateY(4px);box-shadow:0 3px 0 #8E1B0B}
 @keyframes yNab{50%{transform:scale(1.03)}}
@@ -16,7 +16,7 @@ const CSS = `
 .G .ySek button.on{background:var(--bz);box-shadow:0 2px 6px rgba(10,40,44,.18)}
 .G .yKon{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .G .yKon button{border:2px solid #CFE3E4;border-radius:99px;background:var(--bz);padding:7px 13px;font:800 14px var(--body);color:var(--ink);cursor:pointer}
-.G .yKon button.on{background:var(--bg1);border-color:var(--bg1);color:#fff}
+.G .yKon button.on{background:var(--bg1);border-color:var(--bg1);color:var(--bz)}
 .G details.yS{border:2px solid #E6F1F2;border-radius:16px;margin:6px 0;overflow:hidden}
 .G details.yS summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;gap:10px;align-items:flex-start}
 .G details.yS summary::-webkit-details-marker{display:none}
@@ -27,7 +27,7 @@ const CSS = `
 .G .yS .yi{padding:0 14px 14px}
 .G .yDog{background:#E3F4EC;color:#14593A;border-radius:12px;padding:10px 12px;font-weight:800}
 .G .yAc{color:#45595A;font-weight:700;font-size:15.5px;line-height:1.45;margin-top:8px}
-.G .yBtn{border:0;border-radius:14px;padding:12px 16px;font:800 17px var(--body);cursor:pointer;background:#1B7F52;color:#fff;margin-top:10px}
+.G .yBtn{border:0;border-radius:14px;padding:12px 16px;font:800 17px var(--body);cursor:pointer;background:#1B7F52;color:var(--bz);margin-top:10px}
 .G .yBtn.sade{background:#E6F1F2;color:var(--ink)}
 .G .yUst{display:flex;align-items:center;gap:12px;margin:8px 0 10px}
 .G .yUst span{font-weight:800;color:var(--muted);white-space:nowrap}
@@ -35,7 +35,7 @@ const CSS = `
 .G .yUst i u{display:block;height:100%;background:var(--bg1);border-radius:99px;transition:width .4s}
 .G .ySoru{font:800 23px/1.3 var(--body);text-align:center;margin:4px 0 14px;text-wrap:balance}
 .G .ySik{display:grid;gap:10px}
-.G .ySik button{display:flex;align-items:center;gap:12px;border:0;border-radius:18px;padding:15px 16px;color:#fff;font:800 18px/1.25 var(--body);text-align:left;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.2)}
+.G .ySik button{display:flex;align-items:center;gap:12px;border:0;border-radius:18px;padding:15px 16px;color:var(--bz);font:800 18px/1.25 var(--body);text-align:left;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.2)}
 .G .ySik button span{font-size:22px;flex:none}
 .G .ySik button:disabled{cursor:default}
 .G .ySik button.sol{opacity:.35;box-shadow:none}

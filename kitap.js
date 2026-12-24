@@ -30,7 +30,7 @@ const CSS = `
 .G .kKit{position:relative;flex:none;width:calc((100% - (var(--n) - 1)*var(--ar,12px))/var(--n));aspect-ratio:5/7;box-sizing:border-box;border:0;padding:0;background:none;cursor:pointer;transition:transform .2s}
 .G .kKit:hover{transform:translateY(-6px)}.G .kKit:focus-visible{outline:3px solid #F4C24E;outline-offset:3px;border-radius:6px}
 .G .kKit.yok{visibility:hidden}
-.G .kKap{position:relative;box-sizing:border-box;width:100%;height:100%;overflow:hidden;border-radius:3px 9px 9px 3px;background:linear-gradient(90deg,rgba(0,0,0,.34),rgba(0,0,0,.1) 7%,rgba(255,255,255,.2) 9%,rgba(255,255,255,0) 14%),var(--kr);box-shadow:inset -1px 0 0 rgba(255,255,255,.2),1px 0 0 #F3EAD2,2px 1px 0 #D9CBA6,3px 1px 0 #F3EAD2,4px 2px 0 #B5A47C,7px 5px 9px rgba(20,4,0,.55);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7%;padding:8% 7% 20% 14%;text-align:center;font:800 var(--ky,16px)/1.18 var(--disp);overflow-wrap:break-word}
+.G .kKap{position:relative;box-sizing:border-box;width:100%;height:100%;overflow:hidden;border-radius:3px 9px 9px 3px;background:linear-gradient(90deg,rgba(0,0,0,.34),rgba(0,0,0,.1) 7%,rgba(255,255,255,.2) 9%,rgba(255,255,255,0) 14%),var(--kr);box-shadow:inset -1px 0 0 rgba(255,255,255,.2),1px 0 0 #F3EAD2,2px 1px 0 #D9CBA6,3px 1px 0 #F3EAD2,4px 2px 0 #B5A47C,7px 5px 9px rgba(20,4,0,.55);color:var(--bz);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7%;padding:8% 7% 20% 14%;text-align:center;font:800 var(--ky,16px)/1.18 var(--disp);overflow-wrap:break-word}
 .G .kKap img{width:46%;height:auto;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.3)}@media(max-width:374px){.G .kKap{font-size:11px;gap:4%;padding:6% 5% 20% 12%}.G .kKap img{width:38%}}
 .G .kKap em{position:absolute;left:14%;right:7%;bottom:6%;font:800 12px/1 var(--body);text-align:right}
 .G .kKap em i{display:block;height:5px;margin-top:4px;border-radius:9px;background:rgba(0,0,0,.35);overflow:hidden}.G .kKap em u{display:block;height:100%;background:#8FE3B4}
@@ -128,7 +128,7 @@ const CSS = `
 .G .kN.sd{align-items:center;justify-content:space-between;padding:4px 6px 4px 14px;font-weight:700;color:var(--muted)}
 .G .kN.sd .lnk{min-height:44px;padding:4px 10px}
 .G .gir.kNg{font-size:19px;line-height:1.2;margin:0 0 16px}
-.G .kOk{position:fixed;top:50%;z-index:20;width:48px;height:48px;margin-top:-24px;padding:0;display:grid;place-items:center;border:2px solid #fff;border-radius:50%;background:var(--bg1);color:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(10,40,44,.3)}
+.G .kOk{position:fixed;top:50%;z-index:20;width:48px;height:48px;margin-top:-24px;padding:0;display:grid;place-items:center;border:2px solid #fff;border-radius:50%;background:var(--bg1);color:var(--bz);cursor:pointer;box-shadow:0 4px 12px rgba(10,40,44,.3)}
 .G .kOk svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .G .kOk.sol{left:calc(50% - 376px)}
 .G .kOk.sag{right:calc(50% - 380px)}
