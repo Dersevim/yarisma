@@ -1,5 +1,5 @@
 /* Kitaplarım: yöneticinin öğrencilere açtığı kitaplar. Metin arşivden (Supabase kaynak) olduğu gibi gelir, hiçbir yeri değiştirilmez;
-   yalnız kitabın kendi "İçindekiler" listesine göre bölümlere ayrılarak gösterilir. Okunan bölümler ve kalınan yer bu cihazda tutulur.
+   yalnız kitabın kendi "İçindekiler" listesine göre bölümlere ayrılarak gösterilir. Okunan bölümler, kalınan yer ve notlar cihazda ve yarışmacının hesabında tutulur.
    Basılı kitabın sayfa numaraları sayfalar.js'ten gelir; metne yazılmaz. Okuma ekranında her basılı sayfa bir yapraktır; sayfa bilgisi olmayan kitapta her bölüm bir yapraktır. */
 window.Kitaplarim = (function () {
 const CSS = `
@@ -83,6 +83,7 @@ const CSS = `
 .G .cz{background:linear-gradient(180deg,rgba(255,221,77,0) 6%,rgba(255,221,77,.85) 14%,rgba(255,221,77,.85) 90%,rgba(255,221,77,0) 97%)}
 .G .kNt{width:100%;max-width:640px;margin:8px auto 0}
 .G .kNt>.kIl{text-align:center;margin:0 0 16px}
+.G .kNt .kGr{margin:-10px 0 16px;text-align:center;font-weight:700;font-size:14px;color:var(--muted)}
 .G .kNt h2{font:800 26px/1.2 var(--disp);text-align:center;margin:0 0 4px}
 .G .kNt .bosN{margin:0;padding:16px;border:2px dashed #CFE3E4;border-radius:16px;text-align:center;font-weight:700;color:var(--muted)}
 .G .kN{display:flex;align-items:flex-start;gap:8px;border:2px solid #E6F1F2;border-radius:16px;margin:0 0 10px;padding:4px 6px 4px 4px}
@@ -173,7 +174,7 @@ function yaprakla() {
 }
 const yaprakNo = (y) => Math.max(0, kitap.yaprak.findIndex((s) => (y.n ? s.n === y.n : s.par.some((x) => x.i === y.i && x.p === y.p))));
 
-/* Okuma kaydı: bu cihazda, yarışmacıya göre */
+/* Okuma kaydı: bu cihazda, yarışmacıya göre; ayrıca hesabına gönderilir (aşağıda esle) */
 const anahtar = () => 'yarisma-kitap:' + ((K.uyeOku() || {}).kadi || '');
 function kayit() { try { return JSON.parse(localStorage.getItem(anahtar()) || '{}'); } catch (e) { return {}; } }
 function yaz(f) { const d = kayit(); f(d); try { localStorage.setItem(anahtar(), JSON.stringify(d)); } catch (e) {} }
@@ -181,13 +182,41 @@ const kd = (id) => kayit()[id] || { ok: [], son: null, n: 0 };
 const oran = (d) => { const o = (d.oy || []).length; return o && d.yn ? Math.min(100, Math.max(1, Math.floor((100 * o) / d.yn))) : 0; }; // okunan yaprakların yüzdesi
 const cubuk = (d) => `<i class="kCb" role="progressbar" aria-label="Kitabın okunan kısmı" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${oran(d)}"><u style="width:${oran(d)}%"></u></i>`;
 const okundu = (d) => (oran(d) ? `${d.yn} sayfadan ${d.oy.length} tanesini okudun` : d.son != null ? 'Okumaya başladın' : 'Henüz başlamadın');
-function kdYaz(id, f) { yaz((d) => { const x = d[id] || { ok: [], son: null, n: 0 }; f(x); d[id] = x; }); }
+function kdYaz(id, f) {
+  yaz((d) => { const x = d[id] || { ok: [], son: null, n: 0 }, once = (x.not || []).map((o) => o.z); f(x); const N = new Set((x.not || []).map((o) => o.z));
+    const sl = [...new Set([...(x.sl || []), ...once])].filter((z) => !N.has(z)); if (sl.length) x.sl = sl; else delete x.sl; // silinen notların kimlikleri: öteki cihazdan geri gelmesin
+    x.g = Date.now(); d[id] = x; });
+  gonderSonra(id);
+}
+/* Hesapla eşitleme: okuma durumu ve notlar hesapta da saklanır; başka cihazda sürer, yönetici panelinde görünür. İnternet yoksa cihazdaki kayıt sonraki açılışta gönderilir */
+const bekleyen = new Map(); let gonT = null;
+const uyeAnahtar = (u) => 'yarisma-kitap:' + (u.kadi || '');
+const oz = (x) => JSON.stringify([[...(x.oy || [])].sort((a, b) => a - b), [...(x.ok || [])].sort((a, b) => a - b), x.yp ?? null, x.son ?? null, x.n || 0, x.yn || 0, x.sn ?? null, (x.not || []).map((o) => [o.z, o.s ?? null, o.b || '']).sort((a, b) => a[0] - b[0]), [...(x.sl || [])].sort((a, b) => a - b)]);
+function birlestir(a, b) { // iki kaydın birleşimi: okunanlar ve notlar toplanır, kalınan yer yeni olandan alınır
+  const [y, e] = (a.g || 0) >= (b.g || 0) ? [a, b] : [b, a], top = (k) => [...new Set([...(y[k] || []), ...(e[k] || [])])], sl = top('sl'), N = new Map();
+  [...(e.not || []), ...(y.not || [])].forEach((o) => { if (!sl.includes(o.z)) N.set(o.z, { ...N.get(o.z), ...o }); });
+  const x = { ...e, ...y, ok: top('ok'), not: [...N.values()], n: y.n || e.n || 0, son: y.son ?? e.son ?? null }; if (a.oy || b.oy) x.oy = top('oy'); if (sl.length) x.sl = sl; else delete x.sl; return x;
+}
+function gonderSonra(id) { const u = K && K.uyeOku(); if (!u) return; bekleyen.set(id, u); clearTimeout(gonT); gonT = setTimeout(gonder, 1500); }
+function gonder() {
+  clearTimeout(gonT); const l = [...bekleyen]; bekleyen.clear();
+  return Promise.all(l.map(async ([id, u]) => { try { const x = JSON.parse(localStorage.getItem(uyeAnahtar(u)) || '{}')[id]; if (x) await Veri.rpc('uye_okuma_kaydet', { p_token: u.token, p_id: +id, p_kayit: x }); } catch (e) {} }));
+}
+addEventListener('pagehide', gonder); document.addEventListener('visibilitychange', () => { if (document.hidden) gonder(); });
+async function esle(u) {
+  let s; try { s = (await Veri.rpc('uye_okuma', { p_token: u.token })) || {}; } catch (e) { return; }
+  let d; try { d = JSON.parse(localStorage.getItem(uyeAnahtar(u)) || '{}'); } catch (e) { d = {}; }
+  const ids = new Set([...Object.keys(s), ...Object.keys(d)].filter((k) => /^\d+$/.test(k)));
+  ids.forEach((id) => { if (s[id]) d[id] = d[id] ? birlestir(d[id], s[id]) : s[id]; if (!s[id] || oz(s[id]) !== oz(d[id])) bekleyen.set(+id, u); });
+  try { localStorage.setItem(uyeAnahtar(u), JSON.stringify(d)); } catch (e) { return; }
+  if (bekleyen.size) gonder();
+}
 
 const hataEkran = (e) => (/Oturum/.test(e.message) ? K.oturumBitti(e.message) : K.geri('Kitap açılamadı: ' + e.message));
 async function ac(ctx) {
   K = ctx; const u = K.uyeOku(); if (!u) return K.geri();
   const no = K.kartAc(`${K.ust()}<div class="bos">⏳ Kitapların yükleniyor...</div>`, true); K.bagla();
-  try { liste = (await Veri.rpc('uye_kitaplar', { p_token: u.token })) || []; if (no !== K.no()) return; } catch (e) { if (no === K.no()) hataEkran(e); return; }
+  try { [liste] = await Promise.all([Veri.rpc('uye_kitaplar', { p_token: u.token }), esle(u)]); liste ||= []; if (no !== K.no()) return; } catch (e) { if (no === K.no()) hataEkran(e); return; }
   K.kartAc(`${K.ust()}${liste.length ? `<div class="kRaf">${liste.map((k) => { const d = kd(k.id);
     return `<div class="kKit"><div class="kKap" aria-hidden="true"><img src="${KOK}logo.png" alt="">${esc(k.baslik)}</div><div class="kBil"><h3>${esc(k.baslik)}</h3><small>${okundu(d)}</small>${cubuk(d)}</div><div class="kDg"><button class="yBtn" data-k="${k.id}">${d.son != null ? '▶ Kaldığın yerden devam et' : '📖 Okumaya başla'}</button>${d.son != null ? `<button class="yBtn sari" data-k="${k.id}" data-ac="1">📖 Kitabı aç</button><button class="yBtn not" data-k="${k.id}" data-not="1">🖍 Notlarıma git</button>` : ''}</div></div>`; }).join('')}</div>` : '<div class="bos bosB"><span>📚</span>Henüz kitap eklenmedi</div>'}`, true);
   K.bagla();
@@ -196,7 +225,7 @@ async function ac(ctx) {
 /* Benim sayfam ekranı: her kitabın ne kadarı okundu; yeşil çubuk soldan dolarak gelir. Basınca kitap açılır */
 async function ozet(ctx, yer) {
   const u = ctx.uyeOku(); if (!u || !yer) return; let l;
-  try { l = (await Veri.rpc('uye_kitaplar', { p_token: u.token })) || []; } catch (e) { return; } // kitaplar alınamazsa çubuk gösterilmez
+  try { [l] = await Promise.all([Veri.rpc('uye_kitaplar', { p_token: u.token }), esle(u)]); l ||= []; } catch (e) { return; } // kitaplar alınamazsa çubuk gösterilmez
   if (!yer.isConnected) return; K = ctx;
   yer.innerHTML = l.map((k) => { const d = kd(k.id); return `<button type="button" class="kOz" data-k="${k.id}"><span><b>📖 ${esc(k.baslik)}</b><em>%${oran(d)}</em></span>${cubuk(d)}<small>${okundu(d)}</small></button>`; }).join('');
   yer.onclick = (e) => { const b = e.target.closest('.kOz'); if (b) kitapAc(+b.dataset.k); };
@@ -209,7 +238,8 @@ async function kitapAc(id, bastan, not) { // bastan: kalınan yere gitmeden fihr
     catch (e) { if (no === K.no()) hataEkran(e); return; }
   }
   kdYaz(id, (x) => { x.n = kitap.bolumler.length; x.yn = kitap.yaprak.length;
-    if (!x.oy) x.oy = kitap.yaprak.map((s, k) => (s.par.every((p) => x.ok.includes(p.i)) ? k : -1)).filter((k) => k >= 0); }); // eski kayıt bölüm bölümdü
+    if (!x.oy) x.oy = kitap.yaprak.map((s, k) => (s.par.every((p) => x.ok.includes(p.i)) ? k : -1)).filter((k) => k >= 0); // eski kayıt bölüm bölümdü
+    (x.not || []).forEach(notEtiket); });
   if (not) return notlar();
   const { son: s, yp } = kd(id); if (!bastan && kitap.yaprak[yp]) return oku(yp); if (!bastan && s != null && kitap.bolumler[s]) return oku(yaprakNo({ i: s, p: -1 })); icindekiler();
 }
@@ -262,6 +292,7 @@ const kelimeli = (x) => x.t.split(' ').map((w, j, d) => `<span data-w="${x.w0 + 
 const notYeri = (o) => { const c = o.c[0]; return kitap.yaprak.findIndex((s) => s.par.some((x) => x.i === c.i && x.p === c.p && c.a >= x.w0 && c.a < x.w0 + x.t.split(' ').length)); };
 const yerW = (e) => { const [i, p] = e.parentNode.dataset.y.split(':'); return { i: +i, p: +p, w: +e.dataset.w }; };
 const icinde = (o, y) => o.c.some((c) => c.i === y.i && c.p === y.p && y.w >= c.a && y.w <= c.b);
+const notEtiket = (o) => { const y = kitap.yaprak[notYeri(o)]; if (!y) return; o.s = y.n; o.b = kitap.bolumler[o.c[0].i].ad; }; // sayfa ve bölüm adı: yönetici panelinde kitabı açmadan görünsün
 function boya() { const N = kd(kitap.id).not || []; K.kq('#kOku').querySelectorAll('[data-w]').forEach((e) => { const y = yerW(e); e.classList.toggle('cz', N.some((o) => icinde(o, y))); }); }
 function kalemBagla() {
   const a = K.kq('#kOku'), E = [...a.querySelectorAll('[data-w]')]; let R = null, bas = -1, son = -1, oynadi = false;
@@ -277,7 +308,7 @@ function kalemBagla() {
       if (!oynadi) { const v = N.findIndex((o) => icinde(o, Y[x])); if (v >= 0) { N.splice(v, 1); return; } } // çizili yere dokununca siler
       d.not = N.filter((o) => { const u = Y.map((q, j) => (icinde(o, q) ? j : -1)).filter((j) => j >= 0); if (!u.length || u[0] > y + 1 || u[u.length - 1] < x - 1) return true; x = Math.min(x, u[0]); y = Math.max(y, u[u.length - 1]); return false; }); // üst üste ya da bitişik çizilenler tek not olur
       const c = []; Y.slice(x, y + 1).forEach((q) => { const z = c[c.length - 1]; if (z && z.i === q.i && z.p === q.p) z.b = q.w; else c.push({ i: q.i, p: q.p, a: q.w, b: q.w }); });
-      d.not.push({ z: Date.now(), c, t: E.slice(x, y + 1).map((s) => s.textContent.trim()).join(' ') });
+      const o = { z: Date.now(), c, t: E.slice(x, y + 1).map((s) => s.textContent.trim()).join(' ') }; notEtiket(o); d.not.push(o);
     }); boya();
   };
 }
@@ -285,7 +316,7 @@ function kalemBagla() {
 function notlar() {
   const N = (kd(kitap.id).not || []).map((o) => ({ o, k: notYeri(o) })).filter((x) => x.k >= 0).sort((a, b) => a.k - b.k || a.o.c[0].i - b.o.c[0].i || a.o.c[0].p - b.o.c[0].p || a.o.c[0].a - b.o.c[0].a);
   K.kartAc(`${K.ust()}<div class="kAr"><button class="lnk" id="kIc">‹ Fihrist</button><span class="kIl">${N.length ? `${N.length} not` : ''}</span></div>
-  <section class="kNt" id="kNot"><h2>🖍 Notlarım</h2><span class="kIl">${esc(kitap.baslik)}</span>${N.length ? N.map(({ o, k }) => `<div class="kN" data-z="${o.z}"><button type="button" class="git"><small>${kitap.yaprak[k].n ? `Sayfa ${kitap.yaprak[k].n}, ` : ''}${esc(kitap.bolumler[o.c[0].i].ad)}</small><span class="cz">${esc(o.t)}</span></button><button type="button" class="sil" aria-label="Bu notu sil">Sil</button></div>`).join('') : '<p class="bosN">Henüz not almadın. Okurken üstteki kaleme bas, beğendiğin yazının üstünü çiz; burada görünür.</p>'}</section>`, true);
+  <section class="kNt" id="kNot"><h2>🖍 Notlarım</h2><span class="kIl">${esc(kitap.baslik)}</span><p class="kGr">Notlarını ve okuma durumunu yöneticin de görebilir.</p>${N.length ? N.map(({ o, k }) => `<div class="kN" data-z="${o.z}"><button type="button" class="git"><small>${kitap.yaprak[k].n ? `Sayfa ${kitap.yaprak[k].n}, ` : ''}${esc(kitap.bolumler[o.c[0].i].ad)}</small><span class="cz">${esc(o.t)}</span></button><button type="button" class="sil" aria-label="Bu notu sil">Sil</button></div>`).join('') : '<p class="bosN">Henüz not almadın. Okurken üstteki kaleme bas, beğendiğin yazının üstünü çiz; burada görünür.</p>'}</section>`, true);
   K.bagla(); K.kq('#kIc').onclick = () => icindekiler();
   K.kq('#kNot').onclick = (e) => {
     const s = e.target.closest('.kN'), x = s && N.find((v) => String(v.o.z) === s.dataset.z), b = e.target.closest('button'); if (!x || !b) return;
@@ -297,7 +328,7 @@ function notlar() {
 function oku(k, y0, yon) { // k: yaprak; y0: açılınca gidilecek yer (yerBul); yon: 1 ileri, -1 geri çevirerek açar
   const Y = kitap.yaprak, s = Y[k], ilk = s.par[0], n = Y.length; let y = kayit().yazi ?? 1;
   const ea = yon && !azHareket() && K.kq('#kOku'), eski = ea && kopya(ea), kay = scrollY;
-  kdYaz(kitap.id, (x) => { x.son = y0 ? y0.i : ilk.i; x.yp = k; });
+  kdYaz(kitap.id, (x) => { x.son = y0 ? y0.i : ilk.i; x.yp = k; x.sn = s.n; });
   const yazi = (x) => { const e = `data-y="${x.i}:${x.p}"`; const h = x.p < 0 ? 'h2' : buyuk(kitap.bolumler[x.i].par[x.p]) ? 'h4' : 'p'; return resim(x) || `<${h} ${e}${h === 'p' && /^\[\d\] /.test(x.t) ? ' class="kDn"' : ''}>${kelimeli(x)}</${h}>`; };
   const ok = (c, ad, yol, var_) => (var_ ? `<button type="button" class="kOk ${c}" aria-label="${ad}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${yol}"/></svg></button>` : ''); // yanlardaki oklar
   K.kartAc(`<div class="kAr"><button class="lnk" id="kIc">‹ Fihrist</button><div><span class="kIl">${s.n ? `Sayfa ${s.n}` : `${k + 1} / ${n}`}</span><button class="yz" id="kK" aria-label="Yazıyı küçült">A−</button><button class="yz" id="kB" aria-label="Yazıyı büyüt" style="font-size:20px">A+</button><button class="yz kKl" id="kKl" aria-label="Fosforlu kalem" title="Fosforlu kalem" aria-pressed="${kalem}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M9.5 11.5 17 4l3.5 3.5-7.5 7.5z" fill="#FFDD4D"/><path d="M9.5 11.5 8 16l.5.5L13 15M8 16l-2.5 2.5H9L10 17"/><path d="M4 21.5h16" stroke="#E0B400" stroke-width="3"/></svg></button></div></div>
@@ -317,5 +348,5 @@ function oku(k, y0, yon) { // k: yaprak; y0: açılınca gidilecek yer (yerBul);
   K.kq('#kSo').onclick = () => { kdYaz(kitap.id, (x) => { if (!(x.oy ||= []).includes(k)) x.oy.push(k); kitap.biten.forEach((b, i) => { if (b === k && !x.ok.includes(i)) x.ok.push(i); }); }); if (k + 1 < n) return oku(k + 1, null, 1); konfetiPatlat(130); icindekiler(); };
   [['sol', '#kOn'], ['sag', '#kSo']].forEach(([c, d]) => { const b = K.kq('.kOk.' + c); if (b) b.onclick = () => K.kq(d).click(); }); // ok, alttaki düğmeyle aynı işi yapar
 }
-return { ac, bolumle, sayfala, ozet };
+return { ac, bolumle, sayfala, ozet, birlestir };
 })();

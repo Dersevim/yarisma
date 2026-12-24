@@ -89,7 +89,7 @@ async function panel(sayfa) {
     <nav class="pmenu" id="pmenu"><div class="mbas"><img src="${KOK}logo.png" alt=""><b>${esc(yon() ? BEN.ad || 'Yönetici' : 'Yardımcı')}</b><button class="mkapa" id="mkapa" aria-label="Menüyü kapat">✕</button></div><div class="must"><span><span class="hb">☰</span> Menü</span><button class="mgizle" id="mgizle" title="Menüyü gizle" aria-label="Menüyü gizle">«</button></div>${M.map(([k, i, a]) => `<button data-s="${k}" class="${k === PS.sayfa ? 'on' : ''}"><span>${i}</span>${a}${k === 'sinif' ? `<em class="mRozet" id="mTalep" ${talepSay() ? '' : 'hidden'}>${talepSay() || ''}</em>` : ''}</button>`).join('')}
     <button class="hcik${PS.sayfa === 'hesap' ? ' on' : ''}" id="hcik" data-s="hesap"><span>👤</span>Hesabım</button></nav>
     <section class="psayfa" id="psayfa"><div class="yuk">Yükleniyor...</div></section></div>`;
-  E.querySelector('.pmenu').onclick = (e) => { const b = e.target.closest('button'); if (!b || !b.dataset.s) return; panel(b.dataset.s); };
+  E.querySelector('.pmenu').onclick = (e) => { const b = e.target.closest('button'); if (!b || !b.dataset.s) return; PS.uye = null; panel(b.dataset.s); };
   const pnl = E.querySelector('.panel'), menuAc = (on) => { pnl.classList.toggle('acik', on); document.documentElement.classList.toggle('menuacik', on); $('#mbtn').setAttribute('aria-expanded', on); };
   const genis = () => matchMedia('(min-width:700px)').matches;
   const sabitle = (kapali) => { pnl.classList.toggle('dar', kapali); try { localStorage.setItem('yarisma-menu', kapali ? 'kapali' : 'acik'); } catch (e) {} };
@@ -500,8 +500,8 @@ function kaynakForm(k) {
 }
 
 /* Sınıf listesi: tek tek ekle ve çıkar, toplu yapıştır */
-function sSinif() {
-  sfrHepsi = false; SFR = null;
+function sSinif(donen) {
+  SFR = null; if (PS.uye) return sUye(PS.uye);
   const l = PS.liste || [];
   P().innerHTML = `<h2>Sınıf listesi</h2>
   <div class="pkart"><p class="ip">Yarışmaya girerken her öğrenci adını bu listeden seçer, büyük ekranda yalnız rumuzu görünür. Listeden çıkarılan öğrencinin geçmiş sonuçları silinmez.</p>
@@ -510,19 +510,19 @@ function sSinif() {
     <div class="ip">${l.length} kişi</div>
     <details><summary class="lbl" style="cursor:pointer">Toplu ekle (her satıra bir ad)</summary><textarea id="toplu" rows="6" style="width:100%;margin-top:8px"></textarea><div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn2" id="topluK">Listeye ekle</button></div></details>
   </div>
-  <div class="pkart"><h3 style="margin:0">👤 Kayıtlı yarışmacılar</h3><p class="ip">Kendi hesabıyla giren yarışmacılar. "Şifremi unuttum" diyenler en üstte sarı görünür: "Şifre sıfırla" ile yeni şifre ver ve kendisine söyle.</p>
+  <div class="pkart"><h3 style="margin:0">👤 Kayıtlı kullanıcılar</h3><p class="ip">Bir isme basınca o kullanıcının sayfası açılır: kitap durumu, notları, şifresi ve yarışmaları.</p>
     <div id="uyeL"><p class="ip">Yükleniyor...</p></div></div>`;
   const kaydetListe = async (adlar, msg) => { try { PS.liste = await Veri.rpc('sinif_kaydet', { s: SIR, p_sinif: SINIF, adlar: [...new Set(adlar.map((x) => x.trim().replace(/\s+/g, ' ')).filter(Boolean))] }); toast(msg); sSinif(); } catch (e) { toast('Kaydedilemedi'); } };
   const mevcut = () => (PS.liste || []).map((o) => o.ad);
   $('#ekleF').onsubmit = (e) => { e.preventDefault(); const ad = $('#yeniAd').value.trim(); if (!ad) return; kaydetListe([...mevcut(), ad], ad + ' eklendi'); };
   P().querySelectorAll('.ocik').forEach((b) => (b.onclick = async () => { if (!(await onay(b.dataset.ad + ' listeden çıkarılsın mı? Geçmiş sonuçları silinmez.', 'Çıkar'))) return; kaydetListe(mevcut().filter((a) => a !== b.dataset.ad), b.dataset.ad + ' çıkarıldı'); }));
   $('#topluK').onclick = () => kaydetListe([...mevcut(), ...$('#toplu').value.split('\n')], 'Liste güncellendi');
-  $('#yeniAd').focus();
-  uyeListesiCiz();
+  if (donen !== +donen) { $('#yeniAd').focus(); donen = null; }
+  uyeListesiCiz('', donen);
 }
-/* kayıtlı yarışmacılar ve şifre sıfırlama */
-/* yarışmacı şifreleri: yalnız istenince sunucudan gelir, bellekte kalır, sayfa açılışında gizli */
-let SFR = null, sfrHepsi = false;
+/* Kayıtlı kullanıcılar: listede yalnız ad ve kısa durum; ada basınca kullanıcının sayfası (sUye) açılır */
+/* şifre: yalnız istenince sunucudan gelir, bellekte kalır, sayfa açılışında gizli */
+let SFR = null;
 async function sifreleriAl() { if (!SFR) SFR = (await Veri.rpc('uye_sifreleri', { s: SIR })) || {}; return SFR; }
 function sifreYaz(b, ac) {
   const v = SFR && SFR[b.dataset.id];
@@ -531,55 +531,93 @@ function sifreYaz(b, ac) {
   b.title = !ac ? 'Şifreyi göster' : v ? 'Şifreyi gizle' : 'Eski hesap: bir sonraki girişinde ya da şifre sıfırlanınca görünür';
   b.setAttribute('aria-label', b.title);
 }
-async function uyeListesiCiz(not) {
+/* Kitap okuma durumu yalnız yöneticiye gelir; sunucuda henüz yoksa od null kalır */
+const okYuzde = (k) => (k.okunan && k.toplam ? Math.min(100, Math.max(1, Math.floor((100 * k.okunan) / k.toplam))) : 0);
+const okAd = (od, k) => esc((od.kitaplar.find((v) => v.id === k.id) || {}).baslik || 'Kitap');
+const okKitaplar = (od, id) => (od.uyeler.find((v) => v.id === id) || {}).kitaplar || [];
+const okCubuk = (od, k) => `<span class="okC"><span><b>📖 ${okAd(od, k)}</b><em>%${okYuzde(k)}</em></span><i><u style="width:${okYuzde(k)}%"></u></i></span>`;
+const gunSaat = (t) => new Date(t).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+async function uyeListesiCiz(not, donen) {
   const kutu = $('#uyeL'); if (!kutu) return;
-  let l; try { l = (await Veri.rpc('uye_listesi', { s: SIR })) || []; } catch (e) { kutu.innerHTML = `<p class="ip">Liste açılamadı: ${esc(e.message)}</p>`; return; }
+  let l, od; try { [l, od] = await Promise.all([Veri.rpc('uye_listesi', { s: SIR }), Veri.rpc('okuma_durumu', { s: SIR }).catch(() => null)]); l ||= []; } catch (e) { kutu.innerHTML = `<p class="ip">Liste açılamadı: ${esc(e.message)}</p>`; return; }
   PS.uyeler = l; rozetGuncelle(); const talep = l.filter((u) => u.sifre_talep).length;
   const tarih = (t) => (t ? new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) : '-');
-  const saat = (t) => new Date(t).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  kutu.innerHTML = (not ? `<div class="sifreNot">${not}</div>` : '') + (talep ? `<div class="talepNot">🔑 <b>${talep} yarışmacı yeni şifre istiyor.</b> "Şifre sıfırla" ile yeni şifre ver ve kendisine söyle.</div>` : '') + (l.length ? `<div class="sfrUst"><button type="button" class="btn2" id="sfrHep">👁 Şifreleri göster</button><span>Ekran paylaşılıyorsa şifreler herkese görünür.</span></div><div class="uyeT">${l.map((u) => `<div class="uyeR ${u.sifre_talep ? 'talep' : ''}" data-id="${u.id}">
-      <span class="uyeA">${esc(u.av)}</span><span class="uyeN"><b>${esc(u.ad)}</b><small>@${esc(u.kadi)}${u.sifre_talep ? ` <span class="talepE">🔑 Şifre istiyor, ${saat(u.sifre_talep)}</span>` : ''}</small></span>
-      <span class="uyeB"><b>${u.yarisma}</b><small>yarışma</small></span><span class="uyeB"><b>${tarih(u.son_giris)}</b><small>son giriş</small></span>
-      <span class="uyeS"><button type="button" class="sfrG" data-id="${u.id}">🔒 ••••</button><small>şifre</small></span>
-      <button class="btn2 sfr" data-id="${u.id}" data-ad="${esc(u.ad)}" data-k="${esc(u.kadi)}" aria-label="Şifre sıfırla">🔑<span class="sfrMet"> Şifre sıfırla</span></button>
-      <button class="btn2 usil" data-id="${u.id}" data-ad="${esc(u.ad)}" data-k="${esc(u.kadi)}" aria-label="Kaydı sil" title="Kaydı sil">🗑<span class="sfrMet"> Kaydı sil</span></button></div>`).join('')}</div><div class="ip">${l.length} kayıtlı yarışmacı</div>` : '<p class="ip">Henüz kayıtlı yarışmacı yok.</p>');
-  const hep = kutu.querySelector('#sfrHep');
-  const hepYaz = () => { if (hep) hep.textContent = sfrHepsi ? '🙈 Şifreleri gizle' : '👁 Şifreleri göster'; };
-  const goster = async (ac, butonlar) => {
-    if (ac) { try { await sifreleriAl(); } catch (er) { toast('Şifreler alınamadı: ' + er.message); return false; } }
-    butonlar.forEach((b) => sifreYaz(b, ac)); return true;
-  };
-  kutu.querySelectorAll('.sfrG').forEach((b) => (b.onclick = () => goster(!b.classList.contains('acik'), [b])));
-  if (hep) hep.onclick = async () => { if (await goster(!sfrHepsi, kutu.querySelectorAll('.sfrG'))) { sfrHepsi = !sfrHepsi; hepYaz(); } };
-  if (sfrHepsi) await goster(true, kutu.querySelectorAll('.sfrG'));
-  hepYaz();
-  kutu.querySelectorAll('.sfr').forEach((b) => (b.onclick = () => {
-    kutu.querySelectorAll('.sfrF,.silF').forEach((f) => f.remove());
-    const oneri = String(1000 + Math.floor(Math.random() * 9000));
-    b.closest('.uyeR').insertAdjacentHTML('afterend', `<form class="sfrF"><span>${esc(b.dataset.ad)} için yeni şifre</span><input id="sfrY" value="${oneri}" maxlength="30" autocomplete="off"><button class="btn ana" type="submit">Kaydet</button><button class="btn2" type="button" id="sfrV">Vazgeç</button></form>`);
-    const f = kutu.querySelector('.sfrF'); f.querySelector('#sfrY').select();
-    f.querySelector('#sfrV').onclick = () => f.remove();
+  const okuma = (u) => { if (!od) return ''; const K = okKitaplar(od, u.id), nt = K.reduce((m, k) => m + k.notlar.length, 0); return K.length ? `<span class="okR"><span class="okK">${K.map((k) => okCubuk(od, k)).join('')}</span><span class="okS">${nt ? `🖍 ${nt} not` : 'Not yok'}</span></span>` : '<span class="okBos">📖 Henüz kitap okumadı</span>'; };
+  kutu.innerHTML = (not ? `<div class="sifreNot">${not}</div>` : '') + (talep ? `<div class="talepNot">🔑 <b>${talep} kullanıcı yeni şifre istiyor.</b> Adına bas, sayfasında "Yeni şifre ver" ile değiştir ve kendisine söyle.</div>` : '') + (l.length ? `<div class="uyeT">${l.map((u) => `<button type="button" class="uyeK${u.sifre_talep ? ' talep' : ''}" data-id="${u.id}"><span class="uyeR">
+      <span class="uyeA">${esc(u.av)}</span><span class="uyeN"><b>${esc(u.ad)}</b><small>@${esc(u.kadi)}${u.sifre_talep ? ` <span class="talepE">🔑 Şifre istiyor, ${gunSaat(u.sifre_talep)}</span>` : ''}</small></span>
+      <span class="uyeB"><b>${u.yarisma}</b><small>yarışma</small></span><span class="uyeB"><b>${tarih(u.son_giris)}</b><small>son giriş</small></span><span class="uyeO" aria-hidden="true">›</span></span>${okuma(u)}</button>`).join('')}</div><div class="ip">${l.length} kayıtlı kullanıcı</div>` : '<p class="ip">Henüz kayıtlı kullanıcı yok.</p>');
+  kutu.querySelectorAll('.uyeK').forEach((b) => (b.onclick = () => sUye(+b.dataset.id)));
+  const d = donen && kutu.querySelector(`.uyeK[data-id="${donen}"]`); if (d) { d.scrollIntoView({ block: 'center' }); d.focus({ preventScroll: true }); }
+}
+
+/* Kullanıcının sayfası: kitap durumu, notlar, şifre, yarışmalar, kaydı silme */
+let ogNotKayit = Promise.resolve(); // süren not kaydı: sayfa yeniden açılırken önce o biter
+async function sUye(id, not) {
+  PS.uye = id; SFR = null;
+  const liste = (x) => { PS.uye = null; sSinif(x); }, geri = '<button type="button" class="btn2 upGeri" id="upGeri">‹ Kayıtlı kullanıcılar</button>';
+  P().innerHTML = `${geri}<div class="pkart"><p class="ip">Yükleniyor...</p></div>`; $('#upGeri').onclick = () => liste(id); scrollTo(0, 0);
+  const kutu = P().lastElementChild, burada = () => kutu.isConnected && PS.uye === id;
+  await ogNotKayit;
+  let l, od, yv, on; try { [l, od, yv, on] = await Promise.all([Veri.rpc('uye_listesi', { s: SIR }), Veri.rpc('okuma_durumu', { s: SIR }).catch(() => null), Veri.rpc('uye_yarismalari', { s: SIR, p_id: id }).catch(() => null), Veri.rpc('ogretmen_notu', { s: SIR, p_id: id }).catch(() => null)]); }
+  catch (e) { if (burada()) kutu.innerHTML = `<p class="ip">Sayfa açılamadı: ${esc(e.message)}</p>`; return; }
+  if (!burada()) return;
+  PS.uyeler = l || []; rozetGuncelle(); const u = PS.uyeler.find((v) => v.id === id); if (!u) { kutu.innerHTML = '<p class="ip">Bu kullanıcının kaydı bulunamadı.</p>'; return; }
+  const ad = esc(u.ad), gun = (t) => (t ? new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '-');
+  const K = od ? okKitaplar(od, id) : [], N = K.flatMap((k) => k.notlar.slice().sort((a, b) => (a.s || 0) - (b.s || 0) || a.z - b.z).map((n) => ({ ...n, k })));
+  const Y = yv || [], top = (f) => Y.reduce((t, y) => t + (f(y) || 0), 0), sor = top((y) => y.soru_sayisi || y.cevaplanan), oran = sor ? Math.round((100 * top((y) => y.dogru)) / sor) : null;
+  const kn = {}; Y.forEach((y) => (y.cevaplar || []).forEach((c) => { if (!c.konu) return; const o = (kn[c.konu] ||= { d: 0, t: 0 }); o.t++; if (c.dogru_mu) o.d++; }));
+  const konular = Object.entries(kn).map(([k, o]) => ({ k, o: Math.round((100 * o.d) / o.t) })).sort((a, b) => a.o - b.o);
+  const cevap = (c) => `<li><span class="d" style="background:${c.dogru_mu ? '#22A06B' : c.cevap_verdi ? '#E42E16' : '#6F7F80'}" role="img" aria-label="${c.dogru_mu ? 'Doğru' : c.cevap_verdi ? 'Yanlış' : 'Süre bitti'}">${c.dogru_mu ? '✓' : c.cevap_verdi ? '✗' : '⏰'}</span><div>${esc(c.soru)}${!c.dogru_mu && c.dogru_cevap ? `<div class="dc">Doğru cevap: ${esc(c.dogru_cevap)}</div>` : ''}</div></li>`;
+  P().innerHTML = `${geri}
+  <div class="pkart upBas"><span class="upAv">${esc(u.av)}</span><div><h2>${ad}</h2><p class="ip">@${esc(u.kadi)}, kayıt: ${gun(u.olusma)}, son giriş: ${gun(u.son_giris)}</p></div></div>
+  <div class="pkart" id="upSfr"><h3>🔑 Şifresi</h3>${not ? `<div class="sifreNot">${not}</div>` : ''}${u.sifre_talep ? `<div class="talepNot">Yeni şifre istiyor, ${gunSaat(u.sifre_talep)}. Yeni şifre ver ve kendisine söyle.</div>` : ''}
+    <div class="upSat"><button type="button" class="sfrG" data-id="${id}">🔒 ••••</button><button type="button" class="btn2" id="upYeni">Yeni şifre ver</button></div><p class="ip">Şifreyi görmek için üstüne bas. Ekran paylaşılıyorsa herkese görünür.</p></div>
+  <div class="pkart"><h3><label for="ogNot">📝 Öğretmenin notları</label></h3>${on ? `<textarea id="ogNot" rows="3" maxlength="5000" placeholder="Özel isim, özel durum gibi kendine notlar">${esc(on.metin)}</textarea>
+    <div class="upSat"><button type="button" class="btn2" id="ogKay">Kaydet</button><span class="ip" id="ogDur" role="status">${on.zaman ? 'Son kayıt: ' + gunSaat(on.zaman) : ''}</span></div><p class="ip">Bu notu yalnız sen görürsün, kullanıcı ve yardımcılar göremez.</p>` : '<p class="ip">Not alınamadı.</p>'}</div>
+  <div class="pkart"><h3>📖 Kitap durumu</h3>${!od ? '<p class="ip">Kitap bilgisi alınamadı.</p>' : K.length ? K.map((k) => `<div>${okCubuk(od, k)}<p class="ip">${k.toplam ? `${k.toplam} sayfadan ${k.okunan} tanesini okudu` : 'Okumaya başladı'}${k.sayfa ? `, ${k.sayfa}. sayfada kaldı` : ''}. Son okuma: ${gunSaat(k.zaman)}</p></div>`).join('') : '<p class="ip">Henüz kitap okumadı.</p>'}</div>
+  <div class="pkart"><h3>🖍 Notları${N.length ? ` (${N.length})` : ''}</h3>${N.length ? K.filter((k) => k.notlar.length).map((k) => `<h4>${okAd(od, k)}</h4>${N.filter((n) => n.k === k).map((n) => `<div class="okN"><small>${[n.s ? `Sayfa ${n.s}` : '', n.b || ''].filter(Boolean).map(esc).join(', ') || 'Not'}</small><span>${esc(n.t)}</span></div>`).join('')}`).join('') : `<p class="ip">${od ? 'Henüz not almadı.' : 'Notlar alınamadı.'}</p>`}</div>
+  <div class="pkart"><h3>🏆 Yarışmaları</h3>${!yv ? '<p class="ip">Yarışma bilgisi alınamadı.</p>' : !Y.length ? '<p class="ip">Hesabıyla katıldığı yarışma yok.</p>' : `
+    <div class="kpi upKpi"><div><b>${Y.length}</b>yarışma</div><div><b>${top((y) => y.puan)}</b>toplam puan</div><div><b>${oran == null ? '·' : '%' + oran}</b>doğru</div><div><b>${Y.filter((y) => y.sira === 1).length}</b>birincilik</div></div>
+    ${konular.length ? `<h4>Konulara göre doğru oranı</h4>${konular.map((k) => `<div class="kbar"><span class="bn">${esc(k.k)}</span><span class="bt"><i style="width:${k.o}%;background:${oranRenk(k.o)}"></i></span><b>%${k.o}</b></div>`).join('')}` : ''}
+    <h4>Katıldığı yarışmalar</h4>${Y.map((y) => `<details class="upY"><summary><span class="upS">${y.sira ? y.sira + '.' : '-'}<small>${y.katilimci || 1} kişi</small></span><span class="upK"><b>${esc((y.konular || []).join(', ') || 'Yarışma')}</b><small>${gunSaat(y.tarih)}</small></span><span class="upP"><b>${y.puan || 0} puan</b><small>${y.dogru || 0} / ${y.soru_sayisi || y.cevaplanan || 0} doğru</small></span><span class="okO" aria-hidden="true">▾</span></summary>${(y.cevaplar || []).length ? `<ol>${y.cevaplar.map(cevap).join('')}</ol>` : '<p class="ip">Bu yarışmanın soru ayrıntısı yok.</p>'}</details>`).join('')}`}</div>
+  <div class="upAlt"><button type="button" class="btn2 usil" id="upSil">🗑 Kaydı sil</button></div>`;
+  $('#upGeri').onclick = () => liste(id);
+  const nt = $('#ogNot'); if (nt) {
+    let son = nt.value; const dur = $('#ogDur');
+    const kaydetNot = () => { // düğmeye basınca ya da alandan çıkınca
+      const m = nt.value; if (m === son) { if (m) dur.textContent = 'Kaydedildi'; return; }
+      dur.textContent = 'Kaydediliyor...'; const once = son; son = m;
+      ogNotKayit = ogNotKayit.then(() => Veri.rpc('ogretmen_notu_kaydet', { s: SIR, p_id: id, p_metin: m })).then(() => { nt.defaultValue = m; if (nt.value === m) dur.textContent = m.trim() ? 'Kaydedildi' : 'Not silindi'; })
+        .catch((er) => { if (son === m) son = once; dur.textContent = 'Kaydedilemedi, yeniden dene'; toast('Not kaydedilemedi: ' + er.message); });
+    };
+    nt.oninput = () => (dur.textContent = 'Kaydedilmedi'); nt.onchange = kaydetNot; $('#ogKay').onclick = kaydetNot;
+  }
+  const g = P().querySelector('.sfrG'); sifreYaz(g, false);
+  g.onclick = async () => { const ac = !g.classList.contains('acik'); if (ac) { try { await sifreleriAl(); } catch (er) { return toast('Şifre alınamadı: ' + er.message); } } sifreYaz(g, ac); };
+  $('#upYeni').onclick = () => {
+    const eski = P().querySelector('.sfrF'); if (eski) return eski.remove();
+    P().querySelector('.upSat').insertAdjacentHTML('afterend', `<form class="sfrF"><label for="sfrY">Yeni şifre</label><input id="sfrY" value="${1000 + Math.floor(Math.random() * 9000)}" maxlength="30" autocomplete="off"><button class="btn ana" type="submit">Kaydet</button><button class="btn2" type="button" id="sfrV">Vazgeç</button></form>`);
+    const f = P().querySelector('.sfrF'); $('#sfrY').select(); $('#sfrV').onclick = () => f.remove();
     f.onsubmit = async (e) => {
-      e.preventDefault(); const yeni = f.querySelector('#sfrY').value.trim();
+      e.preventDefault(); const yeni = $('#sfrY').value.trim();
       if (yeni.length < 4) return toast('Şifre en az 4 karakter olmalı');
-      try { await Veri.rpc('uye_sifre_sifirla', { s: SIR, p_id: +b.dataset.id, p_yeni: yeni }); SFR = null;
-        uyeListesiCiz(`✓ <b>${esc(b.dataset.ad)}</b> (@${esc(b.dataset.k)}) yeni şifresi: <b class="sfrK">${esc(yeni)}</b>. Bunu kendisine söyle. Açık oturumları kapandı, girince Profilim'den kendi şifresini koyabilir.`); }
-      catch (er) { toast('Şifre sıfırlanamadı: ' + er.message); }
+      try { await Veri.rpc('uye_sifre_sifirla', { s: SIR, p_id: id, p_yeni: yeni }); } catch (er) { return toast('Şifre değiştirilemedi: ' + er.message); }
+      if (!f.isConnected) return;
+      await sUye(id, `✓ Yeni şifresi: <b class="sfrK">${esc(yeni)}</b>. Bunu kendisine söyle. Açık oturumları kapandı, girince Profilim'den kendi şifresini koyabilir.`); $('#upSfr')?.scrollIntoView({ block: 'center' });
     };
-  }));
+  };
   /* kaydı sil: 1. satır içi onay kutusu, 2. son onay penceresi (yanlış basıma karşı iki adım) */
-  kutu.querySelectorAll('.usil').forEach((b) => (b.onclick = () => {
-    kutu.querySelectorAll('.sfrF,.silF').forEach((f) => f.remove());
-    const ad = esc(b.dataset.ad), k = esc(b.dataset.k);
-    b.closest('.uyeR').insertAdjacentHTML('afterend', `<div class="silF" role="alertdialog"><span>🗑 <b>${ad}</b> (@${k}) kaydı silinsin mi?</span><button class="btn sil" type="button" id="silE">Evet, sil</button><button class="btn2" type="button" id="silV">Vazgeç</button></div>`);
-    const f = kutu.querySelector('.silF'); f.querySelector('#silV').onclick = () => f.remove(); f.querySelector('#silV').focus();
-    f.querySelector('#silE').onclick = async () => {
-      if (!(await onay(`Son onay: ${b.dataset.ad} (@${b.dataset.k}) kaydı kalıcı olarak silinecek.\nBu kullanıcı adıyla bir daha giriş yapılamaz, açık oturumu kapanır. Yarışma sonuçları geçmişte kalır ama hesabına bağlı olmaz.\nBu işlem geri alınamaz.`, 'Kalıcı olarak sil'))) { f.remove(); return; }
-      try { await Veri.rpc('uye_sil', { s: SIR, p_id: +b.dataset.id }); SFR = null;
-        uyeListesiCiz(`✓ <b>${ad}</b> (@${k}) kaydı silindi.`); }
-      catch (er) { toast('Kayıt silinemedi: ' + er.message); }
+  $('#upSil').onclick = () => {
+    if (P().querySelector('.silF')) return;
+    P().querySelector('.upAlt').insertAdjacentHTML('beforeend', `<div class="silF" role="alertdialog"><span>🗑 <b>${ad}</b> (@${esc(u.kadi)}) kaydı silinsin mi?</span><button class="btn sil" type="button" id="silE">Evet, sil</button><button class="btn2" type="button" id="silV">Vazgeç</button></div>`);
+    const f = P().querySelector('.silF'); $('#silV').onclick = () => f.remove(); $('#silV').focus();
+    $('#silE').onclick = async () => {
+      if (!(await onay(`Son onay: ${u.ad} (@${u.kadi}) kaydı kalıcı olarak silinecek.\nBu kullanıcı adıyla bir daha giriş yapılamaz, açık oturumu kapanır. Yarışma sonuçları geçmişte kalır ama hesabına bağlı olmaz.\nBu işlem geri alınamaz.`, 'Kalıcı olarak sil'))) { f.remove(); return; }
+      try { await Veri.rpc('uye_sil', { s: SIR, p_id: id }); } catch (er) { return toast('Kayıt silinemedi: ' + er.message); }
+      toast(`${u.ad} kaydı silindi`); if (burada2()) liste(0);
     };
-  }));
+  };
+  const burada2 = () => PS.uye === id && PS.sayfa === 'sinif';
 }
 
 /* ---------- oyun ---------- */
@@ -913,15 +951,15 @@ function bekButon(goster) {
 function sonEkrani() {
   Muzik.dur(); sonucKaydet();
   const l = Object.values(G.oy).sort((a, b) => a.sira - b.sira);
-  const p = [l[1], l[0], l[2]]; const h = ['32vh', '44vh', '24vh'], bg = ['#EEF0F5', '#FFD54F', '#F6B88E'], no = [2, 1, 3], gec = [3.2, 6, 0.8];
+  const p = [l[1], l[0], l[2]]; const h = [.73, 1, .55], bg = ['#EEF0F5', '#FFD54F', '#F6B88E'], no = [2, 1, 3], gec = [3.2, 6, 0.8];
   E.innerHTML = `<h1 class="pop" style="text-align:center;font-size:clamp(44px,5vw,84px)">🏆 Kazananlar</h1>
   <div class="pod">${p.map((o, i) => o ? `<div class="c"><div class="a pop" style="animation-delay:${gec[i] + .4}s">${o.av}</div><div class="nm up" style="animation-delay:${gec[i] + .4}s">${esc(o.ad)}</div>
-    <div class="st" style="height:${h[i]};background:${bg[i]};animation-delay:${gec[i]}s">${no[i]}<small>${o.top} puan, ${o.dogru} doğru</small></div></div>` : '<div class="c"></div>').join('')}</div>
+    <div class="st" style="--k:${h[i]};background:${bg[i]};animation-delay:${gec[i]}s">${no[i]}<small>${o.top} puan, ${o.dogru} doğru</small></div></div>` : '<div class="c"></div>').join('')}</div>
   ${l.length > 3 ? `<div class="rest up" style="animation-delay:7s">${l.slice(3, 40).map((o) => `<span>${o.av} ${esc(o.ad)}, ${o.dogru} doğru</span>`).join('')}</div>` : ''}
   <div style="display:flex;justify-content:flex-end"><button class="btn ana up" id="tk" style="animation-delay:7.5s">Rozetler 🎖️</button></div>
   <div class="kSahne sol up" style="animation-delay:6s">${karakter('kirmizi', 'dans', 'Tebrikler!')}</div><div class="kSahne sag kSahneUst up" style="animation-delay:6.3s">${karakter('sari', 'dans')}</div>`;
   $('#tk').onclick = ileri;
-  Ses.davul(5.6); setTimeout(() => { if (G && G.ph === 'son') { Ses.fanfar(); havaiFisek({ sure: 11000, yogun: 1.3 }); } }, 6000);
+  Ses.podyum(gec); setTimeout(() => { if (G && G.ph === 'son') { Ses.fanfar(); havaiFisek({ sure: 11000, yogun: 1.3 }); } }, 6000);
 }
 /* 👑 Lider tablosu: kayıtlı yarışmaların toplamı; ekranda rumuz, istenirse gerçek ad */
 const LT = { donem: 'hepsi', ad: false };

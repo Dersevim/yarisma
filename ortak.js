@@ -54,14 +54,17 @@ const Ses = {
   yanlis() { [330, 247].forEach((f, i) => this.ton(f, 0.28, 'sawtooth', 0.12, i * 0.16)); },
   gong() { this.ton(196, 0.9, 'sine', 0.3); this.ton(392, 0.6, 'sine', 0.12); },
   giris() { this.ton(1200, 0.08, 'sine', 0.12); this.ton(1600, 0.1, 'sine', 0.1, 0.07); },
-  davul(sure) { // podyum öncesi davul
+  yumusak(f, gecikme, vol = 0.07, sure = 1.1) { // yavaş açılıp sönen çan: sert vuruş yok
     if (!this.ac) return;
     try {
-      const c = this._c(), t0 = c.currentTime, buf = c.createBuffer(1, c.sampleRate * 0.08, c.sampleRate), d = buf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (d.length / 4));
-      let t = 0, ara = 0.18;
-      while (t < sure) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; g.gain.value = 0.25 + 0.35 * (t / sure); s.connect(g); g.connect(c.destination); s.start(t0 + t); t += ara; ara = Math.max(0.05, ara * 0.965); }
+      const c = this._c(), o = c.createOscillator(), g = c.createGain(), t = c.currentTime + gecikme;
+      o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + sure);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + sure + 0.02);
     } catch (e) {}
+  },
+  podyum([ikinci, , ucuncu]) { // üçüncü ve ikinci çıkarken kısa çan, birinciden hemen önce hafif yükselen notalar
+    [392, 523].forEach((f, i) => this.yumusak(f, ucuncu + i * 0.16)); [440, 587].forEach((f, i) => this.yumusak(f, ikinci + i * 0.16));
+    [392, 440, 523, 587].forEach((f, i) => this.yumusak(f, 4.9 + i * 0.24, 0.045 + i * 0.008, 0.7));
   },
   fanfar() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.ton(f, 0.25, 'triangle', 0.22, i * 0.14)); },
 };
@@ -348,7 +351,7 @@ Object.assign(YerelDB, {
   yardimci_kaydet({ p_uye, p_izinler }) { if (!this._u().uyeler.some((u) => u.id === p_uye)) throw new Error('Yarışmacı bulunamadı'); const y = this._yy();
     y.yard[p_uye] = [...new Set((p_izinler || []).filter((x) => ['banka_gor', 'banka_duzenle', 'arsiv', 'yarisma', 'lider'].includes(x)))]; this._yyz(y); },
   yardimci_sil({ p_uye }) { const y = this._yy(); delete y.yard[p_uye]; this._yyz(y); },
-  uye_sil({ p_id }) { const d = this._u(), i = d.uyeler.findIndex((x) => x.id === p_id); if (i < 0) throw new Error('Yarışmacı bulunamadı');
+  uye_sil({ p_id }) { const d = this._u(), i = d.uyeler.findIndex((x) => x.id === p_id); if (i < 0) throw new Error('Yarışmacı bulunamadı'); if (d.ogrNot) delete d.ogrNot[p_id];
     d.uyeler.splice(i, 1); const yy = this._yy(); delete yy.yard[p_id]; this._yyz(yy); Object.keys(d.oturum).forEach((t) => { if (d.oturum[t].id === p_id) delete d.oturum[t]; }); this._uy(d); },
   uye_sifre_degistir({ p_token, p_eski, p_yeni }) { const d = this._u(), u = this._ub(d, p_token); if (u.sifre !== p_eski) throw new Error('Şu anki şifren yanlış'); if (String(p_yeni || '').length < 4) throw new Error('Yeni şifre en az 4 karakter olmalı');
     u.sifre = p_yeni; Object.keys(d.oturum).forEach((t) => { if (d.oturum[t].id === u.id && t !== p_token) delete d.oturum[t]; }); this._uy(d); },
@@ -361,17 +364,26 @@ Object.assign(YerelDB, {
   _kit() { return ((window._esitleme || {}).kaynaklar || []).filter((k) => k.ogrenci); },
   uye_kitaplar({ p_token }) { this._ub(this._u(), p_token); return this._kit().map(({ id, baslik, aciklama }) => ({ id, baslik, aciklama })); },
   async uye_kitap({ p_token, p_id }) { this._ub(this._u(), p_token); if (!this._kit().some((k) => k.id === p_id)) throw new Error('Kitap bulunamadı'); const k = await this.kaynak_getir({ p_id }); return k && { id: k.id, baslik: k.baslik, metin: k.metin }; },
+  /* Kitap okuma kaydı: yarışmacının okuduğu yapraklar ve notları; yönetici hepsini görür */
+  _ok() { try { return JSON.parse(localStorage.getItem('yarisma-okuma') || '{}'); } catch (e) { return {}; } },
+  uye_okuma({ p_token }) { return this._ok()[this._ub(this._u(), p_token).id] || {}; },
+  uye_okuma_kaydet({ p_token, p_id, p_kayit }) { const u = this._ub(this._u(), p_token), d = this._ok(); if (!this._kit().some((k) => k.id === p_id)) throw new Error('Kitap bulunamadı'); (d[u.id] ||= {})[p_id] = { ...p_kayit, zaman: new Date().toISOString() }; try { localStorage.setItem('yarisma-okuma', JSON.stringify(d)); } catch (e) {} },
+  okuma_durumu() { const d = this._ok(), kit = this._kit(); return { kitaplar: kit.map(({ id, baslik }) => ({ id, baslik })), uyeler: this._u().uyeler.map((u) => ({ id: u.id, ad: u.ad, kadi: u.kadi, av: u.av,
+    kitaplar: kit.filter((k) => (d[u.id] || {})[k.id]).map((k) => { const x = d[u.id][k.id]; return { id: k.id, okunan: (x.oy || []).length, toplam: x.yn || 0, sayfa: x.sn ?? null, zaman: x.zaman, notlar: (x.not || []).map(({ z, t, s, b }) => ({ z, t, s, b })) }; }) })) }; },
   uye_ogrendi({ p_token, p_soru, p_ogrendi }) { const db = this._u(), u = this._ub(db, p_token), m = ((db.ogrendi ||= {})[u.id] ||= {}); if (p_ogrendi) m[p_soru] = new Date().toISOString(); else delete m[p_soru]; this._uy(db); },
   uye_cikis({ p_token }) { const d = this._u(); delete d.oturum[p_token]; this._uy(d); },
-  uye_gecmis({ p_token }) {
-    const u = this._ub(this._u(), p_token), d = this._o(), sorular = (this._b().sorular || []);
-    const yarismalar = d.son.filter((x) => x.uye === u.kod).map((x) => { const y = d.yar.find((v) => v.id === x.yarisma_id) || {};
+  uye_gecmis({ p_token }) { const u = this._ub(this._u(), p_token); return { uye: this._uj(u, null), yarismalar: this._gec(u) }; },
+  uye_yarismalari({ p_id }) { const u = this._u().uyeler.find((x) => x.id === p_id); if (!u) throw new Error('Kullanıcı bulunamadı'); return this._gec(u); },
+  ogretmen_notu({ p_id }) { return (this._u().ogrNot || {})[p_id] || { metin: '', zaman: null }; },
+  ogretmen_notu_kaydet({ p_id, p_metin }) { const d = this._u(), n = (d.ogrNot ||= {}); if (String(p_metin || '').trim()) n[p_id] = { metin: p_metin, zaman: new Date().toISOString() }; else delete n[p_id]; this._uy(d); return this.ogretmen_notu({ p_id }); },
+  _gec(u) {
+    const d = this._o(), sorular = (this._b().sorular || []);
+    return d.son.filter((x) => x.uye === u.kod).map((x) => { const y = d.yar.find((v) => v.id === x.yarisma_id) || {};
       return { id: y.id, tarih: y.tarih, konular: y.konular || [], soru_sayisi: y.soru_sayisi, puan: x.puan, dogru: x.dogru, cevaplanan: x.cevaplanan, sira: x.sira, rozetler: x.rozetler || [],
         katilimci: d.son.filter((z) => z.yarisma_id === x.yarisma_id).length,
         cevaplar: d.cev.filter((c) => c.yarisma_id === x.yarisma_id && c.uye === u.kod).sort((a, b) => a.soru_no - b.soru_no).map((c) => { const q = sorular.find((s) => s.metin === c.soru) || {};
           return { no: c.soru_no, konu: c.konu, soru: c.soru, dogru_mu: c.dogru_mu, cevap_verdi: c.cevap_verdi, dogru_cevap: q.dogru || null, aciklama: q.aciklama || null }; }) }; })
-      .sort((a, b) => String(b.tarih).localeCompare(String(a.tarih)));
-    return { uye: this._uj(u, null), yarismalar }; },
+      .sort((a, b) => String(b.tarih).localeCompare(String(a.tarih))); },
 });
 const Veri = {
   async rpc(fn, args) {
