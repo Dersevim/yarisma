@@ -81,14 +81,29 @@ async function arkaYenile(sayfaCiz) {
 function soruIst(q) { const k = BANK.sets[q.s] || ''; return (PS.gecmis?.sorular || []).find((x) => x.soru === q.t && x.konu === k); }
 function konuIst(k) { return (PS.gecmis?.konular || []).find((x) => x.konu === k); }
 function kurulum() { panel(PS.sayfa); }
+const SAYFALAR = [['baslat', '🚀', 'Yarışma başlat'], ['banka', '📚', 'Soru bankası'], ['arsiv', '🗄️', 'Arşiv (kaynaklar)'], ['kitaplar', '📖', 'Kitaplar'], ['dersler', '🎓', 'Dersler'], ['geri', '🌱', 'Geri bildirim'], ['gecmis', '🕘', 'Geçmiş yarışmalar'], ['lider', '👑', 'Lider tablosu'], ['sinif', '👩‍🎓', 'Sınıf listesi']];
+/* Ana sayfa: menü başlıkları büyük tabelalar hâlinde; tabelaya basınca menülü sayfa düzeni açılır */
+let ilkYuk = null;
+/* Hesabım menüde değil, alttaki barda durur; panel açıkken görünür, yarışma ekranında gizlenir */
+function hesapIsaret() { const b = $('#hesapB'); if (!b) return; b.hidden = false; if (PS.sayfa === 'hesap') b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
+function anaSayfa() {
+  PS.sayfa = 'ana'; hesapIsaret(); document.documentElement.classList.remove('menuacik');
+  const K = SAYFALAR.filter((m) => sayfaIzin(m[0]));
+  E.innerHTML = `<div class="anaS"><h2>${BEN.ad ? `Hoş geldin, ${esc(BEN.ad)}` : 'Yönetim paneli'}</h2><nav class="anaK" aria-label="Bölümler">${K.map(([k, i, a]) => `<button data-s="${k}"><span aria-hidden="true">${i}</span><b>${a}</b>${k === 'sinif' ? `<em class="mRozet" id="mTalep" ${talepSay() ? '' : 'hidden'}>${talepSay() || ''}</em>` : ''}</button>`).join('')}</nav></div>`;
+  E.querySelector('.anaK').onclick = (e) => { const b = e.target.closest('button'); if (b) { PS.uye = null; panel(b.dataset.s); } };
+  if (!PS.bankaHazir || !PS.gecmis) ilkYuk = ilkYuk || veriYukle().catch(() => {}).finally(() => (ilkYuk = null)); else if (yon()) talepYukle(); // veriler kutuya basılmadan yüklenmeye başlar
+}
 async function panel(sayfa) {
-  PS.sayfa = sayfa || 'baslat'; const M0 = ['baslat', 'banka', 'arsiv', 'kitaplar', 'dersler', 'geri', 'gecmis', 'lider', 'sinif'].filter(sayfaIzin); if (!sayfaIzin(PS.sayfa)) PS.sayfa = M0[0] || 'hesap'; document.documentElement.classList.remove('menuacik'); if (PS.sayfa === 'baslat') { PS.ysKonu = null; PS.ysAcikB = false; } if (PS.sayfa === 'banka') { PS.ysAcikS = false; } // kaydedilecek konu her açılışta bilinçli seçilir
-  const M = [['baslat', '🚀', 'Yarışma başlat'], ['banka', '📚', 'Soru bankası'], ['arsiv', '🗄️', 'Arşiv (kaynaklar)'], ['kitaplar', '📖', 'Kitaplar'], ['dersler', '🎓', 'Dersler'], ['geri', '🌱', 'Geri bildirim'], ['gecmis', '🕘', 'Geçmiş yarışmalar'], ['lider', '👑', 'Lider tablosu'], ['sinif', '👩‍🎓', 'Sınıf listesi']].filter((m) => sayfaIzin(m[0]));
+  E.classList.toggle('saltBanka', !izin('banka_duzenle')); E.classList.toggle('yarismaYok', !izin('yarisma')); E.classList.toggle('yardimciMod', !yon());
+  const yc = $('#cikis'); if (yc) yc.hidden = true; const lb = $('#lider'); if (lb) lb.hidden = true; // panelde lider tablosu sol menüde
+  if (bekleyenOku() && !bekGonderiliyor) bekleyenGonder(); // önceki yarışmadan kalan kaydedilmemiş sonuç
+  if (sayfa === 'ana') return anaSayfa();
+  PS.sayfa = sayfa || 'baslat'; const M0 = ['baslat', 'banka', 'arsiv', 'kitaplar', 'dersler', 'geri', 'gecmis', 'lider', 'sinif'].filter(sayfaIzin); if (!sayfaIzin(PS.sayfa)) PS.sayfa = M0[0] || 'hesap'; hesapIsaret(); document.documentElement.classList.remove('menuacik'); if (PS.sayfa === 'baslat') { PS.ysKonu = null; PS.ysAcikB = false; } if (PS.sayfa === 'banka') { PS.ysAcikS = false; } // kaydedilecek konu her açılışta bilinçli seçilir
+  const M = SAYFALAR.filter((m) => sayfaIzin(m[0]));
   const aktifAd = (M.find((m) => m[0] === PS.sayfa) || (PS.sayfa === 'hesap' ? ['hesap', '👤', 'Hesabım'] : M[0]));
   let dar = !matchMedia('(min-width:1101px)').matches; try { const v = localStorage.getItem('yarisma-menu'); if (v) dar = v === 'kapali'; } catch (e) {}
   E.innerHTML = `<div class="panel${dar ? ' dar' : ''}"><button class="mbtn${talepSay() ? ' talepVar' : ''}" id="mbtn" aria-label="Menüyü aç" aria-expanded="false"><span class="hb">☰</span><b>Menü</b><span class="mak">${aktifAd[1]} ${aktifAd[2]}</span></button><div class="mperde" id="mperde"></div>
-    <nav class="pmenu" id="pmenu"><div class="mbas"><img src="${KOK}logo.png" alt=""><b>${esc(yon() ? BEN.ad || 'Yönetici' : 'Yardımcı')}</b><button class="mkapa" id="mkapa" aria-label="Menüyü kapat">✕</button></div><div class="must"><span><span class="hb">☰</span> Menü</span><button class="mgizle" id="mgizle" title="Menüyü gizle" aria-label="Menüyü gizle">«</button></div>${M.map(([k, i, a]) => `<button data-s="${k}" class="${k === PS.sayfa ? 'on' : ''}"><span>${i}</span>${a}${k === 'sinif' ? `<em class="mRozet" id="mTalep" ${talepSay() ? '' : 'hidden'}>${talepSay() || ''}</em>` : ''}</button>`).join('')}
-    <button class="hcik${PS.sayfa === 'hesap' ? ' on' : ''}" id="hcik" data-s="hesap"><span>👤</span>Hesabım</button></nav>
+    <nav class="pmenu" id="pmenu"><div class="mbas"><img src="${KOK}logo.png" alt=""><b>${esc(yon() ? BEN.ad || 'Yönetici' : 'Yardımcı')}</b><button class="mkapa" id="mkapa" aria-label="Menüyü kapat">✕</button></div><div class="must"><span><span class="hb">☰</span> Menü</span><button class="mgizle" id="mgizle" title="Menüyü gizle" aria-label="Menüyü gizle">«</button></div><button data-s="ana"><span>🏠</span>Ana sayfa</button>${M.map(([k, i, a]) => `<button data-s="${k}" class="${k === PS.sayfa ? 'on' : ''}"><span>${i}</span>${a}${k === 'sinif' ? `<em class="mRozet" id="mTalep" ${talepSay() ? '' : 'hidden'}>${talepSay() || ''}</em>` : ''}</button>`).join('')}</nav>
     <section class="psayfa" id="psayfa"><div class="yuk">Yükleniyor...</div></section></div>`;
   E.querySelector('.pmenu').onclick = (e) => { const b = e.target.closest('button'); if (!b || !b.dataset.s) return; PS.uye = null; panel(b.dataset.s); };
   const pnl = E.querySelector('.panel'), menuAc = (on) => { pnl.classList.toggle('acik', on); document.documentElement.classList.toggle('menuacik', on); $('#mbtn').setAttribute('aria-expanded', on); };
@@ -96,12 +111,9 @@ async function panel(sayfa) {
   const sabitle = (kapali) => { pnl.classList.toggle('dar', kapali); try { localStorage.setItem('yarisma-menu', kapali ? 'kapali' : 'acik'); } catch (e) {} };
   $('#mbtn').onclick = () => (genis() ? sabitle(false) : menuAc(true));
   $('#mgizle').onclick = () => sabitle(true); $('#mperde').onclick = $('#mkapa').onclick = () => menuAc(false);
-  E.classList.toggle('saltBanka', !izin('banka_duzenle')); E.classList.toggle('yarismaYok', !izin('yarisma')); E.classList.toggle('yardimciMod', !yon());
-  const yc = $('#cikis'); if (yc) yc.hidden = true; const lb = $('#lider'); if (lb) lb.hidden = true; // panelde lider tablosu sol menüde
-  if (bekleyenOku() && !bekGonderiliyor) bekleyenGonder(); // önceki yarışmadan kalan kaydedilmemiş sonuç
   const ciz = () => ({ baslat: sBaslat, banka: sBanka, geri: sGeri, gecmis: sGecmis, sinif: sSinif, arsiv: sArsiv, dersler: sDersler, kitaplar: sKitaplar, lider: sLider, hesap: sHesap })[PS.sayfa]();
-  const ilk = !PS.bankaHazir || !PS.gecmis; // geçmiş silindiyse (yarışma kaydı sonrası) yine beklenir
-  if (ilk) await veriYukle(); // girişte bir kez beklenir; sonraki geçişler eldeki bankayla anında açılır
+  const buSayfa = PS.sayfa, ilk = !PS.bankaHazir || !PS.gecmis; // geçmiş silindiyse (yarışma kaydı sonrası) yine beklenir
+  if (ilk) { if (ilkYuk) await ilkYuk; if (!PS.bankaHazir || !PS.gecmis) await veriYukle(); if (PS.sayfa !== buSayfa || !P() || G) return; } // girişte bir kez beklenir; sonraki geçişler eldeki bankayla anında açılır
   if (!PS.secili) PS.secili = new Set(); // başta hiçbir konu seçili gelmez
   ciz();
   if (!ilk) arkaYenile(ciz);
@@ -834,7 +846,7 @@ async function ileri() {
 
 /* ---------- ekranlar ---------- */
 function goster() {
-  const yc = $('#cikis'); if (yc) yc.hidden = false; const lb = $('#lider'); if (lb) lb.hidden = !izin('lider');
+  const yc = $('#cikis'); if (yc) yc.hidden = false; const hb = $('#hesapB'); if (hb) hb.hidden = true; const lb = $('#lider'); if (lb) lb.hidden = !izin('lider');
   if (G.ph === 'lobi') lobi();
   else if (G.ph === 'soru') soruEkrani();
   else if (G.ph === 'cevap') cevapEkrani();
@@ -1144,16 +1156,18 @@ function iskelet() {
   APP.className = 'Y';
   APP.innerHTML = `<div class="bg" aria-hidden="true"><i style="width:40vw;height:40vw;left:-10vw;top:-10vw"></i><i style="width:30vw;height:30vw;right:-8vw;bottom:-8vw;animation-delay:-5s"></i><i style="width:14vw;height:14vw;right:20vw;top:6vh;animation-delay:-9s"></i></div>
   <main id="ekran"></main>
-  <div class="bar"><img class="blogo" src="${KOK}logo.png" alt="Dersevim"><button id="lider" class="tac" title="Lider tablosu" hidden>👑 Lider tablosu</button><span class="sp"></span><span id="durum" style="font-weight:800;opacity:.8"></span><button id="cikis" title="Yarışmayı kapat, kontrol paneline dön" hidden>⎋ Yarışmadan çık</button><button id="tam" title="Tam ekran (F)">⛶ Tam ekran</button></div>`;
+  <div class="bar"><img class="blogo" src="${KOK}logo.png" alt="Dersevim"><button id="lider" class="tac" title="Lider tablosu" hidden>👑 Lider tablosu</button><span class="sp"></span><span id="durum" style="font-weight:800;opacity:.8"></span><button id="cikis" title="Yarışmayı kapat, kontrol paneline dön" hidden>⎋ Yarışmadan çık</button><button id="hesapB" title="Hesap bilgileri, parola, yardımcılar" hidden>👤 Hesabım</button><button id="tam" title="Tam ekran (F)">⛶ Tam ekran</button></div>`;
   E = $('#ekran');
   $('#lider').onclick = () => liderTablosu();
   $('#tam').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+  $('#hesapB').onclick = () => { PS.uye = null; panel('hesap'); };
   $('#cikis').onclick = async () => { if (G && G.ph !== 'tekrar' && G.ph !== 'rozet' && !(await onay('Yarışmadan çıkılsın mı? Yarışma kapanır, kontrol paneline dönersin.', 'Yarışmadan çık'))) return; havaiFisekDur(); durdur(); try { localStorage.removeItem('yarisma-sunucu'); } catch (e) {} kurulum(); };
 }
 async function hesapCik() { if (!(await onay(yon() ? 'Hesaptan çıkılsın mı? Tekrar girmek için kullanıcı adı ve parola gerekir.' : 'Yönetim panelinden çıkılsın mı? Yarışmacı hesabın açık kalır.', yon() ? 'Hesaptan çık' : 'Panelden çık'))) return; durdur(); BANK = null; sirSil(); try { localStorage.removeItem('yarisma-sunucu'); } catch (e) {} AKTIF = false; Giris.goster(); }
 function durdur() { clearTimeout(akisT); Muzik.dur(); clearInterval(tick); clearInterval(yayinT); if (duy) { const d = duy; if (duyHazir && G) d.gonder({ t: 'bitti', kod: G.kod }); duy = null; duyHazir = false; setTimeout(() => d.kapat(), 300); } if (ch) ch.kapat(); ch = null; G = null; const d = $('#durum'); if (d) d.textContent = ''; }
 addEventListener('keydown', (e) => {
   if (!AKTIF || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (!G && e.target.closest('button,a,summary')) return; // panelde odaktaki düğme klavyeyle basılabilsin
   if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); ileri(); }
   if (e.key === 'm' || e.key === 'M') { Ses.ac = Muzik.ac = !Ses.ac; if (!Muzik.ac) Muzik.dur(); else if (G && G.ph === 'lobi') Muzik.cal('lobi'); else if (G && G.ph === 'soru') Muzik.cal('soru'); toast(Ses.ac ? '🔊 Ses ve müzik açık' : '🔇 Ses ve müzik kapalı'); }
   if (e.key === 'f' || e.key === 'F') $('#tam').click();
@@ -1162,7 +1176,7 @@ window.Yonetici = {
   coz, sirOku, sirSil,
   sirYaz(sir, hatirla) { try { (hatirla ? localStorage : sessionStorage).setItem('yarisma-pw', sir); } catch (e) {} },
   basla(bank, sir, ben) {
-    BEN = ben || { rol: 'yonetici' }; window._tohum = bank; BANK = bank; PS.bankaHazir = false; PS.secili = null; SIR = sir || sirOku() || ''; AKTIF = true; iskelet();
+    BEN = ben || { rol: 'yonetici' }; window._tohum = bank; BANK = bank; PS.bankaHazir = false; PS.secili = null; SIR = sir || sirOku() || ''; AKTIF = true; PS.sayfa = 'ana'; iskelet(); // her girişte önce ana sayfa
     const g = yukle();
     if (g) { G = g; baglan(); if (['hazir', 'oku', 'soru'].includes(G.ph)) { G.qi--; soruBaslat(); } else goster(); }
     else kurulum();
