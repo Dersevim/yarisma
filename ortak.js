@@ -184,10 +184,61 @@ function havaiFisek({ sure = 8000, yogun = 1 } = {}) {
 }
 function havaiFisekDur() { if (_fisek) _fisek.dur(); }
 
+/* Kırmızı lalenin kuklası: lale-kukla.webp içindeki parçalar (baş, yüz, kollar, sap, bacaklar) ayrı ayrı oynar.
+   Lale yerinde bir tur döner (yüz başın arkasına dolanır), çömelir, zıplar. Hareket burada hesaplanıp CSS'e çevrilir. */
+const Kukla = (() => {
+  const W = 407, H = 520, N = 56, SURE = 2.9, PARCA = ['bas', 'yL', 'yM', 'yR', 'isik', 'kolL', 'kolR', 'sap', 'bacL', 'bacR'];
+  let hazir = false;
+  const yum = (a, b, t) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); }; // a..b arası 0 → 1
+  const tepe = (a, o, b, t) => yum(a, o, t) * (1 - yum(o, b, t)); // a'da 0, o'da 1, b'de 0
+  const yay = (a, b, t) => (t <= a || t >= b ? 0 : 1 - (2 * (t - a) / (b - a) - 1) ** 2); // havada geçen süre
+  const an = (t) => {
+    const don = 2 * Math.PI * yum(0.08, 0.44, t), donus = tepe(0.08, 0.26, 0.44, t), zip = yay(0.54, 0.8, t), hop = yay(0.86, 0.97, t);
+    const comel = tepe(0.43, 0.51, 0.56, t) + 0.8 * tepe(0.78, 0.83, 0.89, t), uza = tepe(0.52, 0.58, 0.68, t), sal = Math.sin(2 * Math.PI * t * 2);
+    return { don, donus, zip, hop, comel, uza, sal, y: 21 * zip + 5 * hop + 2.5 * donus };
+  };
+  const r = (x) => +x.toFixed(2);
+  function kareler(ad, f) {
+    let s = '', onceki = null;
+    for (let i = 0; i <= N; i++) { const v = f(an(i / N)), p = (100 * i) / N; if (onceki && v.yon !== onceki.yon) s += `${r(p - 0.02)}%{${onceki.css}}`; s += `${r(p)}%{${v.css}}`; onceki = v; } // yön değişince ara değer çizilmez
+    return `@keyframes kk-${ad}{${s}}`;
+  }
+  function stil() {
+    const on = (x, y) => `transform-origin:${r((100 * x) / W)}% ${r((100 * y) / H)}%`, CX = 213, R = 150;
+    const yuz = (x) => { const f = Math.asin((x - CX) / R); return (a) => { const g = f + a.don, c = Math.cos(g); return { css: `transform:translateX(${r((100 * (CX + R * Math.sin(g) - x)) / W)}%) scaleX(${r(Math.max(0.02, c / Math.cos(f)))});opacity:${c > 0.04 ? 1 : 0}` }; }; };
+    const don = (d) => (a) => ({ css: `transform:rotate(${r(d(a))}deg)` });
+    const don2 = (enAz) => (a) => { const c = Math.cos(a.don), yon = c < 0 ? -1 : 1; return { yon, css: `transform:scaleX(${r(yon * Math.max(enAz, Math.abs(c)))})` }; };
+    const K = {
+      tum: (a) => ({ css: `transform:translateY(${r(-a.y)}%) scale(${r(1 + 0.07 * a.comel - 0.04 * a.uza)},${r(1 - 0.11 * a.comel + 0.06 * a.uza + 0.012 * a.sal)})` }),
+      govde: don2(0.62), kollar: don2(0.3), // yandan bakışta sap incelip kaybolmasın
+      kafa: (a) => ({ css: `transform:rotate(${r(2.5 * a.sal * (1 - a.donus) - 5 * a.donus - 4 * a.zip)}deg) translateY(${r(1.6 * a.comel - 0.8 * a.uza)}%) scaleX(${r(1 - 0.14 * Math.abs(Math.sin(a.don)))})` }),
+      arka: (a) => ({ css: `opacity:${r(Math.min(1, Math.max(0, 0.5 - 3 * Math.cos(a.don))))}` }),
+      yL: yuz(172), yM: yuz(238), yR: yuz(300),
+      kolL: don((a) => 5 * a.sal - 16 * a.donus - 24 * a.comel + 13 * a.zip), kolR: don((a) => 5 * a.sal + 16 * a.donus + 24 * a.comel - 13 * a.zip),
+      bacL: don((a) => 3 * a.sal * (1 - a.donus) + 6 * a.donus - 14 * a.comel + 24 * a.zip + 8 * a.hop), bacR: don((a) => -34 * a.zip - 8 * a.hop),
+      isik: (a) => ({ css: `transform:scale(${r(0.75 + 0.3 * a.zip + 0.05 * a.sal)});opacity:${r(Math.min(1, 2.2 * a.zip + 0.9 * a.hop))}` }),
+      golge: (a) => ({ css: `transform:scale(${r(1 - 0.02 * a.y + 0.1 * a.comel)});opacity:${r(1 - 0.028 * a.y)}` }),
+    };
+    const hucre = (ad) => { const i = PARCA.indexOf(ad); return `${(i % 5) * 25}% ${i < 5 ? 0 : 100}%`; }, url = `url("${new URL(KOK + 'karakter/lale-kukla.webp', location.href)}")`;
+    return Object.entries(K).map(([ad, f]) => kareler(ad, f)).join('\n')
+      + `\n.kar .kGovde.kukla{animation:none;aspect-ratio:${W}/${H}}.kukla *{position:absolute;inset:0;display:block;animation:0s linear infinite}.kukla i{background:${url} 0 0/500% 200% no-repeat}`
+      + `\n.kukla .kk-tum{${on(230, 518)};filter:drop-shadow(0 0 2px rgba(255,255,255,.6))}.kukla .kk-govde,.kukla .kk-kollar{${on(226, 400)}}.kukla .kk-kafa{${on(234, 268)}}.kukla .kk-kolL{${on(213, 356)}}.kukla .kk-kolR{${on(240, 344)}}.kukla .kk-bacL{${on(206, 397)}}.kukla .kk-bacR{${on(208, 402)}}.kukla .kk-isik{${on(120, 120)}}.kukla .kk-yL{${on(172, 0)}}.kukla .kk-yM{${on(238, 0)}}.kukla .kk-yR{${on(300, 0)}}`
+      + PARCA.map((ad) => `.kukla i.p-${ad}{background-position:${hucre(ad)}}`).join('')
+      + `\n.kukla .ters{${on(CX, 0)};transform:scaleX(-1)}.kukla .kk-yuz{-webkit-mask:${url} 0 0/500% 200% no-repeat;mask:${url} 0 0/500% 200% no-repeat}.kukla .kk-golge{inset:auto 22% -2% 34%;height:5%;border-radius:50%;background:rgba(4,30,34,.3)}`
+      + `\n${Object.keys(K).map((ad) => `.kukla .kk-${ad}{animation-name:kk-${ad};animation-duration:${SURE}s}`).join('')}`
+      + '\n@media (prefers-reduced-motion:reduce){.kukla *{animation:none!important}.kukla .kk-arka,.kukla .ters .kk-isik{opacity:0}.kar .kGovde.kukla{animation:kNazikZipla 1.4s ease-in-out infinite}}';
+  }
+  function hazirla() { if (hazir) return; hazir = true; const s = document.createElement('style'); s.textContent = stil(); document.head.append(s); new Image().src = KOK + 'karakter/lale-kukla.webp'; }
+  addEventListener('load', () => setTimeout(hazirla, 1500)); // ilk doğru cevapta parçalar inmiş olsun
+  const p = (ad) => `<i class="kk-${ad} p-${ad}"></i>`;
+  return { html() { hazirla(); return `<div class="kGovde kukla" aria-hidden="true"><b class="kk-golge"></b><div class="kk-tum"><div class="kk-kollar">${p('kolL')}${p('kolR')}</div><div class="kk-govde">${p('bacR')}${p('bacL')}<i class="p-sap"></i></div><div class="kk-kafa"><i class="p-bas"></i><div class="kk-arka"><i class="p-bas ters"></i></div><div class="kk-yuz">${p('yL')}${p('yM')}${p('yR')}</div></div>${p('isik')}<div class="ters">${p('isik')}</div></div></div>`; } };
+})();
+
 /* ---------- Hareketli karakterler (Dersevim logosundan, kullanıcının çizimleri): kırmızı ve sarı lale.
    durum: selam | sevinc (kendi etrafında dönüp zıplar) | uzgun (sarı, gözleri dolar, yaş süzülür) | dans ---------- */
 function karakter(ad, durum = 'selam', balon = '', ek = '') {
   const dosya = ad === 'sari' ? (durum === 'uzgun' ? 'lale-sari-uzgun' : 'lale-sari') : 'lale-kirmizi';
+  if (ad === 'kirmizi' && (durum === 'sevinc' || durum === 'dans')) return `<div class="kar k-kirmizi k-${durum} ${ek}">${balon ? `<div class="kBalon">${esc(balon)}</div>` : ''}${Kukla.html()}</div>`;
   return `<div class="kar k-${ad} k-${durum} ${ek}">${balon ? `<div class="kBalon">${esc(balon)}</div>` : ''}<div class="kGovde"><img src="${KOK}karakter/${dosya}.png" alt="" draggable="false">${durum === 'uzgun' ? '<i class="yas y1"></i><i class="yas y2"></i><i class="yas y3"></i>' : ''}</div></div>`;
 }
 

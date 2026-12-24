@@ -166,11 +166,12 @@ function ysBagla(yenidenCiz, yarismayaSec, acikKaydet) {
 /* Yarışma başlat */
 function sBaslatKoru(formTemizle) {
   const al = (id) => { const e = $(id); return e ? (e.type === 'checkbox' ? e.checked : e.value) : null; };
-  const v = { yKod: al('#yKod'), adet: al('#adet'), okus: al('#okus'), sure: al('#sure'), pmod: al('#pmod'), kar: al('#kar'), cift: al('#cift'), lst: al('#lst') };
+  const v = { yKod: al('#yKod'), adet: al('#adet'), okus: al('#okus'), sure: al('#sure'), pmod: al('#pmod'), kar: al('#kar'), cift: al('#cift'), bon: al('#bon'), lst: al('#lst') };
   const f = formTemizle ? null : ysAl();
   sBaslat();
   const ver = (id, x) => { const e = $(id); if (e && x != null) e.type === 'checkbox' ? (e.checked = x) : (e.value = x); };
   Object.entries(v).forEach(([k, x]) => ver('#' + k, x));
+  $('#pmod').dispatchEvent(new Event('change')); // bonus yazısı seçili puana göre
   if (f) ysVer(f); else { const m = $('#ys-metin'); if (m && PS.ysAcikB) m.focus(); }
 }
 /* İstenen sayıda soruyu seçili konulara eşit dağıtır (biten konunun payı diğerlerine geçer). Karıştır kapalıysa konu ve soru sırası korunur */
@@ -201,6 +202,7 @@ function sBaslat() {
   </div><div class="row">
     <label class="cb"><input type="checkbox" id="kar"> Soruları karıştır</label>
     <label class="cb"><input type="checkbox" id="cift"> Son soru çift puan</label>
+    <label class="cb"><input type="checkbox" id="bon" checked> <span>Bonus puan <small id="bonS"></small></span></label>
     <label class="cb"><input type="checkbox" id="lst" ${PS.liste?.length ? '' : 'disabled'}> Katılımcılar sınıf listesinden adını seçsin ${PS.liste?.length ? `(${PS.liste.length} kişi)` : '(önce Sınıf listesi sayfasından ekle)'}</label>
   </div>
   </div>
@@ -224,6 +226,8 @@ function sBaslat() {
     PS.secili = new Set(sirali.map((x) => x.i)); sBaslatKoru(); $('#adet').value = sirali.length; $('#kar').checked = false; toast('En az bilinen ' + sirali.length + ' soru seçildi');
   };
   $('#adetS').textContent = `/ ${BANK.q.filter((q) => PS.secili.has(q.id) && !q.taslak).length} seçili`;
+  const bonYaz = () => { $('#bonS').textContent = `(üst üste doğrulara ${[2, 3, 4].map((s) => '+' + seriBonus(s, +$('#pmod').value)).join(', ')})`; };
+  $('#pmod').addEventListener('change', bonYaz); bonYaz();
   $('#yKod').oninput = (e) => { e.target.value = e.target.value.replace(/\D/g, ''); $('#err').textContent = ''; };
   $('#yKodR').onclick = () => { $('#yKod').value = String(1000 + Math.floor(Math.random() * 9000)); $('#err').textContent = ''; };
   $('#ac').onclick = () => {
@@ -236,7 +240,7 @@ function sBaslat() {
     havuz = konulardanSec(havuz, adet, $('#kar').checked);
     const sorular = havuz.map((q) => { const sira = karistir(q.o.map((_, i) => i)); return { t: q.t, o: sira.map((i) => q.o[i]), c: sira.indexOf(0), why: q.why, konu: BANK.sets[q.s] || 'Kendi sorum' }; });
     const liste = $('#lst').checked ? PS.liste : null;
-    yeniOyun(sorular, +$('#sure').value, $('#pmod').value, $('#cift').checked, liste, +$('#okus').value, kod);
+    yeniOyun(sorular, +$('#sure').value, $('#pmod').value, $('#cift').checked, liste, +$('#okus').value, kod, $('#bon').checked);
   };
 }
 
@@ -698,10 +702,10 @@ async function sUye(id, not) {
 }
 
 /* ---------- oyun ---------- */
-function yeniOyun(sorular, sure, pmod, cift, liste, okuSure, kod) {
+function yeniOyun(sorular, sure, pmod, cift, liste, okuSure, kod, bonus = true) {
   const onceki = {}; (PS.gecmis?.ogrenciler || []).forEach((o) => { if (o.toplam) onceki[o.id] = Math.round((100 * o.dogru) / o.toplam); });
   G = { kod, // Yarışma başlat'ta yönetici yazar
-    olusma: Date.now(), sorular, sure, okuSure: okuSure || 10, pmod, cift, liste: liste && liste.length ? liste.map((o) => ({ id: o.id, ad: o.ad })) : null, onceki, kayit: [], ist: [], ph: 'lobi', qi: -1, qBas: 0, okuBitis: 0, oy: {}, cv: {}, sonuc: {} };
+    olusma: Date.now(), sorular, sure, okuSure: okuSure || 10, pmod, cift, bonus, liste: liste && liste.length ? liste.map((o) => ({ id: o.id, ad: o.ad })) : null, onceki, kayit: [], ist: [], ph: 'lobi', qi: -1, qBas: 0, okuBitis: 0, oy: {}, cv: {}, sonuc: {} };
   kaydet(); baglan(); goster();
 }
 function baglan() {
@@ -776,6 +780,8 @@ function siraHesapla() {
   l.forEach(([id, o], i) => { o.onceki = o.sira || 0; o.sira = i + 1; });
   return l;
 }
+/* seri bonusu: üst üste 2., 3., 4. ve sonraki doğrularda soru puanının %10, %20, %30'u */
+function seriBonus(seri, taban) { return Math.max(1, Math.round(taban / 10)) * Math.min(3, seri - 1); }
 function ciftMi() { return !!G.cift && G.qi === G.sorular.length - 1 && G.sorular.length > 1; }
 function okumaSuresi() { return ((G && G.okuSure) || 10) * 1000; } // Soru süresi: şıklardan önce soru tek başına (Yarışma başlat'ta 5-15 sn, varsayılan 10)
 let akisT = null;
@@ -819,7 +825,7 @@ function cevapla() {
     if (c) {
       ok = c.c === q.c;
       o.sureT = (o.sureT || 0) + c.ms; o.cevapSay = (o.cevapSay || 0) + 1;
-      if (ok) { o.seri++; o.dogru++; o.dogruMs = (o.dogruMs || 0) + c.ms; o.enSeri = Math.max(o.enSeri || 0, o.seri); const taban = +G.pmod || 10; p = (G.pmod === 'hiz' ? Math.round(10 * (1 - Math.min(1, c.ms / (G.sure * 1000)) / 2)) : taban) + Math.max(1, Math.round(taban / 10)) * Math.min(3, o.seri - 1); if (ciftMi()) p *= 2; }
+      if (ok) { o.seri++; o.dogru++; o.dogruMs = (o.dogruMs || 0) + c.ms; o.enSeri = Math.max(o.enSeri || 0, o.seri); const taban = +G.pmod || 10; p = (G.pmod === 'hiz' ? Math.round(10 * (1 - Math.min(1, c.ms / (G.sure * 1000)) / 2)) : taban) + (G.bonus === false ? 0 : seriBonus(o.seri, taban)); if (ciftMi()) p *= 2; }
       else o.seri = 0;
     } else { o.seri = 0; o.sureT = (o.sureT || 0) + G.sure * 1000; }
     o.top += p; o.son = { ok, p };
