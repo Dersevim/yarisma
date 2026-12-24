@@ -8,7 +8,9 @@ let ch = null, sonDurum = null, secim = null, qiAktif = -1, gonderTimer = null, 
 
 function kayitliOku() { try { return JSON.parse(localStorage.getItem(BEN_KEY) || 'null'); } catch (e) { return null; } }
 function kayitliYaz() { try { localStorage.setItem(BEN_KEY, JSON.stringify(ben)); } catch (e) {} }
-function arkaplan(c) { APP.className = 'O ' + (c || ''); }
+let tkm = null; // takım yarışması: {i: takımım, ad: [[ad, simge, renk]], p: [[puan, sıra, kazanç, bonus, kişi]]}
+const tkBen = () => (tkm && tkm.ad[tkm.i]) || null;
+function arkaplan(c) { const t = tkBen(); APP.className = 'O ' + (c || (t ? 'tk' : '')); if (t) APP.style.setProperty('--tk', t[2]); }
 
 /* 2) Kanala bağlan ve katıl */
 function baglan() {
@@ -25,7 +27,8 @@ function katil() { ch.gonder({ t: 'katil', id: ben.id, ad: ben.ad, av: ben.av, o
 
 function ustBar() {
   $('#top').hidden = false;
-  $('#me').innerHTML = `<span style="font-size:22px">${ben.av}</span>${esc(ben.ad)}`;
+  const t = tkBen();
+  $('#me').innerHTML = `${t ? `<span class="tkE">${t[1]} ${esc(t[0])}</span>` : ''}<span style="font-size:22px">${ben.av}</span>${esc(ben.ad)}`;
   $('#pt').textContent = toplam + ' puan';
 }
 function bekle(m, alt) { arkaplan(); E.innerHTML = `<div class="spin"></div><h2>${esc(m)}</h2>${alt ? `<p>${esc(alt)}</p>` : ''}`; }
@@ -41,7 +44,8 @@ function mesaj(m) {
   const oyuncu = m.oy && m.oy.some((o) => o[0] === ben.id);
   if (m.oy && !oyuncu) { katil(); return; } // listede yoksak yeniden katıl
   hostGordu = true;
-  const anahtar = m.ph + ':' + (m.qi ?? '');
+  tkm = m.takim && m.takim.kim[ben.id] != null ? { i: m.takim.kim[ben.id], ad: m.takim.ad, p: m.takim.p } : null;
+  const anahtar = m.ph + ':' + (m.qi ?? '') + (m.ph === 'lobi' && tkm ? ':' + tkm.i : ''); // lobide takımı değişen telefon yenilenir
   if (sonDurum === anahtar && m.ph !== 'soru') return;
   const yeni = sonDurum !== anahtar; sonDurum = anahtar;
   if (m.sonuc && m.sonuc[ben.id]) toplam = m.sonuc[ben.id][2];
@@ -58,6 +62,7 @@ function mesaj(m) {
 function lobi(m) {
   arkaplan();
   E.innerHTML = `${karakter('sari', 'selam', 'Hoş geldin, ' + String(ben.ad).split(' ')[0] + '!')}<h1 class="pop">Hazırsın! ${ben.av}</h1>
+  ${tkBen() ? `<div class="tkBu pop">${tkBen()[1]}<b>${esc(tkBen()[0])} takımındasın</b></div>` : ''}
   <p>Adın büyük ekranda görünüyor. Yarışma birazdan başlıyor.</p>
   <div class="pill">${m.oy.length} kişi katıldı</div>`;
 }
@@ -71,7 +76,7 @@ function adSec(liste) {
 }
 function hazir(m) {
   arkaplan(); clearInterval(sayac);
-  E.innerHTML = `<span class="pill">Soru ${m.qi + 1} / ${m.qn}</span>${m.konu ? `<p>${esc(m.konu)}</p>` : ''}${m.cift ? '<div class="cift pop">Son soru! Puanlar ×2</div>' : ''}<div class="geri nab" id="geri">3</div><h2>Hazır ol!</h2>`;
+  E.innerHTML = `<span class="pill">Soru ${m.qi + 1} / ${m.qn}</span>${m.konu ? `<p>${esc(m.konu)}</p>` : ''}${m.cift ? '<div class="cift pop">Son soru! Puanlar ×2</div>' : ''}<div class="geri nab" id="geri">3</div><h2>Hazır ol!</h2>${tkBen() ? `<p>${tkBen()[1]} ${esc(tkBen()[0])} takımı için oynuyorsun</p>` : ''}`;
   let n = 3; sayac = setInterval(() => { n--; const g = $('#geri'); if (!g || n <= 0) return clearInterval(sayac); g.textContent = n; g.classList.remove('nab'); void g.offsetWidth; g.classList.add('nab'); }, 1000);
 }
 function oku(m) {
@@ -133,20 +138,25 @@ function liste(m) {
   return `<div class="isl"><div class="isl-b">👥 Sıralama (${l.length} kişi)</div><ol>${l.map((o) => `<li class="${o.id === ben.id ? 'ben' : ''}${o.r[3] <= 3 ? ' ust' : ''}"><span class="isl-no">${o.r[3] === 1 ? '👑' : o.r[3]}</span><span class="isl-av">${esc(o.av)}</span><span class="isl-ad">${esc(o.ad)}${o.id === ben.id ? ' <small>(sen)</small>' : ''}</span><b class="isl-p">${o.r[2]}</b></li>`).join('')}</ol></div>`;
 }
 function benGoster() { const b = E.querySelector('.isl li.ben'); if (b) b.scrollIntoView({ block: 'nearest' }); }
+function takimListe() {
+  if (!tkBen()) return '';
+  return `<div class="tkP">${tkm.p.map((p, i) => ({ p, i })).sort((a, b) => a.p[1] - b.p[1] || a.i - b.i).map(({ p, i }) => `<div class="${i === tkm.i ? 'ben' : ''}" style="--tk:${tkm.ad[i][2]}"><b>${p[1]}.</b><span>${tkm.ad[i][1]} ${esc(tkm.ad[i][0])}${i === tkm.i ? ' <small>(senin takımın)</small>' : ''}</span><b>${p[0]}</b></div>`).join('')}</div>`;
+}
 function sira(m) {
   arkaplan(); const r = m.sonuc[ben.id];
   if (!r) return;
-  E.innerHTML = `<p>Sıralaman</p><div class="rank pop">${r[3]}.</div>${hareket(r)}<div class="pill">${r[2]} puan</div>
+  const tp = tkBen() && tkm.p[tkm.i];
+  E.innerHTML = `${tp ? `<h2>${tkBen()[1]} Takımın ${tp[1]}. sırada</h2>${tp[3] ? `<div class="pill pop">🤝 Hepiniz bildiniz! +${tp[3]}</div>` : ''}${takimListe()}` : ''}<p>${tp ? 'Kişi sıralaman' : 'Sıralaman'}</p><div class="rank pop">${r[3]}.</div>${hareket(r)}<div class="pill">${r[2]} puan</div>
   <p>${r[3] === 1 ? 'Zirvedesin! 👑' : r[7] ? (r[8] > 0 ? `${esc(r[7])} ile arandaki fark ${r[8]} puan. Yetişebilirsin!` : `${esc(r[7])} ile başa baş gidiyorsunuz!`) : ''}</p>${liste(m)}`;
   benGoster();
 }
 function son(m) {
-  const r = m.sonuc[ben.id]; arkaplan(r && r[3] <= 3 ? 'ok' : '');
-  if (r && r[3] <= 3) { havaiFisek({ sure: 9000, yogun: 1 }); Ses.fanfar(); } else havaiFisek({ sure: 6000, yogun: 0.6 });
+  const r = m.sonuc[ben.id], tkz = !!tkBen() && tkm.p[tkm.i][1] === 1 && tkm.p[tkm.i][0] > 0; arkaplan(!tkBen() && r && r[3] <= 3 ? 'ok' : '');
+  if (tkz || (r && r[3] <= 3)) { havaiFisek({ sure: 9000, yogun: 1 }); Ses.fanfar(); } else havaiFisek({ sure: 6000, yogun: 0.6 });
   const madalya = r ? ['🥇', '🥈', '🥉'][r[3] - 1] || '🎉' : '🎉';
   const rz = (m.rozet && m.rozet[ben.id]) || [];
   if (rz.length && !(r && r[3] <= 3)) Ses.dogru();
-  E.innerHTML = `<div class="kIkili">${karakter('kirmizi', 'dans', madalya + ' Tebrikler!')}${karakter('sari', 'dans')}</div><h1>Yarışma bitti!</h1>${rz.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${rz.map((x) => `<span class="pill pop">${esc(x)}</span>`).join('')}</div>` : ''}
+  E.innerHTML = `<div class="kIkili">${karakter('kirmizi', 'dans', madalya + ' Tebrikler!')}${karakter('sari', 'dans')}</div><h1>${tkz ? `${tkBen()[1]} Takımın kazandı!` : 'Yarışma bitti!'}</h1>${takimListe()}${rz.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${rz.map((x) => `<span class="pill pop">${esc(x)}</span>`).join('')}</div>` : ''}
   ${r ? `<div class="rank">${r[3]}.</div><div class="pill">${r[2]} puan, ${r[6] || 0} doğru</div>` : ''}
   <p>Katıldığın için teşekkürler!</p>
   ${ben.uye ? '<button class="gbtn" id="sGecmis">🌷 Benim sayfama git</button>' : '<button class="gbtn" id="sKayit">✨ Hesap oluştur, sonraki yarışmaların saklansın</button>'}${liste(m)}`;
