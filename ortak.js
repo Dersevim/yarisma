@@ -432,7 +432,7 @@ Object.assign(YerelDB, {
   uye_sifre_sifirla({ p_id, p_yeni }) { const d = this._u(), u = d.uyeler.find((x) => x.id === p_id); if (!u) throw new Error('Yarışmacı bulunamadı'); if (String(p_yeni || '').length < 4) throw new Error('Şifre en az 4 karakter olmalı');
     u.sifre = p_yeni; delete u.sifre_talep; Object.keys(d.oturum).forEach((t) => { if (d.oturum[t].id === u.id) delete d.oturum[t]; }); this._uy(d); },
   /* yönetici hesabı ve yardımcılar (deneme modu) */
-  _yy() { try { return JSON.parse(localStorage.getItem('yarisma-yerel-yon') || 'null') || { kadi: 'merve', sifre: 'merve', ad: 'Yönetici', yard: {} }; } catch (e) { return { kadi: 'merve', sifre: 'merve', ad: 'Yönetici', yard: {} }; } },
+  _yy() { const ilk = { kadi: 'merve', sifre: 'merve', ad: 'Merve', yard: {} }; try { const y = JSON.parse(localStorage.getItem('yarisma-yerel-yon') || 'null') || ilk; if (y.ad === 'Yönetici') y.ad = 'Merve'; return y; } catch (e) { return ilk; } },
   _yyz(y) { try { localStorage.setItem('yarisma-yerel-yon', JSON.stringify(y)); } catch (e) {} },
   yonetici_ben({ s }) { const y = this._yy(); if (s === y.kadi + ':' + y.sifre) return { rol: 'yonetici', ad: y.ad, kadi: y.kadi };
     if (String(s || '').startsWith('y:')) { const d = this._u(), o = d.oturum[s.slice(2)], u = o && o.bitis > Date.now() && d.uyeler.find((x) => x.id === o.id), iz = u && y.yard[u.id];
