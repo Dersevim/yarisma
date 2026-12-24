@@ -420,7 +420,7 @@ async function gecmis() {
   const kn = {}; Y.forEach((y) => (y.cevaplar || []).forEach((c) => { if (!c.konu) return; const o = (kn[c.konu] ||= { d: 0, t: 0 }); o.t++; if (c.dogru_mu) o.d++; }));
   const konular = Object.entries(kn).map(([k, o]) => ({ k, o: Math.round((100 * o.d) / o.t), t: o.t })).sort((a, b) => a.o - b.o);
   const soruSatir = (c) => `<li><span class="d" style="background:${c.dogru_mu ? '#22A06B' : c.cevap_verdi ? '#E42E16' : '#9AA8A9'}">${c.dogru_mu ? '✓' : c.cevap_verdi ? '✗' : '⏰'}</span><div><div>${esc(c.soru)}</div>${!c.dogru_mu && c.dogru_cevap ? `<div class="dc">Doğru cevap: ${esc(c.dogru_cevap)}</div>` : ''}</div></li>`;
-  kartAc(`${sayfaUst('yarisma')}<div id="kOzet"></div>
+  kartAc(`${sayfaUst('yarisma')}
   ${Y.length ? `
   <div class="kpi4"><div><b>${Y.length}</b><span>Yarışma</span></div><div><b>${top}</b><span>Toplam puan</span></div><div><b>%${oran}</b><span>Doğru</span></div><div><b>${bir}</b><span>👑 Birincilik</span></div></div>
   ${Object.keys(rz).length ? `<h3>🏅 Rozetlerim</h3><div class="rzs">${Object.entries(rz).map(([r, n]) => `<span class="rz">${esc(r)}${n > 1 ? ` ×${n}` : ''}</span>`).join('')}</div>` : ''}
@@ -428,7 +428,7 @@ async function gecmis() {
     <div class="ic">${(y.rozetler || []).length ? `<div class="rzs">${y.rozetler.map((r) => `<span class="rz">${esc(r)}</span>`).join('')}</div>` : ''}${(y.cevaplar || []).length ? `<ol>${y.cevaplar.map(soruSatir).join('')}</ol>` : '<p class="bos">Bu yarışmanın soru ayrıntısı yok.</p>'}</div></details>`).join('')}
   ${konular.length ? `<h3>📊 Konulara göre</h3>${konular.map((x) => `<div class="kbar"><span>${esc(x.k)}</span><i><b style="width:${x.o}%;background:${oranRenk(x.o)}"></b></i><span>%${x.o}</span></div>`).join('')}` : ''}`
   : `<div class="bos">🌱 Henüz kayıtlı yarışman yok.<br>Hesabınla katıldığın yarışmalar burada görünecek.</div><button class="gir" id="hKatil">Yarışmaya katıl</button>`}`, true);
-  sayfaBagla(); Kitaplarim.ozet(bolumCtx('kitap'), kq('#kOzet')); const k = kq('#hKatil'); if (k) k.onclick = () => hesapAna();
+  sayfaBagla(); Kitaplarim.esle(uyeOku()); /* okuma kaydı hesaba gönderilir */ const k = kq('#hKatil'); if (k) k.onclick = () => hesapAna();
 }
 
 window.Hesap = {

@@ -36,7 +36,6 @@ const CSS = `
 .G .kOz{display:block;width:100%;margin:0 0 12px;padding:13px 16px;border:3px solid #D4E7E8;border-radius:18px;background:#fff;color:var(--ink);text-align:left;cursor:pointer}
 .G .gir.kDv{font-size:19px;line-height:1.2;margin:4px 0 14px}
 .G .kOz.fi{box-sizing:border-box;cursor:default;margin:0 0 8px}
-.G button.kOz:hover{border-color:var(--bg1)}
 .G .kOz span{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .G .kOz b{font:800 18px/1.2 var(--disp)}
 .G .kOz em{font:800 20px/1.2 var(--disp);color:#1B7F52;font-variant-numeric:tabular-nums}
@@ -349,14 +348,6 @@ function araBagla(donen) {
   if (araQ) ara(true);
 }
 const araYaprak = (kt, r, t) => { const w = t.slice(0, r.a).split(' ').length - 1; return Math.max(0, kt.yaprak.findIndex((s) => s.par.some((x) => x.i === r.i && x.p === r.p && w >= x.w0 && w < x.w0 + x.t.split(' ').length))); };
-/* Benim sayfam ekranı: her kitabın ne kadarı okundu; yeşil çubuk soldan dolarak gelir. Basınca kitap açılır */
-async function ozet(ctx, yer) {
-  const u = ctx.uyeOku(); if (!u || !yer) return; let l;
-  try { [l] = await Promise.all([Veri.rpc('uye_kitaplar', { p_token: u.token }), esle(u)]); l ||= []; } catch (e) { return; } // kitaplar alınamazsa çubuk gösterilmez
-  if (!yer.isConnected) return; K = ctx;
-  yer.innerHTML = l.map((k) => { const d = kd(k.id); return `<button type="button" class="kOz" data-k="${k.id}"><span><b>📖 ${esc(k.baslik)}</b><em>%${oran(d)}</em></span>${cubuk(d)}<small>${okundu(d)}</small></button>`; }).join('');
-  yer.onclick = (e) => { const b = e.target.closest('.kOz'); if (b) kitapAc(+b.dataset.k); };
-}
 async function kitapAc(id, bastan, not) { // bastan: kalınan yere gitmeden fihristi açar; not: Notlarım sayfasını açar
   aramada = false;
   if (!kitap || kitap.id !== id) {
@@ -480,5 +471,5 @@ function oku(k, y0, yon) { // k: yaprak; y0: açılınca gidilecek yer (yerBul);
   K.kq('#kSo').onclick = () => { kdYaz(kitap.id, (x) => { if (!(x.oy ||= []).includes(k)) x.oy.push(k); kitap.biten.forEach((b, i) => { if (b === k && !x.ok.includes(i)) x.ok.push(i); }); }); if (k + 1 < n) return oku(k + 1, null, 1); konfetiPatlat(130); icindekiler(); };
   [['sol', '#kOn'], ['sag', '#kSo']].forEach(([c, d]) => { const b = K.kq('.kOk.' + c); if (b) b.onclick = () => K.kq(d).click(); }); // ok, alttaki düğmeyle aynı işi yapar
 }
-return { ac: (ctx) => ac(ctx), bolumle, sayfala, ozet, birlestir };
+return { ac: (ctx) => ac(ctx), bolumle, sayfala, esle, birlestir };
 })();
