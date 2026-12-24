@@ -9,13 +9,13 @@ const CSS = `
 .G .yBekle{width:100%;background:#EEF6F6;border-radius:14px;padding:9px 12px;font-weight:800;font-size:14px;color:var(--muted);text-align:center}
 .G .yIler{background:#EEF6F6;border-radius:18px;padding:14px 16px}
 .G .yIler b{font:800 20px/1.2 var(--disp);color:var(--ink)}
-.G .yIler i{display:block;height:14px;border-radius:99px;background:#fff;overflow:hidden;margin-top:8px}
+.G .yIler i{display:block;height:14px;border-radius:99px;background:var(--bz);overflow:hidden;margin-top:8px}
 .G .yIler i u{display:block;height:100%;border-radius:99px;background:#22A06B;transition:width .5s}
 .G .ySek{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#E6F1F2;border-radius:16px;padding:5px;margin:12px 0 8px}
 .G .ySek button{border:0;border-radius:12px;padding:11px 4px;background:none;font:800 15px var(--body);white-space:nowrap;color:var(--ink);cursor:pointer}
-.G .ySek button.on{background:#fff;box-shadow:0 2px 6px rgba(10,40,44,.18)}
+.G .ySek button.on{background:var(--bz);box-shadow:0 2px 6px rgba(10,40,44,.18)}
 .G .yKon{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-.G .yKon button{border:2px solid #CFE3E4;border-radius:99px;background:#fff;padding:7px 13px;font:800 14px var(--body);color:var(--ink);cursor:pointer}
+.G .yKon button{border:2px solid #CFE3E4;border-radius:99px;background:var(--bz);padding:7px 13px;font:800 14px var(--body);color:var(--ink);cursor:pointer}
 .G .yKon button.on{background:var(--bg1);border-color:var(--bg1);color:#fff}
 .G details.yS{border:2px solid #E6F1F2;border-radius:16px;margin:6px 0;overflow:hidden}
 .G details.yS summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;gap:10px;align-items:flex-start}

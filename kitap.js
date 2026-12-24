@@ -48,14 +48,14 @@ const CSS = `
 .G .kSl .kKoy{align-self:flex-start;margin-top:8px;border:0;background:none;padding:8px 0;min-height:40px;font:800 14.5px var(--body);color:var(--bg1);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .G .kSg .yBtn{width:100%;margin:0;padding:11px 8px;min-height:48px;font-size:16px;line-height:1.2}
 @media (max-width:520px){.G .kAci>*{min-height:216px}.G .kSl,.G .kSg{padding:12px 9px;border-width:5px}.G .kSl{border-right:0}.G .kSg{border-left:0}.G .kSg .yBtn{font-size:15px;padding:10px 5px}}
-.G .yBtn.not{background:#fff;color:var(--bg1);box-shadow:inset 0 0 0 3px var(--bg1)}
+.G .yBtn.not{background:var(--bz);color:var(--bg1);box-shadow:inset 0 0 0 3px var(--bg1)}
 .G .yBtn.sari{background:#F4C24E;color:#3A2A00}
 .G .kUst i{display:block;height:10px;border-radius:99px;background:#E6F1F2;overflow:hidden;margin:8px 0 0}
 .G .kUst i u{display:block;height:100%;background:#22A06B;border-radius:99px}
 .G .kCb u{transform-origin:0 50%;animation:kDol 1.4s .25s cubic-bezier(.2,.7,.2,1) both}
 @keyframes kDol{from{transform:scaleX(0)}}
 @media (prefers-reduced-motion:reduce){.G .kCb u{animation:none}}
-.G .kOz{display:block;width:100%;margin:0 0 12px;padding:13px 16px;border:3px solid #D4E7E8;border-radius:18px;background:#fff;color:var(--ink);text-align:left;cursor:pointer}
+.G .kOz{display:block;width:100%;margin:0 0 12px;padding:13px 16px;border:3px solid #D4E7E8;border-radius:18px;background:var(--bz);color:var(--ink);text-align:left;cursor:pointer}
 .G .gir.kDv{font-size:19px;line-height:1.2;margin:4px 0 14px}
 .G .kOz.fi{box-sizing:border-box;cursor:default;margin:0 0 8px}
 .G .kOz span{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
@@ -84,10 +84,10 @@ const CSS = `
 .G .kSt button:hover,.G .kSt button:focus-visible{color:var(--bg1);text-decoration:underline}
 .G .kOku [data-y]{scroll-margin-top:72px}
 .G .kOku .vur{background:#FFF1C2;border-radius:8px;box-shadow:0 0 0 5px #FFF1C2}
-.G .kAr{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;padding:8px 0;border-bottom:2px solid #E6F1F2;margin-bottom:10px}
+.G .kAr{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bz);padding:8px 0;border-bottom:2px solid #E6F1F2;margin-bottom:10px}
 .G .kAr div{display:flex;align-items:center;gap:8px}
 .G .kAr .kIl{white-space:nowrap}
-.G .kAr button.yz{border:2px solid #CFE3E4;background:#fff;border-radius:12px;min-width:44px;min-height:40px;font:800 16px var(--body);color:var(--ink);cursor:pointer}
+.G .kAr button.yz{border:2px solid #CFE3E4;background:var(--bz);border-radius:12px;min-width:44px;min-height:40px;font:800 16px var(--body);color:var(--ink);cursor:pointer}
 .G .kOku{position:relative;box-sizing:border-box;width:100%;max-width:640px;margin:6px auto 0;padding:22px 26px 14px 34px;color:#2B2620;background:linear-gradient(90deg,rgba(94,66,24,.26),rgba(94,66,24,.09) 14px,rgba(94,66,24,0) 40px),#FFFBF0;border-radius:4px 12px 12px 4px}
 .G #kOku{min-height:56vh;display:flex;flex-direction:column;box-shadow:inset 0 0 0 1px #EADFC6,3px 2px 0 -1px #FBF4E2,4px 3px 0 -1px #DCCFB2,7px 5px 0 -2px #FBF4E2,8px 6px 0 -2px #DCCFB2,0 14px 26px rgba(60,42,12,.16)}
 @media (max-width:520px){.G .kAr{margin:0 -14px 10px;padding:8px 14px}.G #kOku{width:calc(100% + 24px);margin-left:-12px}.G .kOku{padding:18px 18px 12px 28px}}
@@ -137,7 +137,7 @@ const CSS = `
 @media (max-width:790px){.G .kOk{width:30px;height:76px;margin-top:-38px}.G .kOk svg{width:18px;height:18px}.G .kOk.sol{left:0;border-left:0;border-radius:0 14px 14px 0}.G .kOk.sag{right:0;border-right:0;border-radius:14px 0 0 14px}}
 .G .kAl{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:16px}
 .G .kAl .gir{font-size:19px;padding:12px 16px}
-.G .kAra{display:flex;align-items:center;gap:10px;box-sizing:border-box;width:100%;min-height:52px;margin:0 0 12px;padding:0 8px 0 14px;border:3px solid #D4E7E8;border-radius:16px;background:#fff;color:var(--ink);cursor:text}
+.G .kAra{display:flex;align-items:center;gap:10px;box-sizing:border-box;width:100%;min-height:52px;margin:0 0 12px;padding:0 8px 0 14px;border:3px solid #D4E7E8;border-radius:16px;background:var(--bz);color:var(--ink);cursor:text}
 .G .kAra:focus-within{border-color:var(--bg1)}
 .G .kAra svg{flex:none;width:22px;height:22px;fill:none;stroke:var(--bg1);stroke-width:2.6;stroke-linecap:round}
 .G .kAra input{flex:1;min-width:0;border:0;outline:0;background:none;padding:10px 0;font:700 17px var(--body);color:var(--ink)}
