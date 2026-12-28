@@ -170,7 +170,7 @@ function tsCevap(m) {
   let bas, alt = '';
   if (r[0]) { arkaplan('ok'); Ses.dogru(); titret([60]); konfetiPatlat(r[5] >= 3 ? 140 : 90); bas = 'Doğru!'; alt = `<div class="pill pop">+${r[1]} puan</div>${r[5] >= 2 && m.ts.tur === 1 ? `<p>🔥 ${r[5]} doğru üst üste</p>` : ''}${m.ts.acik ? '' : '<p>Cevabı söyleme, pas geçenler 2. turda deneyecek.</p>'}`; }
   else if (r[0] === false) { arkaplan('bad'); Ses.yanlis(); titret([120, 80, 120]); bas = 'Bu sefer olmadı'; alt = '<p>Üzülme, birlikte öğreniyoruz.</p>'; }
-  else { arkaplan(); bas = s === 'p' ? 'Bu harf sana yine gelecek' : s === 'd' ? 'Bunu zaten bilmiştin' : s === 'y' ? 'İşte doğrusu' : 'Cevap bu harfte'; if (s === 'p') alt = '<p>2. turda yarım puana yeniden sorulacak.</p>'; }
+  else { arkaplan(); bas = s === 'p' ? 'Bu harf sana yine gelecek' : s === 'd' ? 'Bunu zaten bilmiştin' : s === 'y' ? 'İşte doğrusu' : 'Cevap bu harfte'; if (s === 'p') alt = '<p>2. turda ' + (m.ts.yarim ? 'yarım puana ' : '') + 'yeniden sorulacak.</p>'; }
   E.innerHTML = `<h1>${bas}</h1>${Tesbih.halka(m.ts.h, d, m.qi, ic)}${alt}`;
   E.querySelector('.ts').style.setProperty('--ts', 'min(100%, 420px, 54dvh)');
 }

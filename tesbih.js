@@ -66,6 +66,8 @@ const CSS = `
 .Y .turS button:focus-visible{outline:4px solid #F2B632;outline-offset:2px}
 .Y .tsH{font-style:normal;display:inline-grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:#FBEFD2;border:2px solid #C99A3B;color:#4A3410;font:800 16px var(--disp)}
 .Y .pkart .klist .kSec input[type=radio]{width:22px;height:22px;flex:none;margin:0;padding:0;accent-color:var(--bg1)}
+.Y .tsRk .btn.ana{background:var(--bg1);color:var(--bz);font-size:18px;padding:11px 20px}.Y .cb:has(#yrmH:disabled){opacity:.5;cursor:default}.Y .tsRk.acik{box-shadow:inset 0 0 0 4px #F4C24E}
+.Y .tsQ .kSoru em{font-style:normal;opacity:.75;font-size:.9em}
 .Y.tsZ .bil span{background:#FFFDF7;color:#3B2A12}
 .Y .tsQ .kSoru{align-items:flex-start}.Y .tsQ .kSoru b{color:#14683F}
 @media (max-width:599px){.Y .turS button{flex-direction:column;align-items:flex-start;gap:6px;padding:12px}.Y .turS b{font-size:19px}.Y .turS:not(.bnk) small{display:none}}

@@ -262,30 +262,48 @@ function sBaslat() {
   };
 }
 
-/* Yarışma başlat > Pasaparola: hazır tesbih, soru kutuları, harf başına süre */
+/* Rastgele tesbih: her harfe bütün tesbih konularından bir soru. Harf sırayla en az kullanılan konudan alır ki her konudan soru gelsin;
+   başka bir harfin cevabını söyleyen soru, o harfte başka soru varsa seçilmez. once: bir önceki tesbihin soruları, harfte başkası varsa tekrar gelmez. Soru kimliklerini verir */
+function rastgeleTesbih(havuz, once = []) {
+  const duz = (t) => ` ${norm(t).replace(/[^a-z0-9]+/g, ' ').trim()} `, kel = (q) => Tesbih.cevaplar(q.o[0]).map(duz);
+  const g = new Map(), kez = {}, sec = []; havuz.forEach((q) => { const h = Tesbih.harf(q.o[0]); if (!g.has(h)) g.set(h, []); g.get(h).push(q); });
+  const acik = (q) => sec.some((z) => kel(z).some((k) => duz(q.t).includes(k)) || kel(q).some((k) => duz(z.t).includes(k)));
+  karistir([...g.values()]).sort((a, b) => a.length - b.length).forEach((l) => {
+    const yeni = l.filter((q) => !once.includes(q.id)), t = yeni.length ? yeni : l, y = t.filter((q) => !acik(q)), q = karistir(y.length ? y : t).sort((a, b) => (kez[a.s] || 0) - (kez[b.s] || 0))[0];
+    kez[q.s] = (kez[q.s] || 0) + 1; sec.push(q);
+  });
+  return sec.map((q) => q.id);
+}
+
+/* Yarışma başlat > Pasaparola: hazır ya da rastgele tesbih, soru kutuları, harf başına süre. A.rast: rastgele tesbihin soruları (null: hazır tesbih seçili) */
 function sPas() {
   const T = Object.entries(BANK.sets).filter(([, ad]) => Tesbih.mu(ad));
-  const A = (PS.pas ||= { konu: null, cikan: new Set(), acik: true, kod: '', sure: '30', pmod: '10', pas: true, bon: true, lst: false, kam: false });
+  const A = (PS.pas ||= { konu: null, rast: null, rCikan: new Set(), cikan: new Set(), acik: true, kod: '', sure: '30', pmod: '10', pas: true, yarim: false, bon: true, lst: false, kam: false });
   if (!A.konu || !T.some(([k]) => k === A.konu)) A.konu = T[0] ? T[0][0] : null;
-  const sorular = (k) => BANK.q.filter((q) => q.s === k && !q.taslak).map((q) => ({ q, h: Tesbih.harf(q.o[0]) })).sort((a, b) => Tesbih.HARF.indexOf(a.h) - Tesbih.HARF.indexOf(b.h));
-  const l = A.konu ? sorular(A.konu) : [], secili = () => l.filter((x) => !A.cikan.has(x.q.id)), harfler = (y) => [...new Set(y.map((x) => x.h))];
+  const R = !!A.rast, cikan = R ? A.rCikan : A.cikan;
+  const harfli = (y) => y.map((q) => ({ q, h: Tesbih.harf(q.o[0]) })).sort((a, b) => Tesbih.HARF.indexOf(a.h) - Tesbih.HARF.indexOf(b.h));
+  const havuz = BANK.q.filter((q) => Tesbih.mu(BANK.sets[q.s]) && !q.taslak), sorular = (k) => harfli(havuz.filter((q) => q.s === k));
+  const l = R ? harfli(havuz.filter((q) => A.rast.includes(q.id))) : A.konu ? sorular(A.konu) : [], secili = () => l.filter((x) => !cikan.has(x.q.id)), harfler = (y) => [...new Set(y.map((x) => x.h))];
   const cevapAd = (q) => esc(Tesbih.cevaplar(q.o[0])[0]);
   P().innerHTML = `<h2>Yarışma başlat</h2>
   ${turHtml()}
+  ${T.length ? `<div class="pkart kodK tsRk ${R ? 'acik' : ''}"><div><h3>🎲 Rastgele tesbih</h3><div class="lbl">Her harfe bütün konulardan rastgele bir soru gelir</div></div>
+    <button type="button" class="btn ana" id="tsR">${R ? '🔄 Yeniden karıştır' : '🎲 Rastgele tesbih oluştur'}</button></div>` : ''}
   <div class="pkart"><h3>📿 Hazır tesbihler</h3>
-    <div class="klist">${T.map(([k, ad]) => { const y = sorular(k), on = k === A.konu; return `<div class="kk krow ${on ? 'acik' : ''}"><div class="kSat"><label class="kSec"><input type="radio" name="tsb" data-k="${k}" ${on ? 'checked' : ''} ${y.length ? '' : 'disabled'}><span class="ka">${esc(Tesbih.adi(ad))}</span></label><span class="ks">${harfler(y).length} harf, ${y.length} soru</span></div></div>`; }).join('') || '<p class="ip">Henüz hazır tesbih yok.</p>'}</div>
+    <div class="klist">${T.map(([k, ad]) => { const y = sorular(k), on = !R && k === A.konu; return `<div class="kk krow ${on ? 'acik' : ''}"><div class="kSat"><label class="kSec"><input type="radio" name="tsb" data-k="${k}" ${on ? 'checked' : ''} ${y.length ? '' : 'disabled'}><span class="ka">${esc(Tesbih.adi(ad))}</span></label><span class="ks">${harfler(y).length} harf, ${y.length} soru</span></div></div>`; }).join('') || '<p class="ip">Henüz hazır tesbih yok.</p>'}</div>
     <p class="ip">Soru eklemek ya da düzeltmek için Soru bankası'nda Pasaparola bölümünü aç. Orada eklediğin her konu burada tesbih olur.</p></div>
-  ${A.konu ? `<details class="pkart tsQ" id="tsD" ${A.acik ? 'open' : ''}><summary style="cursor:pointer"><h3 style="display:inline">☑️ Sorular</h3> <span class="lbl" id="tsS"></span></summary>
+  ${l.length ? `<details class="pkart tsQ" id="tsD" ${A.acik ? 'open' : ''}><summary style="cursor:pointer"><h3 style="display:inline">${R ? '🎲 Rastgele tesbihin soruları' : '☑️ Sorular'}</h3> <span class="lbl" id="tsS"></span></summary>
     <div class="hizli" style="margin:10px 0"><button type="button" class="btn2" id="tsHep">Tümünü seç</button><button type="button" class="btn2" id="tsHic">Tümünü kaldır</button></div>
-    <p class="ip">Aynı harfte birden çok soru işaretliyse her yarışmada biri rastgele gelir. İşareti kalmayan harf tesbihte yer almaz.</p>
-    <div class="kSorular">${l.map(({ q, h }) => `<label class="kSoru"><input type="checkbox" data-q="${q.id}" ${A.cikan.has(q.id) ? '' : 'checked'}><i class="tsH">${esc(h)}</i><span>${esc(q.t)} <b>${cevapAd(q)}</b></span></label>`).join('')}</div></details>` : ''}
+    <p class="ip">${R ? 'Sorular değişsin istersen yukarıdaki Yeniden karıştır düğmesine bas. İşaretini kaldırdığın harf tesbihte yer almaz.' : 'Aynı harfte birden çok soru işaretliyse her yarışmada biri rastgele gelir. İşareti kalmayan harf tesbihte yer almaz.'}</p>
+    <div class="kSorular">${l.map(({ q, h }) => `<label class="kSoru"><input type="checkbox" data-q="${q.id}" ${cikan.has(q.id) ? '' : 'checked'}><i class="tsH">${esc(h)}</i><span>${esc(q.t)} <b>${cevapAd(q)}</b>${R ? ` <em>(${esc(Tesbih.adi(BANK.sets[q.s]))})</em>` : ''}</span></label>`).join('')}</div></details>` : ''}
   <div class="pkart kodK"><div><h3>🔑 Yarışma kodu</h3><div class="lbl">Her yarışmada kodu sen belirlersin: 4 rakam</div></div>
     <div class="kodG"><input id="yKod" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="Yarışma kodu, 4 rakam" value="${esc(A.kod)}"><button class="btn2" type="button" id="yKodR">🎲 Kod öner</button></div></div>
   <div class="pkart"><div class="row">
     <div><div class="lbl">Harf başına süre</div><select id="sure">${[15, 20, 25, 30, 35, 40, 45, 50, 60, 75, 90].map((x) => `<option ${String(x) === A.sure ? 'selected' : ''}>${x}</option>`).join('')}</select> sn</div>
     <div><div class="lbl">Puanlama (her doğru)</div><select id="pmod">${[5, 10, 20, 50, 100].map((x) => `<option value="${x}" ${String(x) === A.pmod ? 'selected' : ''}>${x} puan</option>`).join('')}</select></div>
   </div><div class="row">
-    <label class="cb"><input type="checkbox" id="pasH" ${A.pas ? 'checked' : ''}> Pas geçilebilsin, pas harfler 2. turda yarım puana yeniden sorulsun</label>
+    <label class="cb"><input type="checkbox" id="pasH" ${A.pas ? 'checked' : ''}> Pas geçilebilsin, pas harfler 2. turda yeniden sorulsun</label>
+    <label class="cb"><input type="checkbox" id="yrmH" ${A.yarim ? 'checked' : ''} ${A.pas ? '' : 'disabled'}> 2. turda yarım puan verilsin</label>
     <label class="cb"><input type="checkbox" id="bon" ${A.bon ? 'checked' : ''}> Üst üste doğrulara bonus puan</label>
     <label class="cb"><input type="checkbox" id="kamH" ${A.kam ? 'checked' : ''}> 📹 Kameralı yarışmacı: görüntüsü tesbihin arkasında dursun</label>
     <label class="cb"><input type="checkbox" id="lst" ${A.lst && PS.liste?.length ? 'checked' : ''} ${PS.liste?.length ? '' : 'disabled'}> Katılımcılar sınıf listesinden adını seçsin ${PS.liste?.length ? `(${PS.liste.length} kişi)` : '(önce Sınıf listesi sayfasından ekle)'}</label>
@@ -294,20 +312,21 @@ function sPas() {
   <div style="display:flex;justify-content:flex-end"><button class="btn ana acBuyuk" id="ac">📿 PASAPAROLA'YI BAŞLAT</button></div>`;
   turBagla();
   const ozet = () => { const y = secili(), e = $('#tsS'); if (e) e.textContent = `${harfler(y).length} harf, ${y.length} / ${l.length} soru seçili`; $('#err').textContent = ''; }; ozet();
-  P().querySelectorAll('[name=tsb]').forEach((r) => (r.onchange = () => { A.konu = r.dataset.k; sPas(); P().querySelector('[name=tsb]:checked').focus(); }));
-  P().querySelectorAll('[data-q]').forEach((c) => (c.onchange = () => { const id = isNaN(+c.dataset.q) ? c.dataset.q : +c.dataset.q; c.checked ? A.cikan.delete(id) : A.cikan.add(id); ozet(); }));
-  const hepsi = (on) => { l.forEach(({ q }) => (on ? A.cikan.delete(q.id) : A.cikan.add(q.id))); P().querySelectorAll('[data-q]').forEach((c) => (c.checked = on)); ozet(); };
-  if (A.konu) { $('#tsHep').onclick = () => hepsi(true); $('#tsHic').onclick = () => hepsi(false); $('#tsD').addEventListener('toggle', (e) => { A.acik = e.target.open; }); }
-  [['#sure', 'sure'], ['#pmod', 'pmod']].forEach(([i, a]) => ($(i).onchange = (e) => { A[a] = e.target.value; })); [['#pasH', 'pas'], ['#bon', 'bon'], ['#kamH', 'kam'], ['#lst', 'lst']].forEach(([i, a]) => ($(i).onchange = (e) => { A[a] = e.target.checked; }));
+  P().querySelectorAll('[name=tsb]').forEach((r) => (r.onchange = () => { A.konu = r.dataset.k; A.rast = null; sPas(); P().querySelector('[name=tsb]:checked').focus(); }));
+  if (T.length) $('#tsR').onclick = () => { A.rast = rastgeleTesbih(havuz.filter((q) => !A.cikan.has(q.id)), A.rast || []); A.rCikan.clear(); A.acik = true; sPas(); $('#tsR').focus(); };
+  P().querySelectorAll('[data-q]').forEach((c) => (c.onchange = () => { const id = isNaN(+c.dataset.q) ? c.dataset.q : +c.dataset.q; c.checked ? cikan.delete(id) : cikan.add(id); ozet(); }));
+  const hepsi = (on) => { l.forEach(({ q }) => (on ? cikan.delete(q.id) : cikan.add(q.id))); P().querySelectorAll('[data-q]').forEach((c) => (c.checked = on)); ozet(); };
+  if (l.length) { $('#tsHep').onclick = () => hepsi(true); $('#tsHic').onclick = () => hepsi(false); $('#tsD').addEventListener('toggle', (e) => { A.acik = e.target.open; }); }
+  [['#sure', 'sure'], ['#pmod', 'pmod']].forEach(([i, a]) => ($(i).onchange = (e) => { A[a] = e.target.value; })); [['#pasH', 'pas'], ['#yrmH', 'yarim'], ['#bon', 'bon'], ['#kamH', 'kam'], ['#lst', 'lst']].forEach(([i, a]) => ($(i).onchange = (e) => { A[a] = e.target.checked; if (a === 'pas') $('#yrmH').disabled = !A.pas; }));
   $('#yKod').oninput = (e) => { A.kod = e.target.value = e.target.value.replace(/\D/g, ''); $('#err').textContent = ''; };
   $('#yKodR').onclick = () => { A.kod = $('#yKod').value = String(1000 + Math.floor(Math.random() * 9000)); $('#err').textContent = ''; };
   $('#ac').onclick = () => {
     const y = secili(), h = harfler(y);
     if (h.length < 3) return ($('#err').textContent = 'En az 3 harf seçili olmalı.');
     if (!/^\d{4}$/.test(A.kod)) { $('#err').textContent = 'Yarışma kodunu yaz: 4 rakam'; $('#yKod').focus(); return; }
-    const ad = Tesbih.adi(BANK.sets[A.konu]);
-    const s = h.map((x) => { const { q } = karistir(y.filter((z) => z.h === x))[0], c = Tesbih.cevaplar(q.o[0]); const yk = BANK.q.filter((z) => Tesbih.mu(BANK.sets[z.s])).flatMap((z) => Tesbih.cevaplar(z.o[0])).filter((z) => !c.includes(z) && Tesbih.uyar(z, c)); return { h: x, t: q.t, o: [c[0]], kb: c, yk: [...new Set(yk)], c: 0, why: q.why || [q.kid && (BANK.kaynaklar || {})[q.kid], q.kyer].filter(Boolean).join(', '), konu: BANK.sets[A.konu] }; });
-    A.kod = ''; yeniOyun(s, +A.sure, A.pmod, false, A.lst ? PS.liste : null, 0, $('#yKod').value, A.bon, 0, { ad, pas: A.pas, kam: A.kam });
+    const ad = R ? 'Rastgele tesbih' : Tesbih.adi(BANK.sets[A.konu]);
+    const s = h.map((x) => { const { q } = karistir(y.filter((z) => z.h === x))[0], c = Tesbih.cevaplar(q.o[0]); const yk = BANK.q.filter((z) => Tesbih.mu(BANK.sets[z.s])).flatMap((z) => Tesbih.cevaplar(z.o[0])).filter((z) => !c.includes(z) && Tesbih.uyar(z, c)); return { h: x, t: q.t, o: [c[0]], kb: c, yk: [...new Set(yk)], c: 0, why: q.why || [q.kid && (BANK.kaynaklar || {})[q.kid], q.kyer].filter(Boolean).join(', '), konu: BANK.sets[q.s] }; });
+    A.kod = ''; yeniOyun(s, +A.sure, A.pmod, false, A.lst ? PS.liste : null, 0, $('#yKod').value, A.bon, 0, { ad, pas: A.pas, yarim: A.pas && A.yarim, kam: A.kam });
   };
 }
 
@@ -1237,7 +1256,7 @@ function sonEkrani() {
 /* ---------- Pasaparola (tesbih) ----------
    G.ts: {ad, pas, tur, sira: bu turun soruları, k: sıradaki, kalan: 2. tura kalanlar, sinif: çemberin renkleri, acik: cevap açıldı mı}.
    o.ts: oyuncunun kendi tesbihi, harf başına bir işaret (d doğru, y yanlış, p 2. tura kaldı, b boş, - sorulmadı).
-   1. turda pas geçen olursa cevap açılmaz; o harf 2. turda, yanıtlamamış olanlara yarım puana yeniden sorulur. */
+   1. turda pas geçen olursa cevap açılmaz; o harf 2. turda, yanıtlamamış olanlara yeniden sorulur. Puanı aynıdır, T.yarim işaretliyse yarısıdır; bonus yalnız 1. turdadır. */
 const tsD = (o) => (o.ts ||= '-'.repeat(G.sorular.length));
 const tsKoy = (o, i, x) => { const d = tsD(o); o.ts = d.slice(0, i) + x + d.slice(i + 1); };
 const tsHak = (id, i = G.qi) => !'dy'.includes(tsD(G.oy[id])[i]);
@@ -1246,7 +1265,7 @@ const tsKalanSira = () => G.ts.sira.slice(G.ts.k + 1).filter((i) => tsHakli(i).l
 const tsSonra = () => (tsKalanSira().length ? 'harf' : G.ts.tur === 1 && G.ts.kalan.some((i) => tsHakli(i).length) ? 'tur' : 'son');
 const tsNerede = () => `${G.ts.tur > 1 ? '2. tur, ' : ''}${G.ts.k + 1} / ${G.ts.sira.length} harf`;
 const tsDugme = () => (tsSonra() === 'tur' ? `2. tur (${G.ts.kalan.length} harf)` : 'Sonraki harf');
-function tsYayin() { const T = G.ts; return { ad: T.ad, kam: !!T.kam, tur: T.tur, k: T.k, kn: T.sira.length, pas: !!T.pas && T.tur === 1, acik: !!T.acik, h: G.sorular.map((q) => q.h), d: Object.fromEntries(Object.entries(G.oy).map(([id, o]) => [id, tsD(o)])) }; }
+function tsYayin() { const T = G.ts; return { ad: T.ad, kam: !!T.kam, yarim: !!T.yarim, tur: T.tur, k: T.k, kn: T.sira.length, pas: !!T.pas && T.tur === 1, acik: !!T.acik, h: G.sorular.map((q) => q.h), d: Object.fromEntries(Object.entries(G.oy).map(([id, o]) => [id, tsD(o)])) }; }
 function tsTur() { const T = G.ts; T.acik = false; G.qi = T.sira[T.k]; G.ph = 'hazir'; G.cv = {}; kaydet(); Muzik.dur(); goster(); yayinla(); Ses.basla(); akisT = setTimeout(tsSoru, 3200); }
 function tsSoru() {
   clearTimeout(akisT); clearInterval(tick);
@@ -1275,7 +1294,7 @@ function tsCevapla() {
     const c = G.cv[id]; let ok = null, p = 0;
     if (c && !c.pas) {
       ok = c.c === 0; o.sureT = (o.sureT || 0) + c.ms; o.cevapSay = (o.cevapSay || 0) + 1;
-      if (ok) { o.dogru++; o.dogruMs = (o.dogruMs || 0) + c.ms; if (T.tur === 1) { o.seri++; o.enSeri = Math.max(o.enSeri || 0, o.seri); } p = T.tur > 1 ? Math.ceil(taban / 2) : taban + (G.bonus === false || o.seri < 2 ? 0 : seriBonus(o.seri, taban)); }
+      if (ok) { o.dogru++; o.dogruMs = (o.dogruMs || 0) + c.ms; if (T.tur === 1) { o.seri++; o.enSeri = Math.max(o.enSeri || 0, o.seri); } p = T.tur > 1 && T.yarim ? Math.ceil(taban / 2) : taban + (T.tur > 1 || G.bonus === false || o.seri < 2 ? 0 : seriBonus(o.seri, taban)); }
       else if (T.tur === 1) o.seri = 0;
       tsKoy(o, G.qi, ok ? 'd' : 'y'); tsKayit(o, c);
     } else {
