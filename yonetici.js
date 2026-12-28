@@ -531,12 +531,25 @@ function spark(l) {
   return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-label="Son yarışmalardaki doğru oranı"><polyline points="${pts}" fill="none" stroke="#117884" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${l.map((v, i) => i === n - 1 ? `<circle cx="${pts.split(' ')[i].split(',')[0]}" cy="${pts.split(' ')[i].split(',')[1]}" r="3.5" fill="${oranRenk(v)}"/>` : '').join('')}</svg>`;
 }
 
-/* Geçmiş yarışmalar */
+/* Geçmiş yarışmalar. Sil: 1. satırın altında onay kutusu, 2. son onay penceresi */
 function sGecmis() {
-  const y = PS.gecmis.yarismalar || [];
-  P().innerHTML = `<h2>Geçmiş yarışmalar</h2>${y.length ? `<div class="pkart"><div class="scroll"><table class="otab"><thead><tr><th>Tarih</th><th>Konular</th><th>Soru</th><th>Katılımcı</th><th>Sınıf doğru</th><th>Birinci</th></tr></thead><tbody>
-    ${y.map((r) => `<tr><td>${new Date(r.tarih).toLocaleString('tr-TR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td>${(r.konular || []).map(esc).join(', ')}</td><td>${r.soru_sayisi}</td><td>${r.katilimci}</td><td style="color:${oranRenk(r.oran)};font-weight:800">${r.oran != null ? '%' + r.oran : '·'}</td><td>${esc(r.kazanan || '·')}</td></tr>`).join('')}
+  const y = PS.gecmis.yarismalar || [], sil = yon();
+  P().innerHTML = `<h2>Geçmiş yarışmalar</h2>${y.length ? `<div class="pkart"><div class="scroll"><table class="otab"><thead><tr><th>Tarih</th><th>Konular</th><th>Soru</th><th>Katılımcı</th><th>Sınıf doğru</th><th>Birinci</th>${sil ? '<th class="gSil"><span class="gzl">Sil</span></th>' : ''}</tr></thead><tbody>
+    ${y.map((r) => `<tr><td>${new Date(r.tarih).toLocaleString('tr-TR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td class="gKn">${(r.konular || []).map(esc).join(', ')}</td><td>${r.soru_sayisi}</td><td>${r.katilimci}</td><td style="color:${oranRenk(r.oran)};font-weight:800">${r.oran != null ? '%' + r.oran : '·'}</td><td>${esc(r.kazanan || '·')}</td>${sil ? `<td class="gSil"><button type="button" class="btn2 usil" data-id="${r.id}" aria-label="${gunSaat(r.tarih)} yarışmasını sil">🗑 Sil</button></td>` : ''}</tr>`).join('')}
   </tbody></table></div></div>` : '<div class="pkart bos">Henüz yarışma kaydı yok.</div>'}`;
+  P().querySelectorAll('.gSil .usil').forEach((b) => (b.onclick = () => gecmisSil(b, y.find((r) => r.id === +b.dataset.id))));
+}
+function gecmisSil(b, r) {
+  const tr = b.closest('tr'), acik = tr.nextElementSibling && tr.nextElementSibling.matches('.silTr'), eski = P().querySelector('.silTr'); if (eski) eski.remove(); if (acik) return;
+  tr.insertAdjacentHTML('afterend', `<tr class="silTr"><td colspan="7"><div class="silF" role="alertdialog"><span>🗑 <b>${gunSaat(r.tarih)}</b> yarışması silinsin mi?<small>${esc((r.konular || []).join(', '))}</small><small id="silK">${r.katilimci} katılımcı</small></span><button class="btn sil" type="button" id="silE">Evet, sil</button><button class="btn2" type="button" id="silV">Vazgeç</button></div></td></tr>`);
+  const f = tr.nextElementSibling; f.querySelector('.silF').style.width = tr.closest('.scroll').clientWidth + 'px';
+  $('#silV').onclick = () => { f.remove(); b.focus(); }; $('#silV').focus();
+  Veri.rpc('kayit_listesi', { s: SIR }).then((v) => { const l = v.sonuclar.filter((x) => x.y === r.id).map((x) => x.ad), k = f.querySelector('#silK'); if (l.length && f.isConnected) k.textContent = 'Katılanlar: ' + l.slice(0, 12).join(', ') + (l.length > 12 ? ` ve ${l.length - 12} kişi daha` : ''); }).catch(() => {}); // deneme yarışması isimlerinden tanınır
+  $('#silE').onclick = async () => {
+    if (!(await onay(`Son onay: ${gunSaat(r.tarih)} yarışması (${r.katilimci} katılımcı) kalıcı olarak silinecek. Puanları lider tablosundan, cevapları geri bildirim grafiklerinden düşer. Hesaplar ve öbür yarışmalar yerinde kalır. Bu işlem geri alınamaz.`, 'Kalıcı olarak sil'))) { f.remove(); b.focus(); return; }
+    try { await Veri.rpc('yarisma_sil', { s: SIR, p_id: r.id }); } catch (e) { return toast('Yarışma silinemedi: ' + e.message); }
+    toast('Yarışma silindi'); await veriYukle(true); if (PS.sayfa === 'gecmis' && P() && !G) sGecmis();
+  };
 }
 
 /* Kitaplar: öğrencilerin Kitaplarım ekranı (raf, fihrist, okuma, notlar) panelin içinde. Okuma kaydı yöneticinin cihazında durur */
@@ -752,9 +765,9 @@ function kaynakForm(k) {
 
 /* Sınıf listesi: tek tek ekle ve çıkar, toplu yapıştır */
 function sSinif(donen) {
-  SFR = null; if (PS.uye) return sUye(PS.uye);
+  SFR = null; if (PS.uye) return sUye(PS.uye); if (PS.sTur === 'birlestir') return sBirlestir();
   const l = PS.liste || [];
-  P().innerHTML = `<h2>Sınıf listesi</h2>
+  P().innerHTML = `<h2>Sınıf listesi</h2>${sinifSekme()}
   <div class="pkart"><p class="ip">Yarışmaya girerken her öğrenci adını bu listeden seçer, büyük ekranda yalnız rumuzu görünür. Listeden çıkarılan öğrencinin geçmiş sonuçları silinmez.</p>
     <form class="ekle" id="ekleF"><input id="yeniAd" placeholder="Öğrenci adı" maxlength="40" autocomplete="off"><button class="btn ana" type="submit">＋ Ekle</button></form>
     <div class="ogl">${l.map((o) => `<div class="ogs"><span>${esc(o.ad)}</span><button class="btn2 ocik" data-ad="${esc(o.ad)}" aria-label="${esc(o.ad)} listeden çıkar">✕ Çıkar</button></div>`).join('') || '<p class="ip">Liste boş.</p>'}</div>
@@ -763,13 +776,83 @@ function sSinif(donen) {
   </div>
   <div class="pkart"><h3 style="margin:0">👤 Kayıtlı kullanıcılar</h3><p class="ip">Bir isme basınca o kullanıcının sayfası açılır: kitap durumu, notları, şifresi ve yarışmaları.</p>
     <div id="uyeL"><p class="ip">Yükleniyor...</p></div></div>`;
+  sinifSekmeBagla();
   const kaydetListe = async (adlar, msg) => { try { PS.liste = await Veri.rpc('sinif_kaydet', { s: SIR, p_sinif: SINIF, adlar: [...new Set(adlar.map((x) => x.trim().replace(/\s+/g, ' ')).filter(Boolean))] }); toast(msg); sSinif(); } catch (e) { toast('Kaydedilemedi'); } };
   const mevcut = () => (PS.liste || []).map((o) => o.ad);
   $('#ekleF').onsubmit = (e) => { e.preventDefault(); const ad = $('#yeniAd').value.trim(); if (!ad) return; kaydetListe([...mevcut(), ad], ad + ' eklendi'); };
   P().querySelectorAll('.ocik').forEach((b) => (b.onclick = async () => { if (!(await onay(b.dataset.ad + ' listeden çıkarılsın mı? Geçmiş sonuçları silinmez.', 'Çıkar'))) return; kaydetListe(mevcut().filter((a) => a !== b.dataset.ad), b.dataset.ad + ' çıkarıldı'); }));
   $('#topluK').onclick = () => kaydetListe([...mevcut(), ...$('#toplu').value.split('\n')], 'Liste güncellendi');
-  if (donen !== +donen) { $('#yeniAd').focus(); donen = null; }
+  if (donen !== +donen) { if (donen !== 'sekme') $('#yeniAd').focus(); donen = null; }
   uyeListesiCiz('', donen);
+}
+/* Sınıf listesinin iki sekmesi: liste ve hesaplar, kayıtları birleştirme */
+const sinifSekme = () => `<div class="turS bnk" role="group" aria-label="Sınıf listesi bölümleri"><button type="button" data-t="liste" aria-pressed="${PS.sTur !== 'birlestir'}"><span aria-hidden="true">👩‍🎓</span><span style="font-size:inherit;line-height:inherit"><b>Liste</b><small>Öğrenciler ve hesaplar</small></span></button><button type="button" data-t="birlestir" aria-pressed="${PS.sTur === 'birlestir'}"><span aria-hidden="true">🔗</span><span style="font-size:inherit;line-height:inherit"><b>Kayıtları birleştir</b><small>Aynı kişinin farklı isimleri</small></span></button></div>`;
+function sinifSekmeBagla() { P().querySelector('.turS').onclick = (e) => { const b = e.target.closest('button'); if (!b || b.getAttribute('aria-pressed') === 'true') return; PS.sTur = b.dataset.t; PS.brSec = null; sSinif('sekme'); P().querySelector('.turS [aria-pressed=true]').focus(); }; }
+
+/* ---------- Kayıtları birleştir ----------
+   Yarışmacı kullanıcı adını unutup yeni isimle girince kazançları ayrı isimlerde kalır. Yönetici aynı kişinin isimlerini işaretler, hangisinde kalacağını seçer.
+   Kişi: hesap (uye) ya da hesapsız isim (yazılışı aynı olan sonuçlar). Öneriler yalnız işaretler; birleştirme hep yöneticinin onayıyla olur ve geri alınabilir. */
+const brDuz = (ad) => norm(ad).replace(/\s+\d+$/, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); // sondaki sayı: aynı yarışmada aynı adla ikinci giriş
+function brBirHarf(a, b) { // en çok bir harf farkı (eksik, fazla, değişik)
+  if (a.length > b.length) [a, b] = [b, a]; if (b.length - a.length > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; return a.slice(a.length === b.length ? i + 1 : i) === b.slice(i + 1);
+}
+function brBenzer(p, r) {
+  const a = p.duz, b = r.duz, x = a.replace(/ /g, ''), y = b.replace(/ /g, ''); if (!x || !y) return false; if (x === y) return true;
+  if (Math.min(x.length, y.length) >= 6 && brBirHarf(x, y)) return true;
+  const [k, u] = a.length < b.length ? [a, b] : [b, a]; return u.startsWith(k + ' ') && (k.includes(' ') || k.length >= 7);
+}
+function brKisiler(v) {
+  const m = new Map(); v.uyeler.forEach((u) => m.set('u' + u.id, { k: 'u' + u.id, uye: u.id, ad: u.ad, kadi: u.kadi, av: u.av, birlesen: u.birlesen || [], giris: u.son_giris || u.olusma }));
+  v.sonuclar.forEach((x) => { const k = x.uye ? 'u' + x.uye : 'r' + String(x.ad || '').toLocaleLowerCase('tr'); if (!m.has(k)) m.set(k, { k, uye: null, ad: x.ad || '?', av: '🙂', birlesen: [], giris: null });
+    const p = m.get(k); (p.y ||= []).push(x.y); (p.idler ||= []).push(...x.idler); p.puan = (p.puan || 0) + (x.puan || 0); if (!p.son || x.tarih > p.son) p.son = x.tarih; });
+  return [...m.values()].map((p) => ({ y: [], idler: [], puan: 0, son: null, ...p, duz: brDuz(p.ad) })).sort((a, b) => a.ad.localeCompare(b.ad, 'tr') || b.y.length - a.y.length);
+}
+function brGruplar(l) { // benzer isimler kümesi
+  const no = l.map((_, i) => i), kok = (i) => (no[i] === i ? i : (no[i] = kok(no[i]))); l.forEach((p, i) => l.forEach((r, j) => { if (j > i && brBenzer(p, r)) no[kok(j)] = kok(i); }));
+  const g = {}; l.forEach((p, i) => (g[kok(i)] ||= []).push(p)); return Object.values(g).filter((x) => x.length > 1);
+}
+const brHesap = (p) => (p.uye ? '@' + esc(p.kadi) : 'hesapsız');
+async function sBirlestir(not) {
+  P().innerHTML = `<h2>Sınıf listesi</h2>${sinifSekme()}<div id="brI"><div class="pkart"><p class="ip">Yükleniyor...</p></div></div>`; sinifSekmeBagla();
+  const kutu = $('#brI'); let v; try { v = await Veri.rpc('kayit_listesi', { s: SIR }); } catch (e) { if (kutu.isConnected) kutu.innerHTML = `<div class="pkart"><p class="ip">Kayıtlar açılamadı: ${esc(e.message)}</p></div>`; return; }
+  if (!kutu.isConnected) return;
+  const l = brKisiler(v), bul = Object.fromEntries(l.map((p) => [p.k, p])), g = brGruplar(l), sec = new Set((PS.brSec || []).filter((k) => bul[k])); PS.brSec = null; let ara = '';
+  const gun = (t) => (t ? new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) : '-');
+  kutu.innerHTML = `${not ? `<div class="sifreNot">${not}</div>` : ''}
+  <div class="pkart"><p class="ip">Aynı kişinin isimlerini işaretle, "Birleştir"e bas ve hangi isimde kalacağını seç. Yarışmaları, puanları ve kitap kaydı tek isimde toplanır. Yanlış olursa geri alabilirsin.</p>
+    ${g.length ? `<details class="brO"><summary>💡 Aynı kişi olabilir (${g.length})</summary><p class="ip">İsimleri birbirine benzeyenler. Emin değilsen birleştirme.</p>${g.map((x, i) => `<div class="brG"><span>${x.map((p) => `<b>${esc(p.ad)}</b> <small>${brHesap(p)}</small>`).join('<br>')}</span><button type="button" class="btn2" data-g="${i}">İşaretle</button></div>`).join('')}</details>` : ''}
+    ${araKutu('brAra', '', 'İsim ya da kullanıcı adı ara')}<div class="uyeT" id="brL"></div></div>
+  ${v.birlesmeler.length ? `<details class="pkart brY"><summary>↩ Yapılan birleştirmeler (${v.birlesmeler.length})</summary>${v.birlesmeler.map((b) => `<div class="brG"><span><b>${esc(b.kaynak_ad)}</b> <small>${b.kaynak_kadi ? '@' + esc(b.kaynak_kadi) : 'hesapsız'}</small><br><b>${esc(b.hedef_ad)}</b> kaydına eklendi<small>${gunSaat(b.zaman)}, ${b.n} yarışma sonucu</small></span><button type="button" class="btn2" data-b="${b.id}">Geri al</button></div>`).join('')}</details>` : ''}
+  <div class="brAlt" id="brAlt" hidden><span id="brS" role="status"></span><button type="button" class="btn2" id="brT">Temizle</button><button type="button" class="btn ana" id="brB">Birleştir</button></div>`;
+  const ciz = (onde) => {
+    const q = norm(ara.trim()).replace(/^@/, ''), x = q ? l.filter((p) => norm(p.ad).includes(q) || norm(p.kadi).includes(q) || p.birlesen.some((b) => norm(b).includes(q)) || sec.has(p.k)) : l.slice(); if (onde) x.sort((a, b) => sec.has(b.k) - sec.has(a.k));
+    $('#brL').innerHTML = x.map((p) => `<label class="uyeR brR${sec.has(p.k) ? ' on' : ''}"><input type="checkbox" data-k="${esc(p.k)}" ${sec.has(p.k) ? 'checked' : ''}><span class="uyeN"><b>${esc(p.ad)}</b><small>${[brHesap(p), ...p.birlesen.map((b) => '@' + esc(b))].join(', ')}</small></span><span class="uyeB"><b>${p.y.length}</b><small>yarışma</small></span><span class="uyeB"><b>${p.puan}</b><small>puan</small></span><span class="uyeB"><b>${gun(p.son || p.giris)}</b><small>${p.son ? 'son yarışma' : 'son giriş'}</small></span></label>`).join('') || '<p class="ip">Bu aramaya uyan kayıt yok.</p>';
+  };
+  const alt = () => { const x = [...sec].map((k) => bul[k]); $('#brAlt').hidden = !x.length; $('#brS').innerHTML = x.length === 1 ? `<b>${esc(x[0].ad)}</b> işaretli. Aynı kişinin öbür ismini de işaretle.` : `<b>${x.length} isim:</b> ${x.map((p) => esc(p.ad)).join(', ')}`; $('#brB').disabled = x.length < 2; };
+  $('#brL').onchange = (e) => { const c = e.target.closest('[data-k]'); if (!c) return; sec[c.checked ? 'add' : 'delete'](c.dataset.k); c.closest('.brR').classList.toggle('on', c.checked); alt(); };
+  const ab = $('#brAra'), as = P().querySelector('.arasil'); ab.oninput = () => { ara = ab.value; as.hidden = !ara; ciz(); }; as.onclick = () => { ab.value = ara = ''; as.hidden = true; ciz(); ab.focus(); };
+  $('#brT').onclick = () => { sec.clear(); ciz(); alt(); }; $('#brB').onclick = () => brPencere([...sec].map((k) => bul[k]));
+  kutu.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { sec.clear(); g[+b.dataset.g].forEach((p) => sec.add(p.k)); ab.value = ara = ''; as.hidden = true; ciz(true); alt(); $('#brL').scrollIntoView({ block: 'start' }); })); // işaretlenenler listenin başında
+  kutu.querySelectorAll('[data-b]').forEach((b) => (b.onclick = async () => { const x = v.birlesmeler.find((z) => z.id === +b.dataset.b);
+    if (!(await onay(`${x.kaynak_ad}, ${x.hedef_ad} kaydından ayrılsın mı? Taşınan yarışmalar eski ismine döner. Birleştirmeden sonra kazandıkları ${x.hedef_ad} isminde kalır.`, 'Geri al'))) return;
+    try { await Veri.rpc('kayit_ayir', { s: SIR, p_id: x.id }); } catch (e) { return toast(e.message); } if (kutu.isConnected) sBirlestir(`✓ <b>${esc(x.kaynak_ad)}</b> yeniden ayrı bir kayıt.`); }));
+  ciz(); alt();
+}
+/* Hangi isimde kalsın: hesabı olan varsa yalnız hesaplardan biri kalabilir */
+function brPencere(x) {
+  const aday = x.some((p) => p.uye) ? x.filter((p) => p.uye) : x, ilk = aday.slice().sort((a, b) => b.y.length - a.y.length || b.puan - a.puan || String(b.giris || '').localeCompare(String(a.giris || '')))[0];
+  const kez = {}; x.forEach((p) => new Set(p.y).forEach((y) => (kez[y] = (kez[y] || 0) + 1))); const ortak = Object.values(kez).filter((n) => n > 1).length;
+  const d = document.createElement('div'); d.className = 'brM'; d.innerHTML = `<form class="pkart" role="dialog" aria-modal="true" aria-labelledby="brMb"><h3 id="brMb">Hangi isimde kalsın?</h3>
+    <div class="brA">${aday.map((p) => `<label><input type="radio" name="brH" value="${esc(p.k)}" ${p === ilk ? 'checked' : ''}><span><b>${esc(p.ad)}</b><small>${brHesap(p)}, ${p.y.length} yarışma, ${p.puan} puan</small></span></label>`).join('')}</div>
+    ${ortak ? `<p class="talepNot">⚠️ Bu isimler ${ortak === 1 ? 'bir yarışmada' : ortak + ' yarışmada'} birlikte yer almış. Farklı kişilerse birleştirme. Aynı kişiyse iki isimle de bildiği soru bir kez sayılır.</p>` : ''}
+    <p class="ip" id="brOz"></p><div class="brD"><button type="button" class="btn2" id="brV">Vazgeç</button><button class="btn ana" type="submit">Birleştir</button></div></form>`;
+  E.appendChild(d); const f = d.firstChild, kalan = () => x.find((p) => p.k === f.elements.brH.value || p.k === (f.querySelector('[name=brH]:checked') || {}).value);
+  const oz = () => { const h = kalan(), o = x.filter((p) => p !== h), hs = o.filter((p) => p.uye); $('#brOz').innerHTML = `<b>${o.map((p) => esc(p.ad)).join(', ')}</b> kaydındaki yarışmalar <b>${esc(h.ad)}</b> ismine geçer.${hs.length ? ` ${hs.map((p) => '@' + esc(p.kadi)).join(' ve ')} kullanıcı adıyla girince de bu kayıt açılır, şifresi değişmez.` : ''}`; };
+  const kapat = () => { d.remove(); removeEventListener('keydown', tus, true); }, tus = (e) => { if (e.key === 'Escape') { e.stopPropagation(); kapat(); } }; addEventListener('keydown', tus, true);
+  f.onchange = oz; oz(); d.onclick = (e) => { if (e.target === d) kapat(); }; $('#brV').onclick = kapat; f.querySelector('[name=brH]:checked').focus();
+  f.onsubmit = async (e) => { e.preventDefault(); const h = kalan(), o = x.filter((p) => p !== h), b = f.querySelector('[type=submit]'); b.disabled = true;
+    try { await Veri.rpc('kayit_birlestir', { s: SIR, p: { hedef_uye: h.uye, hedef_ad: h.ad, kaynaklar: o.map((p) => (p.uye ? { uye: p.uye, ad: p.ad } : { ad: p.ad, idler: p.idler })) } }); } catch (er) { b.disabled = false; return toast('Birleştirilemedi: ' + er.message); }
+    kapat(); if (PS.sayfa === 'sinif' && !PS.uye) { await sBirlestir(`✓ <b>${o.map((p) => esc(p.ad)).join(', ')}</b> artık <b>${esc(h.ad)}</b> kaydında. Yanlışsa en alttaki "Yapılan birleştirmeler"den geri al.`); $('#psayfa')?.scrollTo(0, 0); scrollTo(0, 0); } };
 }
 /* Kayıtlı kullanıcılar: listede yalnız ad ve kısa durum; ada basınca kullanıcının sayfası (sUye) açılır */
 /* şifre: yalnız istenince sunucudan gelir, bellekte kalır, sayfa açılışında gizli */
@@ -820,7 +903,7 @@ async function sUye(id, not) {
   const konular = Object.entries(kn).map(([k, o]) => ({ k, o: Math.round((100 * o.d) / o.t) })).sort((a, b) => a.o - b.o);
   const cevap = (c) => `<li><span class="d" style="background:${c.dogru_mu ? '#22A06B' : c.cevap_verdi ? '#E42E16' : '#6F7F80'}" role="img" aria-label="${c.dogru_mu ? 'Doğru' : c.cevap_verdi ? 'Yanlış' : 'Süre bitti'}">${c.dogru_mu ? '✓' : c.cevap_verdi ? '✗' : '⏰'}</span><div>${esc(c.soru)}${!c.dogru_mu && c.dogru_cevap ? `<div class="dc">Doğru cevap: ${esc(c.dogru_cevap)}</div>` : ''}</div></li>`;
   P().innerHTML = `${geri}
-  <div class="pkart upBas"><span class="upAv">${esc(u.av)}</span><div><h2>${ad}</h2><p class="ip">@${esc(u.kadi)}, kayıt: ${gun(u.olusma)}, son giriş: ${gun(u.son_giris)}</p></div></div>
+  <div class="pkart upBas"><span class="upAv">${esc(u.av)}</span><div><h2>${ad}</h2><p class="ip">@${esc(u.kadi)}, kayıt: ${gun(u.olusma)}, son giriş: ${gun(u.son_giris)}</p>${(u.birlesen || []).length ? `<p class="ip">🔗 Bu kayda eklenen kullanıcı adları: ${u.birlesen.map((b) => '@' + esc(b)).join(', ')}</p>` : ''}</div></div>
   <div class="pkart" id="upSfr"><h3>🔑 Şifresi</h3>${not ? `<div class="sifreNot">${not}</div>` : ''}${u.sifre_talep ? `<div class="talepNot">Yeni şifre istiyor, ${gunSaat(u.sifre_talep)}. Yeni şifre ver ve kendisine söyle.</div>` : ''}
     <div class="upSat"><button type="button" class="sfrG" data-id="${id}">🔒 ••••</button><button type="button" class="btn2" id="upYeni">Yeni şifre ver</button></div><p class="ip">Şifreyi görmek için üstüne bas. Ekran paylaşılıyorsa herkese görünür.</p></div>
   <div class="pkart"><h3><label for="ogNot">📝 Öğretmenin notları</label></h3>${on ? `<textarea id="ogNot" rows="3" maxlength="5000" placeholder="Özel isim, özel durum gibi kendine notlar">${esc(on.metin)}</textarea>
@@ -831,8 +914,8 @@ async function sUye(id, not) {
     <div class="kpi upKpi"><div><b>${Y.length}</b>yarışma</div><div><b>${top((y) => y.puan)}</b>toplam puan</div><div><b>${oran == null ? '·' : '%' + oran}</b>doğru</div><div><b>${Y.filter((y) => y.sira === 1).length}</b>birincilik</div></div>
     ${konular.length ? `<h4>Konulara göre doğru oranı</h4>${konular.map((k) => `<div class="kbar"><span class="bn">${esc(k.k)}</span><span class="bt"><i style="width:${k.o}%;background:${oranRenk(k.o)}"></i></span><b>%${k.o}</b></div>`).join('')}` : ''}
     <h4>Katıldığı yarışmalar</h4>${Y.map((y) => `<details class="upY"><summary><span class="upS">${y.sira ? y.sira + '.' : '-'}<small>${y.katilimci || 1} kişi</small></span><span class="upK"><b>${esc((y.konular || []).join(', ') || 'Yarışma')}</b><small>${gunSaat(y.tarih)}</small></span><span class="upP"><b>${y.puan || 0} puan</b><small>${y.dogru || 0} / ${y.soru_sayisi || y.cevaplanan || 0} doğru</small></span><span class="okO" aria-hidden="true">▾</span></summary>${(y.cevaplar || []).length ? `<ol>${y.cevaplar.map(cevap).join('')}</ol>` : '<p class="ip">Bu yarışmanın soru ayrıntısı yok.</p>'}</details>`).join('')}`}</div>
-  <div class="upAlt"><button type="button" class="btn2 usil" id="upSil">🗑 Kaydı sil</button></div>`;
-  $('#upGeri').onclick = () => liste(id);
+  <div class="upAlt"><button type="button" class="btn2 upBr" id="upBr">🔗 Bu kişinin başka ismini ekle</button><button type="button" class="btn2 usil" id="upSil">🗑 Kaydı sil</button></div>`;
+  $('#upGeri').onclick = () => liste(id); $('#upBr').onclick = () => { PS.uye = null; PS.sTur = 'birlestir'; PS.brSec = ['u' + id]; sSinif(0); scrollTo(0, 0); };
   const nt = $('#ogNot'); if (nt) {
     let son = nt.value; const dur = $('#ogDur');
     const kaydetNot = () => { // düğmeye basınca ya da alandan çıkınca
@@ -863,7 +946,7 @@ async function sUye(id, not) {
     P().querySelector('.upAlt').insertAdjacentHTML('beforeend', `<div class="silF" role="alertdialog"><span>🗑 <b>${ad}</b> (@${esc(u.kadi)}) kaydı silinsin mi?</span><button class="btn sil" type="button" id="silE">Evet, sil</button><button class="btn2" type="button" id="silV">Vazgeç</button></div>`);
     const f = P().querySelector('.silF'); $('#silV').onclick = () => f.remove(); $('#silV').focus();
     $('#silE').onclick = async () => {
-      if (!(await onay(`Son onay: ${u.ad} (@${u.kadi}) kaydı kalıcı olarak silinecek.\nBu kullanıcı adıyla bir daha giriş yapılamaz, açık oturumu kapanır. Yarışma sonuçları geçmişte kalır ama hesabına bağlı olmaz.\nBu işlem geri alınamaz.`, 'Kalıcı olarak sil'))) { f.remove(); return; }
+      if (!(await onay(`Son onay: ${u.ad} (@${u.kadi}) kaydı kalıcı olarak silinecek.\nBu kullanıcı adıyla bir daha giriş yapılamaz, açık oturumu kapanır.${(u.birlesen || []).length ? ' Bu kayda eklenen ' + u.birlesen.map((b) => '@' + b).join(', ') + ' da silinir.' : ''} Yarışma sonuçları geçmişte kalır ama hesabına bağlı olmaz.\nBu işlem geri alınamaz.`, 'Kalıcı olarak sil'))) { f.remove(); return; }
       try { await Veri.rpc('uye_sil', { s: SIR, p_id: id }); } catch (er) { return toast('Kayıt silinemedi: ' + er.message); }
       toast(`${u.ad} kaydı silindi`); if (burada2()) liste(0);
     };
@@ -1592,7 +1675,8 @@ async function liderTablosu(sayfa) {
       ${l.length ? `<div class="lt-pod">${pod.map((o, i) => o ? `<div class="lt-p p${[2, 1, 3][i]}"><div class="lt-av">${[2, 1, 3][i] === 1 ? '👑' : [2, 1, 3][i] === 2 ? '🥈' : '🥉'}</div><b>${isim(o)}</b><span>${o.puan} puan</span><div class="lt-blok">${[2, 1, 3][i]}</div></div>` : '<div></div>').join('')}</div>
       <div class="lt-tab"><table><thead><tr><th>#</th><th>${LT.ad ? 'Ad' : 'Rumuz'}</th><th class="s">Puan</th><th class="s">Yarışma</th><th class="s">🥇</th><th class="s">Doğru</th><th class="s">Rozet</th></tr></thead>
       <tbody>${l.map((o, i) => `<tr class="${i < 3 ? 'ilk' : ''}"><td>${i + 1}</td><td>${isim(o)}</td><td class="s"><b>${o.puan}</b></td><td class="s">${o.yar}</td><td class="s">${o.bir}</td><td class="s">${oran(o)}</td><td class="s">${o.rozet}</td></tr>`).join('')}</tbody></table></div>`
-      : `<div class="lt-bos">🏁 ${LT.donem === 'hepsi' ? 'Henüz kayıtlı yarışma yok.' : 'Bu dönemde yarışma yok.'}<br><small>Her yarışma bitince puanlar buraya eklenir. Provalar ve deneme oyuncuları sayılmaz.</small></div>`}`;
+      : `<div class="lt-bos">🏁 ${LT.donem === 'hepsi' ? 'Henüz kayıtlı yarışma yok.' : 'Bu dönemde yarışma yok.'}<br><small>Her yarışma bitince puanlar buraya eklenir. Provalar ve deneme oyuncuları sayılmaz.</small></div>`}${sayfa && yon() && l.length ? '<button type="button" class="btn2 ltBr" id="ltBr">🔗 Aynı kişi iki isimle mi görünüyor? Kayıtları birleştir</button>' : ''}`;
+    const br = $('#ltBr'); if (br) br.onclick = () => { PS.uye = null; PS.sTur = 'birlestir'; panel('sinif'); };
     if (!sayfa) $('#ltK').onclick = kapat;
     d.querySelectorAll('.lt-sek button').forEach((b) => (b.onclick = () => { LT.donem = b.dataset.d; ciz(); }));
     $('#ltAd').onchange = (e) => { LT.ad = e.target.checked; ciz(); };

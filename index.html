@@ -949,13 +949,23 @@ input:focus-visible{outline:none}
 .O .tkP{width:100%;max-width:420px;display:flex;flex-direction:column;gap:6px}
 .O .tkP div{display:grid;grid-template-columns:1.6em 1fr auto;gap:8px;text-align:left;font-weight:800;font-size:18px;background:var(--tk);border:2px solid rgba(254,253,250,.35);border-radius:14px;padding:9px 14px}
 .O .tkP .ben{border-color:var(--bz);border-width:3px}.O .tkP small{font-size:13px}
+.Y .otab .gSil{position:sticky;right:0;background:var(--bz);text-align:right;padding-right:0}@media (min-width:700px){.Y .otab .gKn{white-space:normal;min-width:170px}}.Y .gSil .btn2{padding:8px 12px;min-height:40px;font-size:14px;color:#A3220F}.Y .gSil .btn2:hover{background:#FDE7E3}.Y .gzl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.Y .otab .silTr td{padding:4px 0 10px;white-space:normal;border:0}.Y .silTr .silF{position:sticky;left:0;box-sizing:border-box}.Y .silF small{display:block;font-size:13.5px;font-weight:700;margin-top:2px;color:#5E2A20}
+.Y #brI{display:flex;flex-direction:column;gap:14px}.Y .brO,.Y .brY{border-radius:14px}.Y .brO{background:#FFF6DC;padding:4px 14px}.Y .brO>summary,.Y .brY>summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}.Y .brO .ip{margin:0 0 8px}
+.Y .brG{display:flex;align-items:center;gap:12px;justify-content:space-between;border-top:1px solid rgba(18,48,47,.14);padding:10px 0}.Y .brG>span{min-width:0;overflow-wrap:anywhere;line-height:1.5}.Y .brG small{color:var(--muted);font-weight:700;font-size:13px}.Y .brY .brG span>small:last-child{display:block}.Y .brG .btn2{flex:none;min-height:42px}.Y .brO .btn2{background:var(--bz)}
+.Y .uyeR.brR{grid-template-columns:28px minmax(0,1fr) 70px 70px 96px;cursor:pointer;min-height:44px}.Y .pkart .brR input{width:22px;min-width:0;padding:0;height:22px;accent-color:#0E6B75;margin:0}.Y .brR.on{background:#D6EEE9;box-shadow:inset 0 0 0 2px #0E6B75}.Y .brR:focus-within{outline:3px solid var(--bg1);outline-offset:2px}
+.Y .brAlt{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;gap:10px;background:#12302F;color:var(--bz);border-radius:18px 18px 0 0;padding:12px 16px;font-weight:700;box-shadow:0 -8px 24px rgba(10,40,44,.28)}.Y .brAlt[hidden]{display:none}.Y .brAlt span{flex:1;min-width:0;overflow-wrap:anywhere}.Y .brAlt .btn{min-height:46px}.Y .brAlt .btn:disabled{opacity:.45;cursor:default}
+.Y .brM{position:fixed;inset:0;z-index:80;background:rgba(10,40,44,.6);display:grid;place-items:center;padding:16px;overflow:auto}.Y .brM form{width:100%;max-width:480px;gap:14px;box-shadow:0 20px 50px rgba(0,0,0,.35)}.Y .brM h3{margin:0;font-size:22px}.Y .brM .talepNot{margin:0}
+.Y .brA{display:flex;flex-direction:column;gap:8px}.Y .brA label{display:flex;align-items:center;gap:12px;background:#EEF6F6;border-radius:12px;padding:10px 14px;cursor:pointer;min-height:44px}.Y .brA label:has(:checked){background:#D6EEE9;box-shadow:inset 0 0 0 2px #0E6B75}.Y .brM form.pkart .brA input[type=radio]{width:22px;min-width:0;padding:0;height:22px;accent-color:#0E6B75;margin:0;flex:none}.Y .brA b{display:block}.Y .brA small{color:var(--muted);font-weight:700}
+.Y .brD{display:flex;justify-content:flex-end;gap:10px}.Y .brD .btn2,.Y .brD .btn{min-height:46px}.Y .brD .btn.ana{background:var(--bg1);color:var(--bz);font-size:18px;padding:11px 20px}.Y .upAlt .upBr{background:var(--bz)}.Y .ltBr{margin-top:14px;min-height:44px}
+@media (max-width:699px){.Y .uyeR.brR{grid-template-columns:28px minmax(0,1fr) auto}.Y .brR .uyeB:nth-of-type(2){display:block}.Y .brAlt{flex-wrap:wrap;padding:10px 12px}.Y .brAlt span{flex:1 0 100%}.Y .brAlt .btn{flex:1}.Y .gSil .btn2{padding:8px 10px}}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script src="./supabase.js?v=8816af04"></script>
 <script src="./qr.js?v=79ec86f8"></script>
-<script src="./ortak.js?v=3f15a109"></script>
+<script src="./ortak.js?v=70b972c6"></script>
 <script>const APP = document.getElementById('app'); const MOD = 'oyuncu'; const KOK = './';</script>
 <script src="./tesbih.js?v=14b58b0a"></script>
 <script src="./kamera.js?v=be1a4193"></script>
@@ -963,7 +973,7 @@ input:focus-visible{outline:none}
 <script src="./sayfalar.js?v=fc86e644"></script>
 <script src="./kitap.js?v=5a1a0d14"></script>
 <script src="./oyuncu.js?v=3c111bbf"></script>
-<script src="./yonetici.js?v=8971c6e9"></script>
+<script src="./yonetici.js?v=53eb8efb"></script>
 <script>
 /* Giriş: herkes ana adresten girer; yönetici bilgileri tanınırsa /yonetici açılır */
 const LOGO = `<div class="logo" aria-hidden="true"><img src="${KOK}logo.png" alt=""></div>`;
