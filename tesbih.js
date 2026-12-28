@@ -162,10 +162,14 @@ function halka(h, d, on, ic, kalan, yan = []) {
 }
 /* çemberin dışındaki cevaplar: sağda ve solda alt alta, harfinden çizgiyle; yazılar birbirine değmesin diye aralarında en az bir satır kalır */
 function yanlar(h, yan, yer, r) {
-  const sira = {}; let no = 0; const UST = 16, ALT = 398; yan.forEach((c, i) => { if (c) sira[i] = no++; });
+  const sira = {}; let no = 0; const UST = 8; yan.forEach((c, i) => { if (c) sira[i] = no++; });
   return [-1, 1].map((yon) => {
-    const l = Object.keys(sira).map(Number).filter((i) => (yer[i][0] < 200 ? -1 : 1) === yon).sort((a, b) => yer[a][1] - yer[b][1] || a - b), ara = Math.min(30, (ALT - UST) / Math.max(1, l.length - 1)), y = l.map((i) => Math.max(UST, yer[i][1]));
-    for (let k = 1; k < l.length; k++) y[k] = Math.max(y[k], y[k - 1] + ara); for (let k = l.length - 1, s = ALT; k >= 0; k--, s -= ara) y[k] = Math.min(y[k], s);
+    const l = Object.keys(sira).map(Number).filter((i) => (yer[i][0] < 200 ? -1 : 1) === yon).sort((a, b) => yer[a][1] - yer[b][1] || a - b);
+    const ALT = yon > 0 && l.length && String(yan[l[l.length - 1]]).length > 9 ? 402 : 446; // sağ altta "Sonuçlar" düğmesi var, uzun cevap ona değmesin
+    const son = l.length - 1, ara = Math.min(34, (ALT - UST) / Math.max(1, son)), kume = [];
+    l.forEach((i, k) => { const b = yer[i][1], a = Math.max(0, (b - 196) / 162); kume.push([b + (ALT - 358) * a ** 1.6 - k * ara, 1]); // sıkışan satırlar bir küme olur, kümenin ortası harflerinin ortasında kalır
+      while (kume.length > 1 && kume[kume.length - 2][0] > kume[kume.length - 1][0]) { const [v, n] = kume.pop(), c = kume[kume.length - 1]; c[0] = (c[0] * c[1] + v * n) / (c[1] + n); c[1] += n; } });
+    const y = kume.flatMap(([v, n]) => Array(n).fill(Math.min(ALT - son * ara, Math.max(UST, v)))).map((v, k) => v + k * ara);
     const x = yon < 0 ? -14 : 414;
     return l.map((i, k) => { const c = String(yan[i]), [bx, by] = yer[i], f = Math.min(20, ara * 0.8, 360 / c.length), g = c.length * f * 0.56 + 14, u = Math.hypot(x - bx, y[k] - by) || 1, p = [...c].findIndex((z) => z.toLocaleUpperCase('tr').normalize('NFD')[0] === h[i].normalize('NFD')[0]), n = [...c];
       return `<g class="ozE" data-i="${i}" style="--i:${sira[i]}" tabindex="0" role="button" aria-pressed="false" aria-label="${esc(h[i])}: ${esc(c)}"><path d="M${(bx + ((x - bx) / u) * (r + 2)).toFixed(1)} ${(by + ((y[k] - by) / u) * (r + 2)).toFixed(1)}L${x - yon * 5} ${y[k].toFixed(1)}"/><rect x="${(yon < 0 ? x - g + 5 : x - 5).toFixed(1)}" y="${(y[k] - ara / 2 + 1).toFixed(1)}" width="${g.toFixed(1)}" height="${(ara - 2).toFixed(1)}" rx="8"/><text x="${x}" y="${(y[k] + 1).toFixed(1)}" style="font-size:${f.toFixed(1)}px" text-anchor="${yon < 0 ? 'end' : 'start'}">${p < 0 ? esc(c) : `${esc(n.slice(0, p).join(''))}<tspan>${esc(n[p])}</tspan>${esc(n.slice(p + 1).join(''))}`}</text></g>`; }).join('');

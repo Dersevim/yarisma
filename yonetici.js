@@ -104,7 +104,7 @@ function anaSayfa() {
 }
 async function panel(sayfa) {
   E.classList.toggle('saltBanka', !izin('banka_duzenle')); E.classList.toggle('yarismaYok', !izin('yarisma')); E.classList.toggle('yardimciMod', !yon());
-  const yc = $('#cikis'); if (yc) yc.hidden = true; const sb = $('#sesB'); if (sb) sb.hidden = true; const lb = $('#lider'); if (lb) lb.hidden = true; // panelde lider tablosu sol menüde
+  const yc = $('#cikis'); if (yc) yc.hidden = true; const sb = $('#sesB'); if (sb) sb.hidden = true;
   if (bekleyenOku() && !bekGonderiliyor) bekleyenGonder(); // önceki yarışmadan kalan kaydedilmemiş sonuç
   if (sayfa === 'ana') return anaSayfa();
   PS.sayfa = sayfa || 'baslat'; const M0 = ['baslat', 'banka', 'arsiv', 'kitaplar', 'dersler', 'geri', 'gecmis', 'lider', 'sinif'].filter(sayfaIzin); if (!sayfaIzin(PS.sayfa)) PS.sayfa = M0[0] || 'hesap'; hesapIsaret(); document.documentElement.classList.remove('menuacik'); if (PS.sayfa === 'baslat') { PS.ysKonu = null; PS.ysAcikB = false; } if (PS.sayfa === 'banka') { PS.ysAcikS = false; } // kaydedilecek konu her açılışta bilinçli seçilir
@@ -1265,7 +1265,7 @@ async function ileri() {
 function goster() {
   APP.classList.toggle('kOrt', !!(G.ts && G.ts.kam) && ['soru', 'cevap', 'ozet'].includes(G.ph));
   APP.classList.toggle('tsZ', !!G.ts); // Pasaparola'nın zemini krem
-  const yc = $('#cikis'); if (yc) yc.hidden = false; sesCiz(); bekCiz(); const hb = $('#hesapB'); if (hb) hb.hidden = true; const lb = $('#lider'); if (lb) lb.hidden = !izin('lider');
+  const yc = $('#cikis'); if (yc) yc.hidden = false; sesCiz(); bekCiz(); const hb = $('#hesapB'); if (hb) hb.hidden = true;
   if (G.ph === 'lobi') lobi();
   else if (G.ph === 'soru') soruEkrani();
   else if (G.ph === 'cevap') cevapEkrani();
@@ -1587,7 +1587,6 @@ function tsOzetEkrani() {
 }
 /* 👑 Lider tablosu: kayıtlı yarışmaların toplamı; ekranda rumuz, istenirse gerçek ad */
 const LT = { donem: 'hepsi', ad: false };
-/* Lider tablosu: menüde sabit sayfa (sLider); yarışma sırasında alt çubuktaki 👑 açılır pencere olarak açar */
 /* ---------- Hesabım: hesap bilgileri, parola, yardımcılar ve yetkileri ---------- */
 function sirYenile(yeni) { let kalici = false; try { kalici = !!localStorage.getItem('yarisma-pw'); } catch (e) {} sirSil(); Yonetici.sirYaz(yeni, kalici); SIR = yeni; }
 const sirParca = () => { const i = SIR.indexOf(':'); return [SIR.slice(0, i), SIR.slice(i + 1)]; };
@@ -1661,15 +1660,9 @@ async function yardimciCiz(not) {
     catch (er) { toast(er.message); } };
 }
 function sLider() { P().innerHTML = '<h2>Lider tablosu</h2><div class="lt ltSayfa"><div class="yuk">Yükleniyor...</div></div>'; liderTablosu(P()); }
-async function liderTablosu(sayfa) {
-  let d = sayfa || document.querySelector('.lt-perde');
-  if (!d) { d = document.createElement('div'); d.className = 'lt-perde'; document.body.appendChild(d); }
-  if (!sayfa) d.innerHTML = '<div class="lt"><div class="yuk">Yükleniyor...</div></div>';
-  const esck = (e) => { if (e.key === 'Escape') { e.stopPropagation(); kapat(); } };
-  const kapat = () => { if (sayfa) return; d.remove(); removeEventListener('keydown', esck, true); };
-  if (!sayfa) { addEventListener('keydown', esck, true); d.onclick = (e) => { if (e.target === d) kapat(); }; }
+async function liderTablosu(d) {
   let rows = [];
-  try { rows = (await Veri.rpc('lider_tablosu', { s: SIR, p_sinif: null })) || []; } catch (e) { d.querySelector('.lt').innerHTML = `<p>Lider tablosu açılamadı: ${esc(e.message)}</p>${sayfa ? '' : '<button class="btn" id="ltK">Kapat</button>'}`; if (!sayfa) $('#ltK').onclick = kapat; return; }
+  try { rows = (await Veri.rpc('lider_tablosu', { s: SIR, p_sinif: null })) || []; } catch (e) { d.querySelector('.lt').innerHTML = `<p>Lider tablosu açılamadı: ${esc(e.message)}</p>`; return; }
   const ciz = () => {
     const sinir = LT.donem === 'hafta' ? Date.now() - 7 * 864e5 : LT.donem === 'ay' ? Date.now() - 30 * 864e5 : 0;
     const m = {};
@@ -1683,15 +1676,13 @@ async function liderTablosu(sayfa) {
     const isim = (o) => esc(LT.ad ? o.ad : o.rumuz) + (LT.ad && o.rumuz && o.rumuz !== o.ad ? ` <small>${esc(o.rumuz)}</small>` : '');
     const oran = (o) => (o.soru ? Math.round((100 * o.dogru) / o.soru) + '%' : '-');
     const pod = [l[1], l[0], l[2]];
-    d.querySelector('.lt').innerHTML = `${sayfa ? '' : '<div class="lt-bas"><h2><span class="lt-tac">👑</span> Lider tablosu</h2><button class="lt-x" id="ltK" aria-label="Kapat">✕</button></div>'}
-      <div class="lt-ara"><div class="lt-sek">${[['hafta', 'Bu hafta'], ['ay', 'Bu ay'], ['hepsi', 'Tüm zamanlar']].map(([k, a]) => `<button data-d="${k}" class="${LT.donem === k ? 'on' : ''}">${a}</button>`).join('')}</div>
+    d.querySelector('.lt').innerHTML = `<div class="lt-ara"><div class="lt-sek">${[['hafta', 'Bu hafta'], ['ay', 'Bu ay'], ['hepsi', 'Tüm zamanlar']].map(([k, a]) => `<button data-d="${k}" class="${LT.donem === k ? 'on' : ''}">${a}</button>`).join('')}</div>
       <label class="lt-adg"><input type="checkbox" id="ltAd" ${LT.ad ? 'checked' : ''}> Gerçek adları göster</label></div>
       ${l.length ? `<div class="lt-pod">${pod.map((o, i) => o ? `<div class="lt-p p${[2, 1, 3][i]}"><div class="lt-av">${[2, 1, 3][i] === 1 ? '👑' : [2, 1, 3][i] === 2 ? '🥈' : '🥉'}</div><b>${isim(o)}</b><span>${o.puan} puan</span><div class="lt-blok">${[2, 1, 3][i]}</div></div>` : '<div></div>').join('')}</div>
       <div class="lt-tab"><table><thead><tr><th>#</th><th>${LT.ad ? 'Ad' : 'Rumuz'}</th><th class="s">Puan</th><th class="s">Yarışma</th><th class="s">🥇</th><th class="s">Doğru</th><th class="s">Rozet</th></tr></thead>
       <tbody>${l.map((o, i) => `<tr class="${i < 3 ? 'ilk' : ''}"><td>${i + 1}</td><td>${isim(o)}</td><td class="s"><b>${o.puan}</b></td><td class="s">${o.yar}</td><td class="s">${o.bir}</td><td class="s">${oran(o)}</td><td class="s">${o.rozet}</td></tr>`).join('')}</tbody></table></div>`
-      : `<div class="lt-bos">🏁 ${LT.donem === 'hepsi' ? 'Henüz kayıtlı yarışma yok.' : 'Bu dönemde yarışma yok.'}<br><small>Her yarışma bitince puanlar buraya eklenir. Provalar ve deneme oyuncuları sayılmaz.</small></div>`}${sayfa && yon() && l.length ? '<button type="button" class="btn2 ltBr" id="ltBr">🔗 Aynı kişi iki isimle mi görünüyor? Kayıtları birleştir</button>' : ''}`;
+      : `<div class="lt-bos">🏁 ${LT.donem === 'hepsi' ? 'Henüz kayıtlı yarışma yok.' : 'Bu dönemde yarışma yok.'}<br><small>Her yarışma bitince puanlar buraya eklenir. Provalar ve deneme oyuncuları sayılmaz.</small></div>`}${yon() && l.length ? '<button type="button" class="btn2 ltBr" id="ltBr">🔗 Aynı kişi iki isimle mi görünüyor? Kayıtları birleştir</button>' : ''}`;
     const br = $('#ltBr'); if (br) br.onclick = () => { PS.uye = null; PS.sTur = 'birlestir'; panel('sinif'); };
-    if (!sayfa) $('#ltK').onclick = kapat;
     d.querySelectorAll('.lt-sek button').forEach((b) => (b.onclick = () => { LT.donem = b.dataset.d; ciz(); }));
     $('#ltAd').onchange = (e) => { LT.ad = e.target.checked; ciz(); };
   };
@@ -1704,13 +1695,12 @@ function iskelet() {
   APP.className = 'Y';
   APP.innerHTML = `<div class="bg" aria-hidden="true"><i style="width:40vw;height:40vw;left:-10vw;top:-10vw"></i><i style="width:30vw;height:30vw;right:-8vw;bottom:-8vw;animation-delay:-5s"></i><i style="width:14vw;height:14vw;right:20vw;top:6vh;animation-delay:-9s"></i></div>
   <main id="ekran"></main>
-  <div class="bar"><img class="blogo" src="${KOK}logo.png" alt="Dersevim"><button id="sesB" hidden></button><button id="lider" class="tac" title="Lider tablosu" hidden>👑 Lider tablosu</button><button id="bekB" title="Bekleme odasındakiler" hidden></button><span class="sp"></span><span id="durum" style="font-weight:800;opacity:.8"></span><button id="cikis" title="Yarışmayı kapat, kontrol paneline dön" hidden>⎋ Yarışmadan çık</button><button id="hesapB" title="Hesap bilgileri, parola, yardımcılar" hidden>👤 Hesabım</button><button id="tam" title="Tam ekran (F)">⛶ Tam ekran</button></div>`;
+  <div class="bar"><img class="blogo" src="${KOK}logo.png" alt="Dersevim"><button id="sesB" hidden></button><button id="bekB" title="Bekleme odasındakiler" hidden></button><span class="sp"></span><span id="durum" style="font-weight:800;opacity:.8"></span><button id="cikis" title="Yarışmayı bitir, kontrol paneline dön" hidden>⎋ Bitir</button><button id="hesapB" title="Hesap bilgileri, parola, yardımcılar" hidden>👤 Hesabım</button><button id="tam" title="Tam ekran (F)">⛶ Tam ekran</button></div>`;
   E = $('#ekran');
-  $('#lider').onclick = () => liderTablosu();
   $('#tam').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
   $('#sesB').onclick = sesDegis; $('#bekB').onclick = bekAc;
   $('#hesapB').onclick = () => { PS.uye = null; panel('hesap'); };
-  $('#cikis').onclick = async () => { if (G && G.ph !== 'tekrar' && G.ph !== 'rozet' && !(await onay('Yarışmadan çıkılsın mı? Yarışma kapanır, kontrol paneline dönersin.', 'Yarışmadan çık'))) return; havaiFisekDur(); durdur(); try { localStorage.removeItem('yarisma-sunucu'); } catch (e) {} kurulum(); };
+  $('#cikis').onclick = async () => { if (G && G.ph !== 'tekrar' && G.ph !== 'rozet' && !(await onay(`Yarışma bitirilsin mi? Yarışma kapanır, kontrol paneline dönersin.${G.ph !== 'lobi' && !G.kaydedildi ? ' Sonuçlar henüz kaydedilmedi, şimdi bitirirsen kaybolur.' : ''}`, 'Bitir'))) return; havaiFisekDur(); durdur(); try { localStorage.removeItem('yarisma-sunucu'); } catch (e) {} kurulum(); };
 }
 /* Yarışmanın her ekranında alt köşede duran hoparlör düğmesi (M tuşu da aynı): müzik ve bütün efektler; kameralı yarışmacının sesi ayrıdır, ona dokunmaz */
 function sesCiz() { const b = $('#sesB'); if (!b) return; b.hidden = !G; b.textContent = Ses.ac ? '🔊' : '🔇'; b.title = Ses.ac ? 'Yarışmanın sesini kapat (M)' : 'Yarışmanın sesini aç (M)'; b.setAttribute('aria-label', b.title); b.classList.toggle('kapali', !Ses.ac); }
