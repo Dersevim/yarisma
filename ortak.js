@@ -359,9 +359,10 @@ const YerelDB = {
     }).sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
     const yarismalar = d.yar.slice().reverse().map((y) => ({ ...y, katilimci: d.son.filter((s) => s.yarisma_id === y.id).length,
       kazanan: (d.son.filter((s) => s.yarisma_id === y.id).sort((a, b) => a.sira - b.sira)[0] || {}).rumuz, oran: oran(d.cev.filter((c) => c.yarisma_id === y.id)) }));
-    const konular = Object.entries(grup(d.cev.filter((c) => c.konu), (c) => c.konu)).map(([konu, l]) => ({ konu, kez: l.length, oran: oran(l) })).sort((a, b) => a.oran - b.oran);
+    const konular = Object.entries(grup(d.cev.filter((c) => c.konu), (c) => c.konu)).map(([konu, l]) => ({ konu, kez: l.length, bilen: l.filter((c) => c.dogru_mu).length, oran: oran(l) })).sort((a, b) => a.oran - b.oran);
     const sorular = Object.values(grup(d.cev, (c) => c.soru + '|' + c.konu)).map((l) => ({ soru: l[0].soru, konu: l[0].konu, kez: l.length, bilen: l.filter((c) => c.dogru_mu).length, oran: oran(l), son_tarih: l[l.length - 1].tarih })).sort((a, b) => a.oran - b.oran || b.kez - a.kez);
-    return { ogrenciler, yarismalar, konular, sorular };
+    const yanlislar = Object.values(grup(d.cev.filter((c) => c.yazilan), (c) => c.soru + '|' + c.yazilan)).map((l) => ({ soru: l[0].soru, yazilan: l[0].yazilan, kez: l.length, kisiler: [...new Set(l.map((c) => c.rumuz))], son: l[l.length - 1].tarih }));
+    return { ogrenciler, yarismalar, konular, sorular, yanlislar };
   },
 };
 /* Soru bankası (deneme modu): ilk açılışta gömülü bankadan doldurulur */
@@ -376,6 +377,7 @@ Object.assign(YerelDB, {
   banka_getir() { const b = this._b(); return { konular: b.konular, sorular: b.sorular, kaynaklar: (b.kaynaklar || []).map(({ id, baslik }) => ({ id, baslik })) }; },
   konu_kaydet({ p_id, p_ad }) { const b = this._b(); if (!String(p_ad || '').trim()) throw new Error('Konu adı boş olamaz'); let id = p_id;
     if (id) b.konular.find((k) => k.id === id).ad = p_ad.trim(); else { id = Math.max(0, ...b.konular.map((k) => k.id)) + 1; b.konular.push({ id, ad: p_ad.trim(), sira: b.konular.length }); } this._bk(b); return id; },
+  beklet({ p_tur, p_idler, p_bekle }) { const b = this._b(); (p_tur === 'konu' ? b.konular : b.sorular).forEach((x) => { if (p_idler.includes(x.id)) x.beklet = !!p_bekle; }); this._bk(b); },
   konu_sil({ p_id }) { const b = this._b(); b.konular = b.konular.filter((k) => k.id !== p_id); b.sorular = b.sorular.filter((q) => q.konu_id !== p_id); this._bk(b); },
   soru_kaydet({ p }) { const b = this._b(); if (!String(p.metin || '').trim() || !String(p.dogru || '').trim()) throw new Error('Soru ve doğru cevap boş olamaz');
     const r = { konu_id: +p.konu_id, metin: p.metin.trim(), dogru: p.dogru.trim(), yanlislar: p.yanlislar.map((x) => x.trim()).filter(Boolean), aciklama: (p.aciklama || '').trim(), kaynak_id: p.kaynak_id ? +p.kaynak_id : null, kaynak_yeri: p.kaynak_yeri || '', durum: p.durum || (p.id ? (b.sorular.find((q) => q.id === +p.id) || {}).durum : '') || 'onayli' };
@@ -471,6 +473,12 @@ Object.assign(YerelDB, {
   okuma_durumu() { const d = this._ok(), kit = this._kit(); return { kitaplar: kit.map(({ id, baslik }) => ({ id, baslik })), uyeler: this._u().uyeler.map((u) => ({ id: u.id, ad: u.ad, kadi: u.kadi, av: u.av,
     kitaplar: kit.filter((k) => (d[u.id] || {})[k.id]).map((k) => { const x = d[u.id][k.id]; return { id: k.id, okunan: (x.oy || []).length, toplam: x.yn || 0, sayfa: x.sn ?? null, zaman: x.zaman, notlar: (x.not || []).map(({ z, t, s, b }) => ({ z, t, s, b })) }; }) })) }; },
   uye_ogrendi({ p_token, p_soru, p_ogrendi }) { const db = this._u(), u = this._ub(db, p_token), m = ((db.ogrendi ||= {})[u.id] ||= {}); if (p_ogrendi) m[p_soru] = new Date().toISOString(); else delete m[p_soru]; this._uy(db); },
+  /* Pasaparola oyna: onaylı tesbih sorularından her harfe en çok 5 rastgele aday; cevaplar: yazım denetiminde karışmasın diye bütün cevaplar */
+  tesbih_bireysel() { return localStorage.getItem('yarisma-bireysel') === '1'; },
+  tesbih_bireysel_ayarla({ p_acik }) { localStorage.setItem('yarisma-bireysel', p_acik ? '1' : '0'); return !!p_acik; },
+  uye_tesbih({ p_token }) { this._ub(this._u(), p_token); if (!this.tesbih_bireysel()) throw new Error('Pasaparola şu an kapalı'); const b = this._b(), kn = new Set(b.konular.filter((k) => Tesbih.mu(k.ad) && !k.beklet).map((k) => k.id)), l = b.sorular.filter((q) => kn.has(q.konu_id) && q.durum !== 'taslak' && !q.beklet), g = {}, ky = Object.fromEntries((b.kaynaklar || []).map((k) => [k.id, k.baslik]));
+    l.map((q) => [Math.random(), q]).sort((a, z) => a[0] - z[0]).forEach(([, q]) => { const x = (g[Tesbih.harf(q.dogru)] ||= []); if (x.length < 5) x.push({ id: q.id, konu: q.konu_id, metin: q.metin, dogru: q.dogru, aciklama: q.aciklama || '', kaynak: ky[q.kaynak_id] || null, yer: q.kaynak_yeri || '' }); });
+    return { sorular: Object.values(g).flat(), cevaplar: [...new Set(l.map((q) => q.dogru))] }; },
   uye_cikis({ p_token }) { const d = this._u(); delete d.oturum[p_token]; this._uy(d); },
   uye_gecmis({ p_token }) { const u = this._ub(this._u(), p_token); return { uye: this._uj(u, null), yarismalar: this._gec(u) }; },
   uye_yarismalari({ p_id }) { const u = this._u().uyeler.find((x) => x.id === p_id); if (!u) throw new Error('Kullanıcı bulunamadı'); return this._gec(u); },

@@ -40,7 +40,16 @@ let SIR = '', PS = { sayfa: 'baslat', konu: null, secili: null, gecmis: null, li
 const oranRenk = (o) => (o == null ? '#9AA9AA' : o < 50 ? '#E42E16' : o < 75 ? '#CA8E0B' : '#22A06B');
 const oranEtiket = (o) => (o == null ? 'henüz sorulmadı' : '%' + o + ' bildi');
 function soruId(q) { return q.t + '|' + (BANK.sets[q.s] || ''); }
-function bankaCevir(d) { return { sets: Object.fromEntries(d.konular.map((k) => [String(k.id), k.ad])), kaynaklar: Object.fromEntries((d.kaynaklar || []).map((k) => [String(k.id), k.baslik])), q: d.sorular.map((x) => ({ id: x.id, s: String(x.konu_id), t: x.metin, o: [x.dogru, ...(x.yanlislar || [])], why: x.aciklama || '', kid: x.kaynak_id || null, kyer: x.kaynak_yeri || '', taslak: x.durum === 'taslak' })) }; }
+function bankaCevir(d) { return { bekK: new Set(d.konular.filter((k) => k.beklet).map((k) => String(k.id))), sets: Object.fromEntries(d.konular.map((k) => [String(k.id), k.ad])), kaynaklar: Object.fromEntries((d.kaynaklar || []).map((k) => [String(k.id), k.baslik])), q: d.sorular.map((x) => ({ id: x.id, s: String(x.konu_id), t: x.metin, o: [x.dogru, ...(x.yanlislar || [])], why: x.aciklama || '', kid: x.kaynak_id || null, kyer: x.kaynak_yeri || '', taslak: x.durum === 'taslak', bek: !!x.beklet })) }; }
+/* Beklemedeki konu ya da soru (dersi henüz görülmedi): rastgele tesbihe, bireysel oyuna ve toplu seçimlere girmez; elle seçilebilir */
+const bekKonu = (k) => !!BANK.bekK?.has(String(k)), bekler = (q) => !!q.bek || bekKonu(q.s);
+const bekSay = (k) => BANK.q.filter((q) => q.s === k && q.bek).length, bekYazi = (k) => (bekKonu(k) ? ', 💤 beklemede' : bekSay(k) ? `, ${bekSay(k)} soru beklemede` : '');
+async function beklet(tur, idler, bekle) {
+  await Veri.rpc('beklet', { s: SIR, p_tur: tur, p_idler: idler.map(Number), p_bekle: bekle });
+  const x = new Set(idler.map(String)), konu = tur === 'konu'; BANK.bekK ||= new Set();
+  if (konu) { x.forEach((k) => (bekle ? BANK.bekK.add(k) : BANK.bekK.delete(k))); if (bekle && PS.pas && x.has(PS.pas.konu)) PS.pas.konu = null; }
+  BANK.q.forEach((q) => { if (!x.has(String(konu ? q.s : q.id))) return; if (!konu) { q.bek = bekle; if (PS.pas) bekle ? PS.pas.cikan.add(q.id) : PS.pas.cikan.delete(q.id); } if (bekle && PS.secili) PS.secili.delete(q.id); });
+}
 async function bankaYukle() {
   try { const d = await Veri.rpc('banka_getir', { s: SIR }); if (d && d.konular && d.konular.length) { const ilk = !BANK.q[0] || BANK.q[0].id == null; BANK = bankaCevir(d); if (ilk || !PS.secili) PS.secili = new Set(); } }
   catch (e) { toast('Soru bankası yüklenemedi, kayıtlı sürüm kullanılıyor'); }
@@ -178,6 +187,7 @@ function sBaslatKoru(formTemizle) {
   const ver = (id, x) => { const e = $(id); if (e && x != null) e.type === 'checkbox' ? (e.checked = x) : (e.value = x); };
   Object.entries(v).forEach(([k, x]) => ver('#' + k, x));
   $('#pmod').dispatchEvent(new Event('change')); // bonus yazısı seçili puana göre
+  gelismisYaz();
   if (f) ysVer(f); else { const m = $('#ys-metin'); if (m && PS.ysAcikB) m.focus(); }
 }
 /* İstenen sayıda soruyu seçili konulara eşit dağıtır (biten konunun payı diğerlerine geçer). Karıştır kapalıysa konu ve soru sırası korunur */
@@ -192,17 +202,25 @@ const turOku = () => { if (!PS.tur) { try { PS.tur = localStorage.getItem('yaris
 const ikiTur = (secili, alt, etiket, sinif = '') => `<div class="turS ${sinif}" role="group" aria-label="${etiket}">${[['bilgi', '🎯', 'Bilgi Yarışması'], ['pas', '📿', 'Pasaparola']].map(([k, i, a]) => `<button type="button" data-t="${k}" aria-pressed="${secili === k}"><span aria-hidden="true">${i}</span><span style="font-size:inherit;line-height:inherit"><b>${a}</b>${alt[k] ? `<small>${alt[k]}</small>` : ''}</span></button>`).join('')}</div>`;
 const turHtml = () => ikiTur(turOku(), {}, 'Yarışma türü');
 function turBagla() { P().querySelector('.turS').onclick = (e) => { const b = e.target.closest('button'); if (!b || b.dataset.t === turOku()) return; PS.tur = b.dataset.t; try { localStorage.setItem('yarisma-tur', PS.tur); } catch (er) {} sBaslat(); const y = P().querySelector('.turS [aria-pressed=true]'); if (y) y.focus(); }; }
+/* Seyrek değişen kutular burada kapalı durur; data-v kutunun varsayılanı ('1' işaretli). Kapalıyken değişen ayar başlıkta sayıyla görünür */
+const kutu = (id, varsayilan, isaretli, metin, ek = '') => `<label class="cb"><input type="checkbox" id="${id}" data-v="${varsayilan ? 1 : 0}" ${isaretli ? 'checked' : ''} ${ek}> <span>${metin}</span></label>`;
+const gelismis = (ic) => `<details class="pkart gAy" id="gAy" ${PS.gAcik ? 'open' : ''}><summary><h3>⚙️ Gelişmiş ayarlar</h3><span class="gAyI" id="gAyI" hidden></span><span class="ok" aria-hidden="true">▾</span></summary><div class="gAyK">${ic}</div></details>`;
+const gelismisYaz = () => { const e = $('#gAyI'); if (!e) return; const l = [...P().querySelectorAll('#gAy input')].filter((x) => !x.disabled && x.checked !== (x.dataset.v === '1')); e.hidden = !l.length; e.textContent = `${l.length} ayar değişik`; e.title = l.map((x) => `${x.parentElement.textContent.trim()}: ${x.checked ? 'açık' : 'kapalı'}`).join('\n'); };
+function gelismisBagla() { const g = $('#gAy'); g.addEventListener('toggle', () => { PS.gAcik = g.open; }); g.addEventListener('change', gelismisYaz); gelismisYaz(); }
+const listeKutu = (isaretli) => kutu('lst', false, isaretli && PS.liste?.length, `Katılımcılar sınıf listesinden adını seçsin ${PS.liste?.length ? `(${PS.liste.length} kişi)` : '(önce Sınıf listesi sayfasından ekle)'}`, PS.liste?.length ? '' : 'disabled');
 const sikli = (q) => q.o.length > 1; // şıksız sorular yalnız Pasaparola'da sorulur
 function sBaslat() {
   if (turOku() === 'pas') return sPas();
   const konular = Object.entries(BANK.sets).filter(([, ad]) => !Tesbih.mu(ad));
   const n = PS.secili.size;
+  // konu kutusu tek tek beklemeye alınan soruları seçmez (hepsi beklemedeyse hepsini seçer)
+  const toplu = (k) => { const l = BANK.q.filter((q) => q.s === k && !q.taslak && sikli(q)), y = l.filter((q) => !q.bek); return y.length ? y : l; };
   P().innerHTML = `<h2>Yarışma başlat</h2>
   ${turHtml()}
   <div class="pkart"><div class="kbaslik"><h3>📚 Konular</h3>${araKutu('kAra', PS.konuAra, 'Konu ara')}</div>
-    <div class="klist">${konular.map(([k, ad]) => { const qs = BANK.q.filter((q) => q.s === k && !q.taslak && sikli(q)), say = qs.length, tsay = BANK.q.filter((q) => q.s === k && q.taslak).length, sec = qs.filter((q) => PS.secili.has(q.id)).length, ki = konuIst(ad), acik = PS.kAcik && PS.kAcik.has(k);
-      return `<div class="kk krow ${acik ? 'acik' : ''}" data-ara="${esc(norm(ad))}"><div class="kSat"><label class="kSec"><input type="checkbox" data-k="${k}" ${say && sec === say ? 'checked' : ''} ${sec && sec < say ? 'data-yarim="1"' : ''} ${say ? '' : 'disabled'}><span class="ka">${esc(ad)}</span></label><span class="ks">${sec} / ${say} soru${tsay ? `, ${tsay} taslak` : ''}</span><span class="ko" style="color:${oranRenk(ki?.oran)}">${oranEtiket(ki?.oran)}</span><button type="button" class="kAc" data-k="${k}" aria-expanded="${acik}" ${say ? '' : 'disabled'}>Soruları seç <span class="ok">▾</span></button></div>
-      ${acik ? `<div class="kSorular">${qs.map((q) => `<label class="kSoru"><input type="checkbox" data-q="${q.id}" ${PS.secili.has(q.id) ? 'checked' : ''}><span>${esc(q.t)}${PS.gecmis && !PS.gecmis.hata && !soruIst(q) ? ' <em>(sorulmadı)</em>' : ''}</span></label>`).join('')}</div>` : ''}</div>`; }).join('')}<button type="button" class="kk kyeni" id="kYeni">＋ Yeni konu</button></div>
+    <div class="klist">${konular.map(([k, ad]) => { const qs = BANK.q.filter((q) => q.s === k && !q.taslak && sikli(q)), say = qs.length, tsay = BANK.q.filter((q) => q.s === k && q.taslak).length, sec = qs.filter((q) => PS.secili.has(q.id)).length, tam = sec > 0 && toplu(k).every((q) => PS.secili.has(q.id)), ki = konuIst(ad), acik = PS.kAcik && PS.kAcik.has(k);
+      return `<div class="kk krow ${acik ? 'acik' : ''}" data-ara="${esc(norm(ad))}"><div class="kSat"><label class="kSec"><input type="checkbox" data-k="${k}" ${tam ? 'checked' : ''} ${sec && !tam ? 'data-yarim="1"' : ''} ${say ? '' : 'disabled'}><span class="ka">${esc(ad)}</span></label><span class="ks">${sec} / ${say} soru${tsay ? `, ${tsay} taslak` : ''}${bekYazi(k)}</span><span class="ko" style="color:${oranRenk(ki?.oran)}">${oranEtiket(ki?.oran)}</span><button type="button" class="kAc" data-k="${k}" aria-expanded="${acik}" ${say ? '' : 'disabled'}>Soruları seç <span class="ok">▾</span></button></div>
+      ${acik ? `<div class="kSorular">${qs.map((q) => `<label class="kSoru"><input type="checkbox" data-q="${q.id}" ${PS.secili.has(q.id) ? 'checked' : ''}><span>${esc(q.t)}${PS.gecmis && !PS.gecmis.hata && !soruIst(q) ? ' <em>(sorulmadı)</em>' : ''}${q.bek ? ' <em>(💤 beklemede)</em>' : ''}</span></label>`).join('')}</div>` : ''}</div>`; }).join('')}<button type="button" class="kk kyeni" id="kYeni">＋ Yeni konu</button></div>
     <div class="pkart bos" id="kBos" hidden>Eşleşen konu yok.</div>
     <div class="hizli"><button class="btn2" id="zor10">🎯 En zor 10 soru ile tekrar yarışması</button><button class="btn2" id="hepsi">Tümünü seç</button></div>
   </div>
@@ -214,13 +232,8 @@ function sBaslat() {
     <div><div class="lbl">Cevap süresi</div><select id="sure">${[20, 25, 30, 35, 40, 45, 50, 55, 60].map((x) => `<option ${x === 30 ? 'selected' : ''}>${x}</option>`).join('')}</select> sn</div>
     <div><div class="lbl">Puanlama (her doğru)</div><select id="pmod">${[5, 10, 20, 50, 100].map((x) => `<option value="${x}" ${x === 10 ? 'selected' : ''}>${x} puan</option>`).join('')}</select></div>
     <div><div class="lbl">Bireysel ya da takım</div><select id="tkm"><option value="0">👤 Bireysel</option>${[2, 3, 4].map((x) => `<option value="${x}">🤝 ${x} takım</option>`).join('')}</select></div>
-  </div><p class="ip" id="tkmS" hidden></p><div class="row">
-    <label class="cb"><input type="checkbox" id="kar"> Soruları karıştır</label>
-    <label class="cb"><input type="checkbox" id="cift"> Son soru çift puan</label>
-    <label class="cb"><input type="checkbox" id="bon" checked> <span>Bonus puan <small id="bonS"></small></span></label>
-    <label class="cb"><input type="checkbox" id="lst" ${PS.liste?.length ? '' : 'disabled'}> Katılımcılar sınıf listesinden adını seçsin ${PS.liste?.length ? `(${PS.liste.length} kişi)` : '(önce Sınıf listesi sayfasından ekle)'}</label>
-  </div>
-  </div>
+  </div><p class="ip" id="tkmS" hidden></p></div>
+  ${gelismis(kutu('kar', false, false, 'Soruları karıştır') + kutu('cift', false, false, 'Son soru çift puan') + kutu('bon', true, true, 'Bonus puan <small id="bonS"></small>') + listeKutu(false))}
   <div class="err" id="err"></div>
   <div style="display:flex;justify-content:flex-end"><button class="btn ana acBuyuk" id="ac">🚀 YARIŞMAYI BAŞLAT</button></div>`;
   const kSuz = () => { const v = norm(PS.konuAra).trim(); let n = 0; P().querySelectorAll('.kk[data-ara]').forEach((e) => { const g = !v || e.dataset.ara.includes(v); e.hidden = !g; if (g) n++; });
@@ -229,22 +242,22 @@ function sBaslat() {
   P().querySelector('.arasil[data-for=kAra]').onclick = () => { PS.konuAra = ''; $('#kAra').value = ''; kSuz(); $('#kAra').focus(); };
   kSuz();
   // konu kutusu: o konunun tüm onaylı sorularını seçer / bırakır; yarım seçili konu "−" görünür
-  P().querySelectorAll('.kSec input').forEach((c) => { if (c.dataset.yarim) c.indeterminate = true; c.onchange = () => { BANK.q.forEach((q) => { if (q.s === c.dataset.k && !q.taslak && sikli(q)) c.checked ? PS.secili.add(q.id) : PS.secili.delete(q.id); }); sBaslatKoru(); }; });
+  P().querySelectorAll('.kSec input').forEach((c) => { if (c.dataset.yarim) c.indeterminate = true; c.onchange = () => { if (c.checked) toplu(c.dataset.k).forEach((q) => PS.secili.add(q.id)); else BANK.q.forEach((q) => { if (q.s === c.dataset.k) PS.secili.delete(q.id); }); sBaslatKoru(); }; });
   // Soruları seç: konunun soruları sayfada açılır (soru bankasına gitmeden), tek tek işaretlenir
   P().querySelectorAll('.kAc').forEach((b) => (b.onclick = () => { PS.kAcik ||= new Set(); PS.kAcik.has(b.dataset.k) ? PS.kAcik.delete(b.dataset.k) : PS.kAcik.add(b.dataset.k); sBaslatKoru(); }));
   P().querySelectorAll('.kSoru input').forEach((c) => (c.onchange = () => { const id = isNaN(+c.dataset.q) ? c.dataset.q : +c.dataset.q; c.checked ? PS.secili.add(id) : PS.secili.delete(id); sBaslatKoru(); }));
   $('#kYeni').onclick = async () => { const ad = await sor('Yeni konunun adı', ''); if (!ad) return; try { const id = await Veri.rpc('konu_kaydet', { s: SIR, p_id: null, p_ad: ad }); await bankaYukle(); PS.konu = String(id); panel('banka'); } catch (e) { toast(e.message); } };
-  $('#hepsi').onclick = () => { PS.secili = new Set(BANK.q.filter(sikli).map((q) => q.id)); sBaslatKoru(); };
+  $('#hepsi').onclick = () => { PS.secili = new Set(BANK.q.filter((q) => sikli(q) && !bekler(q)).map((q) => q.id)); sBaslatKoru(); };
   $('#zor10').onclick = () => {
-    const sirali = BANK.q.filter(sikli).map((q) => ({ i: q.id, st: soruIst(q) })).filter((x) => x.st && x.st.kez).sort((a, b) => a.st.oran - b.st.oran).slice(0, 10);
+    const sirali = BANK.q.filter((q) => sikli(q) && !bekler(q)).map((q) => ({ i: q.id, st: soruIst(q) })).filter((x) => x.st && x.st.kez).sort((a, b) => a.st.oran - b.st.oran).slice(0, 10);
     if (!sirali.length) return toast('Önce birkaç yarışma yapılmalı');
-    PS.secili = new Set(sirali.map((x) => x.i)); sBaslatKoru(); $('#adet').value = sirali.length; $('#kar').checked = false; toast('En az bilinen ' + sirali.length + ' soru seçildi');
+    PS.secili = new Set(sirali.map((x) => x.i)); sBaslatKoru(); $('#adet').value = sirali.length; $('#kar').checked = false; gelismisYaz(); toast('En az bilinen ' + sirali.length + ' soru seçildi');
   };
   $('#adetS').textContent = `/ ${BANK.q.filter((q) => PS.secili.has(q.id) && !q.taslak && sikli(q)).length} seçili`;
   turBagla();
   const bonYaz = () => { $('#bonS').textContent = `(üst üste doğrulara ${[2, 3, 4].map((s) => '+' + seriBonus(s, +$('#pmod').value)).join(', ')})`; };
-  $('#pmod').addEventListener('change', bonYaz); bonYaz();
-  const tkmYaz = () => { const n = +$('#tkm').value, p = $('#tkmS'); p.hidden = !n; if (n) p.textContent = `Katılanlar ${n} takıma otomatik ve dengeli dağıtılır. Takım her soruda üyelerinin puan ortalamasını alır; takımın hepsi bilirse +${takimBonusu(+$('#pmod').value)} takım bonusu gelir (Bonus puan açıksa).`; };
+  $('#pmod').addEventListener('change', bonYaz); bonYaz(); gelismisBagla();
+  const tkmYaz = () => { const n = +$('#tkm').value, p = $('#tkmS'); p.hidden = !n; if (n) p.textContent = `Katılanlar ${n} takıma otomatik ve dengeli dağıtılır. Takım her soruda üyelerinin puan ortalamasını alır; takımın hepsi bilirse +${takimBonusu(+$('#pmod').value)} takım bonusu gelir (Gelişmiş ayarlar'da Bonus puan açıksa).`; };
   ['#tkm', '#pmod'].forEach((x) => $(x).addEventListener('change', tkmYaz)); tkmYaz();
   $('#yKod').oninput = (e) => { e.target.value = e.target.value.replace(/\D/g, ''); $('#err').textContent = ''; };
   $('#yKodR').onclick = () => { $('#yKod').value = String(1000 + Math.floor(Math.random() * 9000)); $('#err').textContent = ''; };
@@ -265,8 +278,10 @@ function sBaslat() {
 /* Yarışma başlat > Pasaparola: hazır ya da rastgele tesbih, soru kutuları, harf başına süre. A.rast: rastgele tesbihin soruları (null: hazır tesbih seçili) */
 function sPas() {
   const T = Object.entries(BANK.sets).filter(([, ad]) => Tesbih.mu(ad));
-  const A = (PS.pas ||= { konu: null, rast: null, rCikan: new Set(), cikan: new Set(), acik: true, kod: '', sure: '30', pmod: '10', pas: true, yarim: false, bon: false, lst: false, kam: false });
-  if (!A.konu || !T.some(([k]) => k === A.konu)) A.konu = T[0] ? T[0][0] : null;
+  const A = (PS.pas ||= { konu: null, rast: null, rCikan: new Set(), cikan: new Set(BANK.q.filter((q) => q.bek).map((q) => q.id)), acik: false, hazir: false, kat: false, kod: '', sure: '30', pmod: '10', pas: true, yarim: false, bon: false, lst: false, kam: false });
+  if (!A.konu || !T.some(([k]) => k === A.konu)) A.konu = T[0] ? (T.find(([k]) => !bekKonu(k)) || T[0])[0] : null;
+  const uygun = BANK.q.filter((q) => Tesbih.mu(BANK.sets[q.s]) && !q.taslak && !bekler(q) && !A.cikan.has(q.id)), karistirR = () => { A.rast = uygun.length ? Tesbih.rastgele(uygun, A.rast || []) : null; A.rCikan.clear(); };
+  if (A.rast && !A.rast.every((id) => BANK.q.some((q) => q.id === id && !bekler(q)))) karistirR(); // sorusu beklemeye alınan ya da silinen rastgele tesbih yenilenir
   const R = !!A.rast, cikan = R ? A.rCikan : A.cikan;
   const harfli = (y) => y.map((q) => ({ q, h: Tesbih.harf(q.o[0]) })).sort((a, b) => Tesbih.HARF.indexOf(a.h) - Tesbih.HARF.indexOf(b.h));
   const havuz = BANK.q.filter((q) => Tesbih.mu(BANK.sets[q.s]) && !q.taslak), sorular = (k) => harfli(havuz.filter((q) => q.s === k));
@@ -274,36 +289,46 @@ function sPas() {
   const cevapAd = (q) => esc(Tesbih.cevaplar(q.o[0])[0]);
   P().innerHTML = `<h2>Yarışma başlat</h2>
   ${turHtml()}
-  ${T.length ? `<div class="pkart kodK tsRk ${R ? 'acik' : ''}"><div><h3>🎲 Rastgele tesbih</h3><div class="lbl">Her harfe bütün konulardan rastgele bir soru gelir</div></div>
-    <button type="button" class="btn ana" id="tsR">${R ? '🔄 Yeniden karıştır' : '🎲 Rastgele tesbih oluştur'}</button></div>` : ''}
-  <div class="pkart"><h3>📿 Hazır tesbihler</h3>
-    <div class="klist">${T.map(([k, ad]) => { const y = sorular(k), on = !R && k === A.konu; return `<div class="kk krow ${on ? 'acik' : ''}"><div class="kSat"><label class="kSec"><input type="radio" name="tsb" data-k="${k}" ${on ? 'checked' : ''} ${y.length ? '' : 'disabled'}><span class="ka">${esc(Tesbih.adi(ad))}</span></label><span class="ks">${harfler(y).length} harf, ${y.length} soru</span></div></div>`; }).join('') || '<p class="ip">Henüz hazır tesbih yok.</p>'}</div>
-    <p class="ip">Soru eklemek ya da düzeltmek için Soru bankası'nda Pasaparola bölümünü aç. Orada eklediğin her konu burada tesbih olur.</p></div>
-  ${l.length ? `<details class="pkart tsQ" id="tsD" ${A.acik ? 'open' : ''}><summary style="cursor:pointer"><h3 style="display:inline">${R ? '🎲 Rastgele tesbihin soruları' : '☑️ Sorular'}</h3> <span class="lbl" id="tsS"></span></summary>
+  ${T.length ? `<div class="pkart kodK tsRk ${R ? 'acik' : ''}"><div><h3>🎲 Rastgele tesbih</h3><div class="lbl">${uygun.length ? 'Her harfe katılan konulardan rastgele bir soru gelir' : 'Hiçbir konu katılmıyor, aşağıdan en az birini işaretle'}</div></div>
+    <button type="button" class="btn ana" id="tsR" ${uygun.length ? '' : 'disabled'}>${R ? '🔄 Yeniden karıştır' : '🎲 Rastgele tesbih oluştur'}</button>
+    <details class="gAy tsKt" id="tsKt" ${A.kat ? 'open' : ''}><summary><b>Katılan konular: ${T.filter(([k]) => !bekKonu(k)).length} / ${T.length}</b><span class="ok" aria-hidden="true">▾</span></summary>
+      <p class="ip">Dersi görülmeyen konunun işaretini kaldır, beklemeye geçer. İşaretlersen yeniden katılır.</p>
+      <div class="tsKl">${T.map(([k, ad]) => `<label class="cb"><input type="checkbox" data-kat="${k}" ${bekKonu(k) ? '' : 'checked'}> <span>${esc(Tesbih.adi(ad))} <small>${sorular(k).length} soru${bekKonu(k) ? '' : bekYazi(k)}</small></span></label>`).join('')}</div>
+      <div class="hizli"><button type="button" class="btn2" data-hep="1">Hepsi katılsın</button><button type="button" class="btn2" data-hep="0">Hepsini beklet</button></div></details></div>` : ''}
+  <details class="pkart gAy" id="tsHz" ${A.hazir ? 'open' : ''}><summary><h3>📿 Hazır tesbihler</h3><span class="lbl">${R || !A.konu ? `${T.length} konu` : `Seçili: ${esc(Tesbih.adi(BANK.sets[A.konu]))}`}</span><span class="ok" aria-hidden="true">▾</span></summary>
+    <div class="klist">${T.map(([k, ad]) => { const y = sorular(k), on = !R && k === A.konu; return `<div class="kk krow ${on ? 'acik' : ''}"><div class="kSat"><label class="kSec"><input type="radio" name="tsb" data-k="${k}" ${on ? 'checked' : ''} ${y.length ? '' : 'disabled'}><span class="ka">${esc(Tesbih.adi(ad))}</span></label><span class="ks">${harfler(y).length} harf, ${y.length} soru${bekYazi(k)}</span></div></div>`; }).join('') || '<p class="ip">Henüz hazır tesbih yok.</p>'}</div>
+    <p class="ip">Soru eklemek ya da düzeltmek için Soru bankası'nda Pasaparola bölümünü aç. Orada eklediğin her konu burada tesbih olur.</p></details>
+  ${l.length ? `<details class="pkart gAy tsQ" id="tsD" ${A.acik ? 'open' : ''}><summary><h3>${R ? '🎲 Rastgele tesbihin soruları' : '☑️ Sorular'}</h3><span class="lbl" id="tsS"></span><span class="ok" aria-hidden="true">▾</span></summary>
     <div class="hizli" style="margin:10px 0"><button type="button" class="btn2" id="tsHep">Tümünü seç</button><button type="button" class="btn2" id="tsHic">Tümünü kaldır</button></div>
     <p class="ip">${R ? 'Sorular değişsin istersen yukarıdaki Yeniden karıştır düğmesine bas. İşaretini kaldırdığın harf tesbihte yer almaz.' : 'Aynı harfte birden çok soru işaretliyse her yarışmada biri rastgele gelir. İşareti kalmayan harf tesbihte yer almaz.'}</p>
-    <div class="kSorular">${l.map(({ q, h }) => `<label class="kSoru"><input type="checkbox" data-q="${q.id}" ${cikan.has(q.id) ? '' : 'checked'}><i class="tsH">${esc(h)}</i><span>${esc(q.t)} <b>${cevapAd(q)}</b>${R ? ` <em>(${esc(Tesbih.adi(BANK.sets[q.s]))})</em>` : ''}</span></label>`).join('')}</div></details>` : ''}
+    <div class="kSorular">${l.map(({ q, h }) => `<label class="kSoru"><input type="checkbox" data-q="${q.id}" ${cikan.has(q.id) ? '' : 'checked'}><i class="tsH">${esc(h)}</i><span>${esc(q.t)} <b>${cevapAd(q)}</b>${R ? ` <em>(${esc(Tesbih.adi(BANK.sets[q.s]))})</em>` : q.bek ? ' <em>(💤 beklemede)</em>' : ''}</span></label>`).join('')}</div></details>` : ''}
   <div class="pkart kodK"><div><h3>🔑 Yarışma kodu</h3><div class="lbl">Her yarışmada kodu sen belirlersin: 4 rakam</div></div>
     <div class="kodG"><input id="yKod" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="Yarışma kodu, 4 rakam" value="${esc(A.kod)}"><button class="btn2" type="button" id="yKodR">🎲 Kod öner</button></div></div>
   <div class="pkart"><div class="row">
     <div><div class="lbl">Harf başına süre</div><select id="sure">${[15, 20, 25, 30, 35, 40, 45, 50, 60, 75, 90].map((x) => `<option ${String(x) === A.sure ? 'selected' : ''}>${x}</option>`).join('')}</select> sn</div>
     <div><div class="lbl">Puanlama (her doğru)</div><select id="pmod">${[5, 10, 20, 50, 100].map((x) => `<option value="${x}" ${String(x) === A.pmod ? 'selected' : ''}>${x} puan</option>`).join('')}</select></div>
-  </div><div class="row">
-    <label class="cb"><input type="checkbox" id="pasH" ${A.pas ? 'checked' : ''}> Pas geçilebilsin, pas harfler 2. turda yeniden sorulsun</label>
-    <label class="cb"><input type="checkbox" id="yrmH" ${A.yarim ? 'checked' : ''} ${A.pas ? '' : 'disabled'}> 2. turda yarım puan verilsin</label>
-    <label class="cb"><input type="checkbox" id="bon" ${A.bon ? 'checked' : ''}> Üst üste doğrulara bonus puan</label>
     <label class="cb"><input type="checkbox" id="kamH" ${A.kam ? 'checked' : ''}> 📹 Kameralı yarışmacı: görüntüsü tesbihin arkasında dursun</label>
-    <label class="cb"><input type="checkbox" id="lst" ${A.lst && PS.liste?.length ? 'checked' : ''} ${PS.liste?.length ? '' : 'disabled'}> Katılımcılar sınıf listesinden adını seçsin ${PS.liste?.length ? `(${PS.liste.length} kişi)` : '(önce Sınıf listesi sayfasından ekle)'}</label>
   </div></div>
+  ${gelismis(kutu('pasH', true, A.pas, 'Pas geçilebilsin, pas harfler 2. turda yeniden sorulsun') + kutu('yrmH', false, A.yarim, '2. turda yarım puan verilsin', A.pas ? '' : 'disabled') + kutu('bon', false, A.bon, 'Üst üste doğrulara bonus puan') + listeKutu(A.lst))}
   <div class="err" id="err"></div>
-  <div style="display:flex;justify-content:flex-end"><button class="btn ana acBuyuk" id="ac">📿 PASAPAROLA'YI BAŞLAT</button></div>`;
-  turBagla();
+  <div style="display:flex;justify-content:flex-end"><button class="btn ana acBuyuk" id="ac">📿 PASAPAROLA'YI BAŞLAT</button></div>
+  <div class="pkart kodK bir"><div><h3>📱 Bireysel oyun</h3><div class="lbl" id="birS">Durumu okunuyor...</div></div><label class="anah"><input type="checkbox" role="switch" id="birH" disabled><i aria-hidden="true"></i><span>Öğrencilere aç</span></label></div>`;
+  turBagla(); gelismisBagla(); bireyselBagla();
   const ozet = () => { const y = secili(), e = $('#tsS'); if (e) e.textContent = `${harfler(y).length} harf, ${y.length} / ${l.length} soru seçili`; $('#err').textContent = ''; }; ozet();
   P().querySelectorAll('[name=tsb]').forEach((r) => (r.onchange = () => { A.konu = r.dataset.k; A.rast = null; sPas(); P().querySelector('[name=tsb]:checked').focus(); }));
-  if (T.length) $('#tsR').onclick = () => { A.rast = Tesbih.rastgele(havuz.filter((q) => !A.cikan.has(q.id)), A.rast || []); A.rCikan.clear(); A.acik = true; sPas(); $('#tsR').focus(); };
+  if (T.length) {
+    const kat = async (idler, bekle, odak) => { P().querySelectorAll('#tsKt input,#tsKt button,#tsR').forEach((e) => (e.disabled = true));
+      let oldu = true; try { await beklet('konu', idler, bekle); } catch (e) { oldu = false; toast('Kaydedilemedi: ' + e.message); }
+      if (PS.sayfa !== 'baslat' || !$('#tsKt')) return; sPas(); if (oldu && !bekle && A.rast) $('#tsR').click(); $(odak).focus(); }; // yeni katılan konu hazır duran rastgele tesbihe de girsin
+    $('#tsKt').addEventListener('toggle', (e) => { A.kat = e.target.open; });
+    P().querySelectorAll('[data-kat]').forEach((c) => (c.onchange = () => kat([c.dataset.kat], !c.checked, `[data-kat="${c.dataset.kat}"]`)));
+    P().querySelectorAll('[data-hep]').forEach((b) => (b.onclick = () => kat(T.map(([k]) => k), b.dataset.hep === '0', `[data-hep="${b.dataset.hep}"]`)));
+  }
+  if (T.length) $('#tsR').onclick = () => { karistirR(); A.hazir = false; if (!R) A.acik = false; sPas(); $('#tsR').focus(); };
   P().querySelectorAll('[data-q]').forEach((c) => (c.onchange = () => { const id = isNaN(+c.dataset.q) ? c.dataset.q : +c.dataset.q; c.checked ? cikan.delete(id) : cikan.add(id); ozet(); }));
   const hepsi = (on) => { l.forEach(({ q }) => (on ? cikan.delete(q.id) : cikan.add(q.id))); P().querySelectorAll('[data-q]').forEach((c) => (c.checked = on)); ozet(); };
   if (l.length) { $('#tsHep').onclick = () => hepsi(true); $('#tsHic').onclick = () => hepsi(false); $('#tsD').addEventListener('toggle', (e) => { A.acik = e.target.open; }); }
+  $('#tsHz').addEventListener('toggle', (e) => { A.hazir = e.target.open; }); // iki liste de kapalı gelir, sayfa kısa kalsın
   [['#sure', 'sure'], ['#pmod', 'pmod']].forEach(([i, a]) => ($(i).onchange = (e) => { A[a] = e.target.value; })); [['#pasH', 'pas'], ['#yrmH', 'yarim'], ['#bon', 'bon'], ['#kamH', 'kam'], ['#lst', 'lst']].forEach(([i, a]) => ($(i).onchange = (e) => { A[a] = e.target.checked; if (a === 'pas') $('#yrmH').disabled = !A.pas; }));
   $('#yKod').oninput = (e) => { A.kod = e.target.value = e.target.value.replace(/\D/g, ''); $('#err').textContent = ''; };
   $('#yKodR').onclick = () => { A.kod = $('#yKod').value = String(1000 + Math.floor(Math.random() * 9000)); $('#err').textContent = ''; };
@@ -316,6 +341,17 @@ function sPas() {
     A.kod = ''; yeniOyun(s, +A.sure, A.pmod, false, A.lst ? PS.liste : null, 0, $('#yKod').value, A.bon, 0, { ad, pas: A.pas, yarim: A.pas && A.yarim, kam: A.kam });
   };
 }
+
+/* Öğrencinin hesabındaki "Pasaparola oyna": yönetici açmadıkça düğme görünmez, sunucu da soru vermez (sorular derste ilk kez görülsün) */
+function bireyselBagla() {
+  const h = $('#birH'), ciz = (acik) => { if (!h.isConnected) return; h.checked = acik; h.disabled = false; $('#birS').textContent = acik ? 'Açık: öğrenciler hesaplarında "Pasaparola oyna" düğmesini görür ve soruları önceden görebilir' : 'Kapalı: öğrencilerin hesabında "Pasaparola oyna" düğmesi yok'; };
+  Veri.rpc('tesbih_bireysel', {}).then((v) => ciz(!!v)).catch(() => { if (h.isConnected) $('#birS').textContent = 'Durumu okunamadı, sayfayı yenile'; });
+  h.onchange = async () => { const acik = h.checked; h.disabled = true;
+    try { await Veri.rpc('tesbih_bireysel_ayarla', { s: SIR, p_acik: acik }); ciz(acik); toast(acik ? '✓ Bireysel oyun öğrencilere açıldı' : '✓ Bireysel oyun kapandı'); duyuruBir({ t: 'tek' }); }
+    catch (e) { ciz(!acik); toast('Kaydedilemedi: ' + e.message); } };
+}
+/* yarışma açık değilken duyuru kanalına tek mesaj: hesap sayfası açık duran telefonlar düğmeyi hemen yeniler */
+function duyuruBir(m) { if (duy) { if (duyHazir) duy.gonder(m); return; } const k = kanal('duyuru', () => {}, (st) => { if (st === 'SUBSCRIBED') { k.gonder(m); setTimeout(() => k.kapat(), 500); } }); }
 
 /* Soru bankası: konu ve soru düzenleyici, istatistikli */
 function sBanka(duzen) {
@@ -351,22 +387,22 @@ function sBanka(duzen) {
   ${ysHtml(!!PS.ysAcikS, 'Soru seçtiğin konuya kalıcı olarak kaydedilir.')}
   ${ikiTur(pas ? 'pas' : 'bilgi', { bilgi: altYazi('bilgi'), pas: altYazi('pas') }, 'Soru bankası bölümü', 'bnk')}
   <div class="kekle"><button class="btn ana" id="kEkle">＋ Konu ekle</button><button class="btn tbtn ${tMod ? 'on' : ''} ${taslaklar.length ? '' : 'bos'}" id="tGoster" ${taslaklar.length ? '' : 'aria-disabled="true" title="Onay bekleyen soru yok"'}>${taslaklar.length ? '📝' : '✓'} Onay bekleyen sorular <b>${taslaklar.length}</b></button></div>
-  <div class="ktab">${konular.map(([k, ad]) => { const ki = konuIst(ad); return `<button data-k="${k}" class="${k === PS.konu && !coklu ? 'on' : ''}">${esc(Tesbih.adi(ad))}<small ${ki ? `style="color:${ki.oran >= 70 ? '#14683F' : ki.oran >= 40 ? '#7A5200' : '#A3220F'}"` : ''}>${BANK.q.filter((q) => q.s === k).length} soru${pas ? `, ${harfSay(k)} harf` : ''}${BANK.q.some((q) => q.s === k && q.taslak) ? ', ' + BANK.q.filter((q) => q.s === k && q.taslak).length + ' taslak' : ''}${ki ? ', %' + ki.oran + ' bilindi' : ''}</small></button>`; }).join('')}</div>
+  <div class="ktab">${konular.map(([k, ad]) => { const ki = konuIst(ad); return `<button data-k="${k}" class="${k === PS.konu && !coklu ? 'on' : ''} ${bekKonu(k) ? 'bkl' : ''}">${esc(Tesbih.adi(ad))}<small ${ki ? `style="color:${ki.oran >= 70 ? '#14683F' : ki.oran >= 40 ? '#7A5200' : '#A3220F'}"` : ''}>${BANK.q.filter((q) => q.s === k).length} soru${pas ? `, ${harfSay(k)} harf` : ''}${BANK.q.some((q) => q.s === k && q.taslak) ? ', ' + BANK.q.filter((q) => q.s === k && q.taslak).length + ' taslak' : ''}${ki ? ', %' + ki.oran + ' bilindi' : ''}${bekYazi(k)}</small></button>`; }).join('')}</div>
   ${ara ? `<div class="sonucb">🔍 "${esc(PS.bAra.trim())}" için ${PS.bFiltre.size ? `seçili ${PS.bFiltre.size} konuda` : 'tüm konularda'} <b>${qs.length}</b> soru bulundu<span class="sp"></span><button class="btn2 ${PS.bFiltre.size ? 'aktif' : ''}" id="bFiltre" aria-expanded="${!!PS.bFiltreAcik}">⚙️ Filtrele${PS.bFiltre.size ? ` (${PS.bFiltre.size})` : ''}</button><button class="btn2" id="bAraSil">Aramayı temizle</button></div>
   ${PS.bFiltreAcik ? `<div class="pkart bfiltre"><div class="bfb"><b>Hangi konulardan sonuç gelsin?</b><span class="sp"></span><button class="btn2" id="bfHepsi">Tümü</button><button class="btn2" id="bfHic">Temizle</button></div>
     <div class="bfl">${konular.map(([k, ad]) => `<label class="cb ${konuSay[k] ? '' : 'yok'}"><input type="checkbox" data-k="${k}" ${PS.bFiltre.has(k) ? 'checked' : ''}> ${esc(Tesbih.adi(ad))} <small>${konuSay[k] || 0}</small></label>`).join('')}</div>
     <p class="ip">Hiçbiri seçili değilse bütün konulardan sonuç gelir.</p></div>` : ''}` : ''}
   ${tMod ? `<div class="sonucb"><span class="tmetin">📝 Onay bekleyen <b>${taslaklar.length}</b> soru (tüm konular). Her soruyu oku, gerekirse düzenle, sonra ✓ Onayla. Onaylanmayan soru yarışmaya girmez.</span><span class="sp"></span><button class="btn2" id="tOnayHepsi">✓ Hepsini onayla</button><button class="btn2" id="tKapat">Kapat</button></div>` : ''}
-  ${PS.konu || coklu ? `${coklu ? '' : `<div class="kbas kbas2"><div class="kbSol"><div class="kbSat"><div class="kad" id="kAd">${esc(Tesbih.adi(BANK.sets[PS.konu]))}</div><button class="btn2" id="kDuz">✏️ Adını değiştir</button><button class="btn2" id="kSil">🗑 Konuyu sil</button></div><div class="kbSat">${pas ? '' : '<button class="btn2" id="kHepsi">☑️ Tümünü seç</button><button class="btn2" id="kHic">⬜ Tümünü kaldır</button>'}<label class="btn2 kzor ${PS.siraZor ? 'on' : ''}"><input type="checkbox" id="szor" ${PS.siraZor ? 'checked' : ''}> En az bilinenler</label></div>${bosHarf.length ? `<div class="kbSat bosH">Sorusu olmayan harfler: <b>${bosHarf.join(' ')}</b></div>` : ''}</div><button class="btn ana" id="sEkle">＋ Yeni soru</button></div>`}
+  ${PS.konu || coklu ? `${coklu ? '' : `<div class="kbas kbas2"><div class="kbSol"><div class="kbSat"><div class="kad" id="kAd">${esc(Tesbih.adi(BANK.sets[PS.konu]))}</div>${bekKonu(PS.konu) ? '<span class="kbadge bekR">💤 Beklemede</span>' : ''}<button class="btn2" id="kBek">${bekKonu(PS.konu) ? '▶️ Beklemeden çıkar' : '💤 Beklemeye al'}</button><button class="btn2" id="kDuz">✏️ Adını değiştir</button><button class="btn2" id="kSil">🗑 Konuyu sil</button></div><div class="kbSat">${pas ? '' : '<button class="btn2" id="kHepsi">☑️ Tümünü seç</button><button class="btn2" id="kHic">⬜ Tümünü kaldır</button>'}<label class="btn2 kzor ${PS.siraZor ? 'on' : ''}"><input type="checkbox" id="szor" ${PS.siraZor ? 'checked' : ''}> En az bilinenler</label></div>${bekKonu(PS.konu) ? `<p class="ip bekN">${pas ? 'Bu konu rastgele tesbihe ve öğrencinin bireysel oyununa girmez.' : 'Bu konu toplu seçimlere girmez.'} İstersen Yarışma başlat sayfasında elle seçebilirsin.</p>` : ''}${bosHarf.length ? `<div class="kbSat bosH">Sorusu olmayan harfler: <b>${bosHarf.join(' ')}</b></div>` : ''}</div><button class="btn ana" id="sEkle">＋ Yeni soru</button></div>`}
   ${duzen === 'yeni' ? form(null) : ''}
-  <div class="slist">${sirala.map(({ q, st }) => duzen === q.id ? form(q) : `<div class="sk ${q.taslak ? 'taslak' : ''}">${pas ? `<i class="tsH">${esc(harfi(q))}</i>` : `<input type="checkbox" data-id="${q.id}" ${PS.secili.has(q.id) ? 'checked' : ''} ${q.taslak ? 'disabled title="Önce onayla"' : 'title="Yarışmaya girsin"'}>`}
-    <div>${coklu ? `<span class="kbadge">${esc(Tesbih.adi(BANK.sets[q.s] || ''))}</span>` : ''}${q.taslak ? '<span class="tbadge">Taslak: kontrol et ve onayla</span>' : ''}<div class="st">${esc(q.t)}</div><div class="sa">✓ ${esc(q.o[0])}</div>${sikli(q) ? `<div class="sw">✗ ${q.o.slice(1).map(esc).join(', ')}</div>` : ''}${q.why ? `<div class="sy">💡 ${esc(q.why)}</div>` : ''}
+  <div class="slist">${sirala.map(({ q, st }) => duzen === q.id ? form(q) : `<div class="sk ${q.taslak ? 'taslak' : ''} ${bekler(q) ? 'bkl' : ''}">${pas ? `<i class="tsH">${esc(harfi(q))}</i>` : `<input type="checkbox" data-id="${q.id}" ${PS.secili.has(q.id) ? 'checked' : ''} ${q.taslak ? 'disabled title="Önce onayla"' : 'title="Yarışmaya girsin"'}>`}
+    <div>${coklu ? `<span class="kbadge">${esc(Tesbih.adi(BANK.sets[q.s] || ''))}</span>` : ''}${q.taslak ? '<span class="tbadge">Taslak: kontrol et ve onayla</span>' : ''}${q.bek || (coklu && bekler(q)) ? '<span class="kbadge bekR">💤 Beklemede</span>' : ''}<div class="st">${esc(q.t)}</div><div class="sa">✓ ${esc(q.o[0])}</div>${sikli(q) ? `<div class="sw">✗ ${q.o.slice(1).map(esc).join(', ')}</div>` : ''}${q.why ? `<div class="sy">💡 ${esc(q.why)}</div>` : ''}
     ${q.kid ? `<div class="skay">📖 ${esc((BANK.kaynaklar || {})[q.kid] || 'Kaynak')}${q.kyer ? ', ' + esc(q.kyer) : ''}</div>` : ''}
-    <div class="sbtn">${q.taslak ? `<button class="btn2 s-onay" data-id="${q.id}">✓ Onayla</button>` : ''}<button class="btn2 s-duz" data-id="${q.id}">✏️ Düzenle</button><button class="btn2 s-sil" data-id="${q.id}">🗑 Sil</button></div></div>
+    <div class="sbtn">${q.taslak ? `<button class="btn2 s-onay" data-id="${q.id}">✓ Onayla</button>` : ''}<button class="btn2 s-duz" data-id="${q.id}">✏️ Düzenle</button>${bekKonu(q.s) ? '' : `<button class="btn2 s-bek" data-id="${q.id}">${q.bek ? '▶️ Beklemeden çıkar' : '💤 Beklemeye al'}</button>`}<button class="btn2 s-sil" data-id="${q.id}">🗑 Sil</button></div></div>
     <div class="sx" style="--c:${oranRenk(st?.oran)}"><b>${st ? '%' + st.oran : '·'}</b><span>${st ? `${st.bilen} / ${st.kez} bildi` : 'henüz sorulmadı'}</span></div></div>`).join('') || (ara ? '<div class="pkart bos">Aramana uyan soru yok. Başka bir kelime dene.</div>' : '<div class="pkart bos">Bu konuda henüz soru yok. "＋ Yeni soru" ile ekleyebilirsin.</div>')}</div>` : '<div class="pkart bos">Henüz konu yok. "＋ Konu ekle" ile başla.</div>'}`;
   const yenile = async (msg) => { await bankaYukle(); if (msg) toast(msg); sBanka(); };
   // bu konunun onaylı sorularını yarışmaya toplu seç / kaldır (taslaklar seçilemez)
-  const konuSec = (ac) => { const l = BANK.q.filter((q) => q.s === PS.konu && !q.taslak); l.forEach((q) => (ac ? PS.secili.add(q.id) : PS.secili.delete(q.id))); sBanka(); toast(ac ? `${l.length} soru seçildi` : 'Bu konudaki seçimler kaldırıldı'); };
+  const konuSec = (ac) => { const h = BANK.q.filter((q) => q.s === PS.konu && !q.taslak), y = h.filter((q) => !q.bek), l = ac && y.length ? y : h; l.forEach((q) => (ac ? PS.secili.add(q.id) : PS.secili.delete(q.id))); sBanka(); toast(ac ? `${l.length} soru seçildi` : 'Bu konudaki seçimler kaldırıldı'); };
   const kh = $('#kHepsi'), kc = $('#kHic'); if (kh) kh.onclick = () => konuSec(true); if (kc) kc.onclick = () => konuSec(false);
   P().querySelector('.turS').onclick = (e) => { const b = e.target.closest('button'); if (!b || b.getAttribute('aria-pressed') === 'true') return; PS.bTur = b.dataset.t; PS.konu = (bolumKonulari()[0] || [null])[0]; PS.bTaslak = PS.siraYeni = PS.bFiltreAcik = false; PS.bFiltre = new Set(); sBanka(); P().querySelector('.turS [aria-pressed=true]').focus(); };
   P().querySelector('.ktab').onclick = (e) => { const b = e.target.closest('button[data-k]'); if (b) { PS.konu = b.dataset.k; PS.bAra = ''; sBanka(); } };
@@ -388,9 +424,12 @@ function sBanka(duzen) {
     PS.bTaslak = false; await bankaYukle(); toast(`${n} soru onaylandı`); sBanka(); };
   if (!PS.konu && !coklu) return;
   if ($('#kDuz')) $('#kDuz').onclick = async () => { const ad = await sor('Konunun yeni adı', Tesbih.adi(BANK.sets[PS.konu])); if (!ad) return; try { await Veri.rpc('konu_kaydet', { s: SIR, p_id: +PS.konu, p_ad: konuAdiYap(ad) }); yenile('Konu adı güncellendi'); } catch (e) { toast(e.message); } };
+  const bekYap = async (tur, id, bekle, msg, odak) => { try { await beklet(tur, [id], bekle); toast(msg); sBanka(); const e = P().querySelector(odak); if (e) e.focus(); } catch (e) { toast('Kaydedilemedi: ' + e.message); } };
+  if ($('#kBek')) $('#kBek').onclick = () => { const b = !bekKonu(PS.konu); bekYap('konu', PS.konu, b, b ? '💤 Konu beklemeye alındı' : '✓ Konu beklemeden çıktı', '#kBek'); };
+  P().querySelectorAll('.s-bek').forEach((e) => (e.onclick = () => { const b = !BANK.q.find((x) => String(x.id) === e.dataset.id).bek; bekYap('soru', e.dataset.id, b, b ? '💤 Soru beklemeye alındı' : '✓ Soru beklemeden çıktı', `.s-bek[data-id="${e.dataset.id}"]`); }));
   if ($('#kSil')) $('#kSil').onclick = async () => { if (!(await onay(`"${Tesbih.adi(BANK.sets[PS.konu])}" konusu ve içindeki ${qs.length} soru silinsin mi? Geçmiş sonuçlar silinmez.`, 'Sil'))) return; try { await Veri.rpc('konu_sil', { s: SIR, p_id: +PS.konu }); PS.konu = null; yenile('Konu silindi'); } catch (e) { toast(e.message); } };
   if ($('#szor')) $('#szor').onchange = (e) => { PS.siraZor = e.target.checked; sBanka(); };
-  if ($('#szor') && !$('#syeni')) { $('#szor').parentElement.insertAdjacentHTML('afterend', `<label class="btn2 kzor ${PS.siraYeni ? 'on' : ''}" title="Şimdiye kadar hiç sorulmamış soruları gösterir${pas ? '' : ' ve yarışmaya seçer'}"><input type="checkbox" id="syeni" ${PS.siraYeni ? 'checked' : ''}> Hiç sorulmayanlar</label>`); if (PS.siraYeni && !P().querySelector('.slist .sk')) P().querySelector('.slist').innerHTML = '<div class="pkart bos">Bu konuda hiç sorulmamış soru kalmadı, hepsi en az bir kez soruldu.</div>'; $('#syeni').onchange = (e) => { const ac = e.target.checked; PS.siraYeni = ac; PS.siraYeniKonu = PS.konu; if (pas) return sBanka(); const l = BANK.q.filter((q) => q.s === PS.konu && !q.taslak && !soruIst(q)); l.forEach((q) => (ac ? PS.secili.add(q.id) : PS.secili.delete(q.id))); sBanka(); toast(ac ? (l.length ? `Hiç sorulmamış ${l.length} soru seçildi` : 'Bu konuda hiç sorulmamış soru yok') : 'Hiç sorulmayanların seçimi kaldırıldı'); }; }
+  if ($('#szor') && !$('#syeni')) { $('#szor').parentElement.insertAdjacentHTML('afterend', `<label class="btn2 kzor ${PS.siraYeni ? 'on' : ''}" title="Şimdiye kadar hiç sorulmamış soruları gösterir${pas ? '' : ' ve yarışmaya seçer'}"><input type="checkbox" id="syeni" ${PS.siraYeni ? 'checked' : ''}> Hiç sorulmayanlar</label>`); if (PS.siraYeni && !P().querySelector('.slist .sk')) P().querySelector('.slist').innerHTML = '<div class="pkart bos">Bu konuda hiç sorulmamış soru kalmadı, hepsi en az bir kez soruldu.</div>'; $('#syeni').onchange = (e) => { const ac = e.target.checked; PS.siraYeni = ac; PS.siraYeniKonu = PS.konu; if (pas) return sBanka(); const l = BANK.q.filter((q) => q.s === PS.konu && !q.taslak && !q.bek && !soruIst(q)); l.forEach((q) => (ac ? PS.secili.add(q.id) : PS.secili.delete(q.id))); sBanka(); toast(ac ? (l.length ? `Hiç sorulmamış ${l.length} soru seçildi` : 'Bu konuda hiç sorulmamış soru yok') : 'Hiç sorulmayanların seçimi kaldırıldı'); }; }
   if ($('#sEkle')) $('#sEkle').onclick = () => sBanka('yeni');
   P().querySelectorAll('.sk input').forEach((c) => (c.onchange = () => { const id = isNaN(c.dataset.id) ? c.dataset.id : +c.dataset.id; c.checked ? PS.secili.add(id) : PS.secili.delete(id); }));
   P().querySelectorAll('.s-onay').forEach((b) => (b.onclick = async () => { const q = BANK.q.find((x) => String(x.id) === b.dataset.id); try { await Veri.rpc('soru_kaydet', { s: SIR, p: { id: q.id, konu_id: +q.s, metin: q.t, dogru: q.o[0], yanlislar: q.o.slice(1), aciklama: q.why, kaynak_id: q.kid || '', kaynak_yeri: q.kyer, durum: 'onayli' } }); if (!pas) PS.secili.add(q.id); yenile('Soru onaylandı, artık yarışmaya girebilir'); } catch (e) { toast(e.message); } }));
@@ -407,24 +446,74 @@ function sBanka(duzen) {
     };
   }
 }
-/* Geri bildirim: nerede zorlanıyoruz, ne yapalım */
+/* Geri bildirim: nerede zorlanıyoruz, ne yapalım. İki bölüm: Bilgi Yarışması ve Pasaparola (konu adı 📿 ile başlayan kayıtlar) */
 function sGeri() {
-  const g = PS.gecmis, kon = g.konular || [], sor = (g.sorular || []).filter((s) => s.kez >= 2), og = (g.ogrenciler || []).filter((o) => o.toplam);
-  const genel = (() => { const t = kon.reduce((a, k) => a + k.kez, 0); return t ? Math.round(kon.reduce((a, k) => a + k.kez * k.oran, 0) / t) : null; })();
+  const g = PS.gecmis, pas = PS.gTur === 'pas', y = g.yarismalar || [], pasMi = (r) => (r.konular || []).some(Tesbih.mu), say = (t) => `${y.filter((r) => pasMi(r) === t).length} yarışma`;
+  P().innerHTML = `<h2>Geri bildirim</h2>${ikiTur(pas ? 'pas' : 'bilgi', { bilgi: say(false), pas: say(true) }, 'Geri bildirim bölümü', 'bnk')}${pas ? gPas(g, y.filter(pasMi)) : gBilgi(g, y.filter((r) => !pasMi(r)))}`;
+  P().querySelector('.turS').onclick = (e) => { const b = e.target.closest('button'); if (!b || (b.dataset.t === 'pas') === pas) return; PS.gTur = b.dataset.t; sGeri(); P().querySelector('.turS [aria-pressed=true]').focus(); };
+  ipucuBagla(P()); const t = $('#tekrarAc'), h = P().querySelector('.gHarf'), b = $('#gTum');
+  if (t) t.onclick = () => { const ids = gZor(g).slice(0, 10).map(gBul).filter((q) => q && !bekler(q)).map((q) => q.id); PS.secili = new Set(ids); PS.tur = 'bilgi'; panel('baslat'); setTimeout(() => { $('#adet').value = ids.length; $('#kar').checked = false; }, 50); };
+  if (h) h.onclick = (e) => { const x = e.target.closest('button'); if (!x) return; PS.gHarf = x.dataset.h; sGeri(); P().querySelector(`.gHarf [data-h="${PS.gHarf}"]`).focus(); };
+  if (b) b.onclick = () => { PS.gTum = !PS.gTum; sGeri(); $('#gTum').focus(); };
+}
+const gBul = (s) => BANK.q.find((q) => q.t === s.soru && (BANK.sets[q.s] || '') === s.konu);
+const gZor = (g) => (g.sorular || []).filter((s) => s.kez >= 2 && !Tesbih.mu(s.konu));
+const yuzde = (a, b) => (b ? Math.round((100 * a) / b) : 0);
+/* üzerine gelince ya da odaklanınca çıkan kutu: data-ip satırları "\n" ile ayrılır */
+function ipucuBagla(kok) {
+  let k = null; const kapat = () => { if (k) k.remove(); k = null; };
+  const ac = (e) => { const h = e.target.closest('[data-ip]'); if (!h || !kok.contains(h)) return kapat(); if (!k) { k = document.createElement('div'); k.className = 'gIp'; k.setAttribute('aria-hidden', 'true'); (kok.closest('.Y') || document.body).append(k); }
+    const [b, ...l] = h.dataset.ip.split('\n'), ba = document.createElement('b'); ba.textContent = b; k.textContent = ''; k.append(ba, ...l.map((x) => { const s = document.createElement('span'); s.textContent = x; return s; }));
+    const r = h.getBoundingClientRect(), x = e.clientX || r.left + r.width / 2, y = e.clientY || r.top; k.style.left = Math.max(8, Math.min(innerWidth - k.offsetWidth - 8, x + 14)) + 'px'; k.style.top = Math.max(8, y - k.offsetHeight - 12) + 'px'; };
+  kok.onpointermove = ac; kok.onpointerleave = kapat; kok.onfocusin = ac; kok.onfocusout = kapat; kok.addEventListener('scroll', kapat, { passive: true });
+}
+/* pasta: dilimler konunun doğru cevap payı. Altıdan çok konuda en büyük beşi kalır, gerisi "Diğer" olur; komşu renkler renk körlüğünde de ayrılacak sırada */
+const DILIM = [['#257DE0', '#FFFFFF'], ['#F47230', '#12302F'], ['#00B894', '#12302F'], ['#F2A600', '#12302F'], ['#EE7FAC', '#12302F'], ['#008A17', '#FFFFFF']], DIGER = ['#B9C6C7', '#12302F'];
+function pasta(l) { // l: [{ad, n}] büyükten küçüğe, n > 0
+  const top = l.reduce((a, x) => a + x.n, 0), R = 118, C = 125; let a = -Math.PI / 2;
+  const nk = (t, r) => `${(C + r * Math.cos(t)).toFixed(1)} ${(C + r * Math.sin(t)).toFixed(1)}`;
+  return `<svg class="pasta" viewBox="0 0 250 250" role="img" aria-label="${esc('Doğru cevapların konulara dağılımı: ' + l.map((x) => `${x.ad} yüzde ${yuzde(x.n, top)}`).join(', '))}">${l.map((x) => {
+    const b = a, pay = x.n / top; a += pay * 2 * Math.PI; const o = (a + b) / 2, yol = pay > 0.999 ? `<circle cx="${C}" cy="${C}" r="${R}" fill="${x.renk[0]}"/>` : `<path d="M${C} ${C}L${nk(b, R)}A${R} ${R} 0 ${pay > 0.5 ? 1 : 0} 1 ${nk(a, R)}Z" fill="${x.renk[0]}"/>`;
+    return `<g data-ip="${esc(`${x.ad}\n${x.n} doğru cevap\nBütün doğru cevaplar içindeki payı %${yuzde(x.n, top)}`)}">${yol}${pay >= 0.07 ? `<text x="${nk(o, pay > 0.999 ? 0 : R * 0.66).split(' ')[0]}" y="${nk(o, pay > 0.999 ? 0 : R * 0.66).split(' ')[1]}" fill="${x.renk[1]}">%${yuzde(x.n, top)}</text>` : ''}</g>`; }).join('')}</svg>`;
+}
+function gBilgi(g, yar) {
+  const kon = (g.konular || []).filter((k) => !Tesbih.mu(k.konu)).map((k) => ({ ...k, bilen: k.bilen ?? Math.round((k.kez * k.oran) / 100) })).sort((a, b) => b.oran - a.oran || b.kez - a.kez), sor = gZor(g), og = (g.ogrenciler || []).filter((o) => o.toplam);
+  if (!yar.length) return '<div class="pkart bos">Henüz kaydedilmiş yarışma yok. İlk yarışmadan sonra bu sayfa dolacak: hangi konuda zorlanıldığı, en az bilinen sorular ve öğrenci bazında gelişim.</div>';
+  const kez = kon.reduce((a, k) => a + k.kez, 0), genel = kez ? yuzde(kon.reduce((a, k) => a + k.bilen, 0), kez) : null, zor = kon[kon.length - 1];
   const oneri = (o) => (o < 50 ? 'Konuyu yeniden anlatın, sonra kısa tekrar yarışması yapın' : o < 75 ? 'Kısa bir tekrar ve 5 soruluk pekiştirme yeterli' : 'Konu oturmuş; ara ara hatırlatma sorusu sorun');
-  const bul = (s) => BANK.q.find((q) => q.t === s.soru && (BANK.sets[q.s] || '') === s.konu);
-  P().innerHTML = `<h2>Geri bildirim</h2>
-  ${!g.yarismalar?.length ? '<div class="pkart bos">Henüz kaydedilmiş yarışma yok. İlk yarışmadan sonra bu sayfa dolacak: hangi konuda zorlanıldığı, en az bilinen sorular ve öğrenci bazında gelişim.</div>' : `
-  <div class="kpi"><div><b>${g.yarismalar.length}</b>yarışma</div><div><b>${genel ?? '·'}${genel != null ? '%' : ''}</b>sınıf doğru oranı</div><div><b>${kon[0] ? esc(kon[0].konu) : '·'}</b>en çok zorlanılan konu</div><div><b>${og.length}</b>öğrenci kaydı</div></div>
-  <div class="pkart"><h3>Konulara göre sınıf</h3>${kon.map((k) => `<div class="kbar"><span class="bn">${esc(k.konu)}</span><span class="bt"><i style="width:${k.oran}%;background:${oranRenk(k.oran)}"></i></span><b>%${k.oran}</b><span class="bo">${oneri(k.oran)}</span></div>`).join('')}</div>
+  const pay = kon.filter((k) => k.bilen).sort((a, b) => b.bilen - a.bilen), tek = pay.length > 6 ? pay.slice(0, 5) : pay, dil = tek.map((k, i) => ({ ad: k.konu, n: k.bilen, renk: DILIM[i] })), diger = pay.slice(tek.length);
+  if (diger.length) dil.push({ ad: `Diğer (${diger.length} konu)`, n: diger.reduce((a, k) => a + k.bilen, 0), renk: DIGER });
+  const renk = (k) => (dil.find((x) => x.ad === k.konu) || { renk: DIGER }).renk[0];
+  return `<div class="kpi"><div><b>${yar.length}</b>yarışma</div><div><b>${genel != null ? '%' + genel : '·'}</b>sınıf doğru oranı</div><div><b>${zor ? esc(zor.konu) : '·'}</b>en çok zorlanılan konu</div><div><b>${og.length}</b>öğrenci kaydı</div></div>
+  <div class="pkart"><h3>Konuların bilinme oranı</h3><div class="gKon">${dil.length ? `<figure>${pasta(dil)}<figcaption>Dilimler: doğru cevapların ne kadarı bu konudan geldi${diger.length ? '. Gri dilim, kalan konuların toplamı' : ''}</figcaption></figure>` : ''}
+    <div class="gList">${kon.map((k) => `<div class="kbar" data-ip="${esc(`${k.konu}\n${k.kez} cevabın ${k.bilen} tanesi doğru\nBilinme oranı %${k.oran}`)}"><span class="bn"><i class="gRenk" style="background:${renk(k)}"></i>${esc(k.konu)}</span><span class="bt"><i style="width:${k.oran}%;background:#0E6B75"></i></span><b>%${k.oran}</b><span class="bo">${oneri(k.oran)}</span></div>`).join('')}</div></div></div>
   <div class="pkart"><h3>En az bilinen sorular <small>(en az 2 kez sorulmuş)</small></h3>
-    ${sor.slice(0, 10).map((s) => { const q = bul(s); return `<div class="zs"><div class="zo" style="background:${oranRenk(s.oran)}">%${s.oran}</div><div><div class="st">${esc(s.soru)}</div><div class="ip">${esc(s.konu)}, ${s.bilen} / ${s.kez} bildi</div>${q ? `<div class="sa">✓ ${esc(q.o[0])}</div>${q.why ? `<div class="sy">💡 ${esc(q.why)}</div>` : ''}` : ''}</div></div>`; }).join('') || '<p class="ip">Yeterli veri yok.</p>'}
+    ${sor.slice(0, 10).map((s) => { const q = gBul(s); return `<div class="zs"><div class="zo" style="background:${oranRenk(s.oran)}">%${s.oran}</div><div><div class="st">${esc(s.soru)}</div><div class="ip">${esc(s.konu)}, ${s.bilen} / ${s.kez} bildi</div>${q ? `<div class="sa">✓ ${esc(q.o[0])}</div>${q.why ? `<div class="sy">💡 ${esc(q.why)}</div>` : ''}` : ''}</div></div>`; }).join('') || '<p class="ip">Yeterli veri yok.</p>'}
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn ana" id="tekrarAc">🎯 Bu sorularla tekrar yarışması hazırla</button></div></div>
-  <div class="pkart"><h3>Öğrenciler</h3><div class="scroll"><table class="otab"><thead><tr><th>Ad</th><th>Yarışma</th><th>Doğru</th><th>Gidişat</th><th>Zorlandığı konu</th></tr></thead><tbody>
+  <div class="pkart"><h3>Öğrenciler <small>(iki türün toplamı)</small></h3><div class="scroll"><table class="otab"><thead><tr><th>Ad</th><th>Yarışma</th><th>Doğru</th><th>Gidişat</th><th>Zorlandığı konu</th></tr></thead><tbody>
     ${og.map((o) => { const zk = Object.entries(o.konular || {}).sort((a, b) => a[1] - b[1])[0]; const oo = Math.round((100 * o.dogru) / o.toplam);
       return `<tr><td>${esc(o.ad)}</td><td>${o.yarisma}</td><td style="color:${oranRenk(oo)};font-weight:800">%${oo}</td><td>${spark(o.son || [])}</td><td>${zk && zk[1] < 75 ? `${esc(zk[0])} <span style="color:${oranRenk(zk[1])}">%${zk[1]}</span>` : '·'}</td></tr>`; }).join('')}
-  </tbody></table></div></div>`}`;
-  const t = $('#tekrarAc'); if (t) t.onclick = () => { const ids = sor.slice(0, 10).map(bul).filter(Boolean).map((q) => q.id); PS.secili = new Set(ids); panel('baslat'); setTimeout(() => { $('#adet').value = ids.length; $('#kar').checked = false; }, 50); };
+  </tbody></table></div></div>`;
+}
+/* Pasaparola: sorular doğru cevap sayısına göre, altında harf harf yazılan yanlış cevaplar. Aynı soru başka adlı konuda da sorulmuş olabilir, soru metnine göre toplanır */
+function gPas(g, yar) {
+  if (!yar.length) return '<div class="pkart bos">Henüz kaydedilmiş Pasaparola yok. İlk oyundan sonra burada en çok bilinen sorular ve yazılan yanlış cevaplar birikecek.</div>';
+  const bank = new Map(BANK.q.filter((q) => Tesbih.mu(BANK.sets[q.s])).map((q) => [q.t, q])), m = new Map();
+  const al = (soru) => { if (!m.has(soru)) { const q = bank.get(soru); m.set(soru, { soru, cevap: q ? Tesbih.cevaplar(q.o[0])[0] : '', h: q ? Tesbih.harf(q.o[0]) : '?', kez: 0, bilen: 0, yan: new Map(), yn: 0 }); } return m.get(soru); };
+  (g.sorular || []).filter((s) => Tesbih.mu(s.konu)).forEach((s) => { const x = al(s.soru); x.kez += s.kez; x.bilen += s.bilen; });
+  (g.yanlislar || []).forEach((y) => { const x = al(y.soru), k = norm(y.yazilan).replace(/[^a-z0-9]+/g, ' ').trim() || y.yazilan, z = x.yan.get(k) || { ad: y.yazilan, cok: 0, kez: 0, kim: new Set(), son: '' };
+    if (y.kez > z.cok) { z.ad = y.yazilan; z.cok = y.kez; } z.kez += y.kez; (y.kisiler || []).forEach((a) => z.kim.add(a)); if (String(y.son) > z.son) z.son = String(y.son); x.yan.set(k, z); x.yn += y.kez; });
+  const l = [...m.values()].filter((x) => x.kez).sort((a, b) => b.bilen - a.bilen || b.bilen / b.kez - a.bilen / a.kez || Tesbih.HARF.indexOf(a.h) - Tesbih.HARF.indexOf(b.h)), enCok = Math.max(1, ...l.map((x) => x.bilen)), kez = l.reduce((a, x) => a + x.kez, 0), bilen = l.reduce((a, x) => a + x.bilen, 0);
+  const goster = PS.gTum ? l : l.slice(0, 12), yl = [...m.values()].filter((x) => x.yn), harfler = [...new Set(yl.map((x) => x.h))].sort((a, b) => Tesbih.HARF.indexOf(a) - Tesbih.HARF.indexOf(b) || (a === '?' ? 1 : -1)); if (!harfler.includes(PS.gHarf)) PS.gHarf = '';
+  const tarih = (t) => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }), harfAd = (h) => (h === '?' ? 'Bankada olmayan' : h);
+  const kart = (x) => { const bos = x.kez - x.bilen - x.yn; return `<div class="gyS"><div class="st">${esc(x.soru)}</div>${x.cevap ? `<div class="sa">✓ ${esc(x.cevap)}</div>` : ''}<div class="ip">${x.bilen} / ${x.kez} bildi${bos > 0 ? `, ${bos} kez boş kaldı` : ''}</div>
+      <ul>${[...x.yan.values()].sort((a, b) => b.kez - a.kez).map((z) => `<li><b>${esc(z.ad)}</b><span class="gKez">${z.kez} kez</span><small>${esc([...z.kim].join(', '))}${z.son ? `, ${z.kez > 1 ? 'son ' : ''}${tarih(z.son)}` : ''}</small></li>`).join('')}</ul></div>`; };
+  return `<div class="kpi"><div><b>${yar.length}</b>yarışma</div><div><b>%${yuzde(bilen, kez)}</b>doğru oranı</div><div><b>${l.length}</b>sorulan soru</div><div><b>${yl.reduce((a, x) => a + x.yn, 0)}</b>yazılan yanlış cevap</div></div>
+  <div class="pkart"><h3>En çok bilinen sorular <small>(doğru cevap sayısı, çoktan aza)</small></h3>
+    <div class="gCub" role="list">${goster.map((x) => `<div class="gS" role="listitem" tabindex="0" data-ip="${esc(`${x.cevap || x.h}\n${x.soru}\n${x.kez} cevabın ${x.bilen} tanesi doğru, %${yuzde(x.bilen, x.kez)}`)}"><i class="tsH">${esc(x.h)}</i><div class="gA"><b>${esc(x.cevap || 'Bankada yok')}</b><span>${esc(x.soru)}</span></div><div class="gB"><i style="width:calc((100% - 46px) * ${(x.bilen / enCok).toFixed(4)})"></i><b>${x.bilen}</b></div><span class="gO">%${yuzde(x.bilen, x.kez)}</span></div>`).join('')}</div>
+    ${l.length > 12 ? `<div><button class="btn2" id="gTum" aria-expanded="${!!PS.gTum}">${PS.gTum ? 'İlk 12 soruyu göster' : `Hepsini göster (${l.length} soru)`}</button></div>` : ''}</div>
+  <div class="pkart"><h3>Harflere göre yanlış cevaplar</h3>${yl.length ? `<div class="gHarf" role="group" aria-label="Harf seç"><button type="button" data-h="" aria-pressed="${!PS.gHarf}">Tümü</button>${harfler.map((h) => `<button type="button" data-h="${esc(h)}" aria-pressed="${PS.gHarf === h}" ${h === '?' ? 'aria-label="Bankada olmayan sorular"' : ''}>${esc(h)}</button>`).join('')}</div>
+    ${harfler.filter((h) => !PS.gHarf || h === PS.gHarf).map((h) => `<section class="gHk"><h4><i class="tsH">${esc(h)}</i>${h === '?' ? harfAd(h) + ' sorular' : ''}</h4><div>${yl.filter((x) => x.h === h).sort((a, b) => b.yn - a.yn).map(kart).join('')}</div></section>`).join('')}` : '<p class="ip">Henüz yazılmış yanlış cevap yok.</p>'}</div>`;
 }
 function sor(baslik, deger) {
   return new Promise((coz) => {
@@ -791,11 +880,60 @@ function yeniOyun(sorular, sure, pmod, cift, liste, okuSure, kod, bonus = true, 
   if (ts) G.ts = { ...ts, tur: 1, sira: sorular.map((_, i) => i), k: 0, kalan: [], sinif: sorular.map(() => '-') }; // Pasaparola
   kaydet(); baglan(); goster();
 }
+/* ---------- bekleme odası ----------
+   Üst üste BOS_SINIR soruda süresi içinde cevap vermeyen (o.bos) ya da başka hesaba geçen yarışmacı beklemeye alınır (o.bek).
+   Bekleyen sayıya ve sıralamaya girmez, soru onu beklemez; telefonundaki "Yarışmaya geri dön" ile puanı durarak döner. "Pas" cevap sayılır. */
+const BOS_SINIR = 3;
+const faal = () => Object.entries(G.oy).filter(([, o]) => !o.bek);
+const oyunda = () => { const l = faal(); return l.length ? l : Object.entries(G.oy); }; // herkes beklemedeyse yarışma yine yürüsün
+const beklenen = () => (G.ts ? tsHakli() : oyunda().map(([id]) => id)); // bu soruda cevabı beklenenler
+const bitti = () => ['son', 'rozet', 'tekrar'].includes(G.ph);
+const yaniti = (o) => (o.cevapSay || 0) > 0;
+function siraDuzelt() { if (G.qi >= 0) faal().sort((a, b) => b[1].top - a[1].top || (a[1].sureT || 0) - (b[1].sureT || 0)).forEach(([, o], i) => { o.sira = i + 1; }); }
+/* cevap sayısı ve "herkes cevapladı" denetimi: cevap gelince ya da biri beklemeye geçince */
+function sayYaz() {
+  if (G.ph !== 'soru') return; const l = beklenen(), n = l.filter((id) => G.cv[id]).length, a = $('#cvs'), b = $('#cvt'); if (a) a.textContent = n; if (b) b.textContent = l.length;
+  const qi = G.qi; if (n && n >= l.length) setTimeout(() => G && G.ph === 'soru' && G.qi === qi && cevapla(), 600);
+}
+function bosSay(o, erken) { // yönetici soruyu daha yarısında bitirdiyse cevapsız sayılmaz; soru ortasında gelen o soruda sayılmaz
+  if (o.bot || o.gq === G.qi || (erken && Date.now() - G.qBas < G.sure * 500)) return; o.bos = (o.bos || 0) + 1;
+}
+function beklemeyeAl() { // soru bitince
+  const l = faal(), git = l.filter(([id, o]) => (o.bos || 0) >= BOS_SINIR && !o.bot && !(G.ts && G.ts.kam && Kamera.host.kim() === id));
+  if (git.length < l.length) git.forEach(([, o]) => { o.bek = true; o.sira = 0; }); bekCiz();
+}
+/* telefonundan çıkan ya da başka hesapla giren: hiç cevap vermediyse silinir, verdiyse beklemeye geçer */
+function ayrildi(id) {
+  const o = G.oy[id]; if (!o || o.bot || bitti()) return; if (G.ts && G.ts.kam) Kamera.host.mesaj({ is: 'kapa', id });
+  if (G.ph === 'lobi' || !yaniti(o)) { delete G.oy[id]; delete G.cv[id]; takimDenkle(); } else { o.bek = true; o.sira = 0; }
+  siraDuzelt(); kaydet(); if (G.ph === 'lobi') goster(); sayYaz(); bekCiz(); yayinla();
+}
+function geriDon(id) {
+  const o = G.oy[id]; if (!o || !o.bek || bitti()) return;
+  Object.assign(o, { bek: false, bos: 0, gq: G.qi, onceki: 0, son: { ok: null, p: 0 } }); siraDuzelt(); kaydet(); sayYaz(); bekCiz(); yayinla();
+}
+/* aynı hesap başka telefondan ya da tarayıcıdan girdi: kayıt yeni yere taşınır, puan durur */
+function tasi(eski, m) {
+  const o = G.oy[eski]; delete G.oy[eski]; G.oy[m.id] = o; if (G.cv[eski]) { G.cv[m.id] = G.cv[eski]; delete G.cv[eski]; } if (G.sonuc[eski]) { G.sonuc[m.id] = G.sonuc[eski]; delete G.sonuc[eski]; }
+  if (G.ts && G.ts.kam) Kamera.host.mesaj({ is: 'kapa', id: eski }); ch.gonder({ t: 'red', id: eski, neden: 'Bu hesapla yarışmaya başka bir yerden girildi.' });
+  if (o.bek) geriDon(m.id); kaydet(); adinGonder(m.id); if (G.ph === 'lobi') goster(); yayinla();
+}
+const devir = new Map(); // eski kimlik: yeni gelenin mesajı. Eski telefon "buradayım" derse ikisi de kalır
+function bekCiz() {
+  const b = $('#bekB'); if (!b) return; const l = G ? Object.entries(G.oy).filter(([, o]) => o.bek) : []; b.hidden = !l.length; b.textContent = `💤 ${l.length} beklemede`;
+  const p = document.getElementById('bekP'); if (!p) return; if (!l.length) return p.remove();
+  p.querySelector('ul').innerHTML = l.map(([id, o]) => `<li><span>${o.av} ${esc(o.ad)}<small>${o.top} puan</small></span><button type="button" class="btn2" data-id="${esc(id)}">Yarışmaya al</button></li>`).join('');
+}
+function bekAc() {
+  const v = document.getElementById('bekP'); if (v) return v.remove();
+  const p = document.createElement('div'); p.id = 'bekP'; p.className = 'bekP'; p.innerHTML = `<b>Bekleme odası</b><p>Üst üste ${BOS_SINIR} soruya cevap vermeyenler ve hesabından çıkanlar. Telefonlarından "Yarışmaya geri dön"e basınca puanlarıyla dönerler.</p><ul></ul>`;
+  APP.append(p); bekCiz(); p.onclick = (e) => { const b = e.target.closest('button'); if (b) geriDon(b.dataset.id); };
+}
 /* ---------- takım yarışması ----------
    G.takim: takımların puanı ve sırası; oyuncunun takımı o.tk (sıra no). Kişi puanı bireysel yarışmadaki gibi işler.
    Takım her soruda üyelerinin puan ortalamasını alır, böylece kalabalık takım öne geçmez. */
 const TAKIMLAR = [{ ad: 'Lale', s: '🌷', r: '#B02A1C' }, { ad: 'Yonca', s: '🍀', r: '#1B7044' }, { ad: 'Papatya', s: '🌼', r: '#875600' }, { ad: 'Sümbül', s: '🌸', r: '#5B45A0' }];
-const takimUye = (i) => Object.entries(G.oy).filter(([, o]) => o.tk === i);
+const takimUye = (i) => faal().filter(([, o]) => o.tk === i);
 const takimAdi = (i) => `${TAKIMLAR[i].s} ${TAKIMLAR[i].ad}`;
 const takimBonusu = (taban) => Math.max(1, Math.round(taban / 2));
 /* geçmiş doğru oranı (ada göre): takımlar dengeli olsun diye. Alınamazsa herkes eşit sayılır */
@@ -824,7 +962,7 @@ function takimDenkle() {
 /* herkesi baştan dağıt: güçlüden zayıfa, yılan sırasıyla (1 2 3, 3 2 1...) */
 function takimDagit() {
   const n = G.takim.length; G.tkEl = false;
-  karistir(Object.values(G.oy)).sort((a, b) => guc(b) - guc(a)).forEach((o, k) => { const t = Math.floor(k / n), y = k % n; o.tk = t % 2 ? n - 1 - y : y; });
+  karistir(faal().map(([, o]) => o)).sort((a, b) => guc(b) - guc(a)).forEach((o, k) => { const t = Math.floor(k / n), y = k % n; o.tk = t % 2 ? n - 1 - y : y; });
 }
 function takimPuanla(q) {
   const kat = ciftMi() ? 2 : 1;
@@ -883,27 +1021,36 @@ function baglan() {
 }
 /* Giriş yapmış yarışmacıların "tek tuşla katıl" düğmesi için açık yarışmayı bildirir; provada ve yarışma bitince bildirmez */
 function duyur() { if (!duy || !duyHazir || !G) return; const kapali = G.oy.prova || G.ph === 'son' || G.ph === 'tekrar' || G.ph === 'rozet'; duy.gonder(kapali ? { t: 'bitti', kod: G.kod } : { t: 'acik', kod: G.kod, ph: G.ph }); }
-function oyuncuListesi() { return Object.entries(G.oy).map(([id, o]) => [id, o.ad, o.av]); }
+function oyuncuListesi() { return faal().map(([id, o]) => [id, o.ad, o.av]); }
 
 function mesaj(m) {
   if (!G) return;
   if (m.t === 'kam') { if (G.ts && G.ts.kam) Kamera.host.mesaj(m); return; }
   if (m.t === 'katil') {
     const ad = String(m.ad || '').slice(0, 16).trim(); if (!ad) return;
-    if (G.oy[m.id]) { adinGonder(m.id); yayinla(); return; }
+    const uye = /^[0-9a-f-]{36}$/i.test(String(m.uye || '')) ? String(m.uye).toLowerCase() : '';
+    if (m.eski && m.eski !== m.id && G.oy[m.eski]) ayrildi(m.eski); // aynı telefondan başka hesapla girdi
+    if (G.oy[m.id]) { if (m.yeni && G.oy[m.id].bek) geriDon(m.id); adinGonder(m.id); yayinla(); return; }
     if (G.atilan && G.atilan.includes(m.id)) { ch.gonder({ t: 'red', id: m.id, neden: 'Yarışma yöneticisi seni çıkardı.' }); return; }
+    const ayni = uye && !m.ayri && Object.keys(G.oy).find((k) => G.oy[k].uye === uye);
+    if (ayni) {
+      if (G.oy[ayni].bek) return tasi(ayni, m); if (devir.has(ayni)) return; devir.set(ayni, m); ch.gonder({ t: 'varmi', id: ayni });
+      setTimeout(() => { if (devir.get(ayni) !== m) return; devir.delete(ayni); if (G && G.oy[ayni] && !G.oy[m.id]) tasi(ayni, m); }, 2500); return;
+    }
     let son = ad, n = 2; const adlar = new Set(Object.values(G.oy).map((o) => o.ad.toLowerCase()));
     while (adlar.has(son.toLowerCase())) son = ad.slice(0, 13) + ' ' + n++;
-    G.oy[m.id] = { ad: son, av: AVATAR.includes(m.av) ? m.av : '🐱', top: 0, seri: 0, dogru: 0, sira: 0 };
-    if (/^[0-9a-f-]{36}$/i.test(String(m.uye || ''))) G.oy[m.id].uye = String(m.uye).toLowerCase(); // kayıtlı yarışmacı: sonuç geçmişine bağlanır
+    G.oy[m.id] = { ad: son, av: AVATAR.includes(m.av) ? m.av : '🐱', top: 0, seri: 0, dogru: 0, sira: 0, gq: G.qi, no: (G.no = (G.no || 0) + 1) };
+    if (uye) G.oy[m.id].uye = uye; // kayıtlı yarışmacı: sonuç geçmişine bağlanır
     ogrAta(m.id, m.ogr); takimaKat(m.id);
     kaydet(); adinGonder(m.id); Ses.giris();
-    if (G.ph === 'lobi') goster(); yayinla();
+    if (G.ph === 'lobi') goster(); sayYaz(); yayinla();
     return;
   }
-  if (m.t === 'ayril' && G.oy[m.id]) { if (G.ts && G.ts.kam) Kamera.host.mesaj({ is: 'kapa', id: m.id }); delete G.oy[m.id]; if (G.cv) delete G.cv[m.id]; takimDenkle(); kaydet(); if (G.ph === 'lobi') goster(); yayinla(); return; }
+  if (m.t === 'ayril') return ayrildi(m.id);
+  if (m.t === 'don') return geriDon(m.id);
+  if (m.t === 'var') { const y = devir.get(m.id); if (y) { devir.delete(m.id); mesaj({ ...y, ayri: true }); } return; }
   if (m.t === 'kimim' && G.oy[m.id]) { ogrAta(m.id, m.ogr, true); kaydet(); adinGonder(m.id); if (G.ph === 'lobi') goster(); return; }
-  if (m.t === 'cvp' && G.ph === 'soru' && m.qi === G.qi && G.oy[m.id]) {
+  if (m.t === 'cvp' && G.ph === 'soru' && m.qi === G.qi && G.oy[m.id] && !G.oy[m.id].bek) {
     if (G.ts && m.tur !== G.ts.tur) return;
     ch.gonder({ t: 'al', id: m.id, qi: m.qi });
     if (G.cv[m.id]) return;
@@ -913,10 +1060,8 @@ function mesaj(m) {
       if (m.pas) { if (!G.ts.pas || G.ts.tur > 1) return; G.cv[m.id] = { c: -1, pas: true, ms }; } else if (y) G.cv[m.id] = { c: Tesbih.uyar(y, q.kb, q.yk) ? 0 : 1, y, ms }; else return;
     } else { if (!(m.c >= 0 && m.c < q.o.length)) return; G.cv[m.id] = { c: m.c, ms }; }
     kaydet();
-    const n = Object.keys(G.cv).length, el = $('#cvs'); if (el) el.textContent = n;
-    const du = $('#dusen'); if (du && G.oy[m.id]) du.insertAdjacentHTML('beforeend', `<span class="dus" title="${esc(G.oy[m.id].ad)}">${G.oy[m.id].av}</span>`);
-    Ses.ton(500 + n * 20, 0.05, 'sine', 0.08);
-    if (n >= (G.ts ? tsHakli().length : Object.keys(G.oy).length)) setTimeout(() => G.ph === 'soru' && cevapla(), 600); // herkes cevapladı
+    const n = Object.keys(G.cv).length, du = $('#dusen'); if (du) du.insertAdjacentHTML('beforeend', `<span class="dus" title="${esc(G.oy[m.id].ad)}">${G.oy[m.id].av}</span>`);
+    Ses.ton(500 + n * 20, 0.05, 'sine', 0.08); sayYaz();
   }
 }
 
@@ -926,18 +1071,19 @@ function ogrAta(id, ogr, misafirOlabilir) {
   if (!G.liste) return;
   if (ogr === 'misafir' && misafirOlabilir) { G.oy[id].ogr = null; G.oy[id].misafir = true; return; }
   const n = +ogr; if (!n || !G.liste.some((o) => o.id === n)) return;
-  if (Object.entries(G.oy).some(([k, o]) => k !== id && o.ogr === n)) return;
+  const kim = Object.entries(G.oy).find(([k, o]) => k !== id && o.ogr === n); if (kim) { if (!kim[1].bek) return; kim[1].ogr = null; } // beklemedekinin adı boşa çıkar
   G.oy[id].ogr = n; G.oy[id].misafir = false;
 }
 function adinGonder(id) {
   const o = G.oy[id], m = { t: 'adin', id, ad: o.ad };
-  if (G.liste && !o.ogr && !o.misafir) { const alinan = new Set(Object.values(G.oy).map((x) => x.ogr).filter(Boolean)); m.sec = G.liste.filter((x) => !alinan.has(x.id)); }
+  if (G.liste && !o.ogr && !o.misafir) { const alinan = new Set(faal().map(([, x]) => x.ogr).filter(Boolean)); m.sec = G.liste.filter((x) => !alinan.has(x.id)); }
   if (o.ogr) m.ogr = o.ogr;
   ch.gonder(m);
 }
 function yayinla() {
   if (!ch || !G) return;
   const m = { t: 'st', ph: G.ph, qi: G.qi, qn: G.sorular.length };
+  const bk = Object.entries(G.oy).filter(([, o]) => o.bek); if (bk.length) m.bek = Object.fromEntries(bk.map(([id, o]) => [id, o.top]));
   if (G.takim) m.takim = takimYayin();
   if (G.ts) m.ts = tsYayin();
   if (G.ph === 'lobi') m.oy = oyuncuListesi();
@@ -951,7 +1097,7 @@ function yayinla() {
 }
 
 function siraHesapla() {
-  const l = Object.entries(G.oy).sort((a, b) => b[1].top - a[1].top || (a[1].sureT || 0) - (b[1].sureT || 0) || a[1].ad.localeCompare(b[1].ad, 'tr'));
+  const l = oyunda().sort((a, b) => b[1].top - a[1].top || (a[1].sureT || 0) - (b[1].sureT || 0) || a[1].ad.localeCompare(b[1].ad, 'tr'));
   l.forEach(([id, o], i) => { o.onceki = o.sira || 0; o.sira = i + 1; });
   return l;
 }
@@ -992,30 +1138,30 @@ function sikBaslat() {
     if (k <= 0) cevapla();
   }, 200);
 }
-function cevapla() {
+function cevapla(erken) { // erken: yönetici süreyi bitirdi
   if (G.ph !== 'soru') return; clearInterval(tick);
-  if (G.ts) return tsCevapla();
+  if (G.ts) return tsCevapla(erken);
   const q = G.sorular[G.qi];
   G.sonuc = {};
-  for (const [id, o] of Object.entries(G.oy)) {
+  for (const [id, o] of oyunda()) {
     const c = G.cv[id];
     let ok = null, p = 0;
     if (c) {
-      ok = c.c === q.c;
+      ok = c.c === q.c; o.bos = 0;
       o.sureT = (o.sureT || 0) + c.ms; o.cevapSay = (o.cevapSay || 0) + 1;
       if (ok) { o.seri++; o.dogru++; o.dogruMs = (o.dogruMs || 0) + c.ms; o.enSeri = Math.max(o.enSeri || 0, o.seri); const taban = +G.pmod || 10; p = (G.pmod === 'hiz' ? Math.round(10 * (1 - Math.min(1, c.ms / (G.sure * 1000)) / 2)) : taban) + (G.bonus === false ? 0 : seriBonus(o.seri, taban)); if (ciftMi()) p *= 2; }
       else o.seri = 0;
-    } else { o.seri = 0; o.sureT = (o.sureT || 0) + G.sure * 1000; }
+    } else { o.seri = 0; o.sureT = (o.sureT || 0) + G.sure * 1000; bosSay(o, erken); }
     o.top += p; o.son = { ok, p };
-    if (!o.bot) G.kayit.push({ ogrenci_id: o.ogr || '', uye: o.uye || '', rumuz: o.ad, soru_no: G.qi + 1, konu: q.konu || '', soru: q.t, dogru_mu: !!ok, cevap_verdi: !!c, ms: c ? c.ms : null });
+    if (!o.bot) G.kayit.push({ no: o.no, ogrenci_id: o.ogr || '', uye: o.uye || '', rumuz: o.ad, soru_no: G.qi + 1, konu: q.konu || '', soru: q.t, dogru_mu: !!ok, cevap_verdi: !!c, ms: c ? c.ms : null });
   }
-  if (G.takim) takimPuanla(q);
+  beklemeyeAl(); if (G.takim) takimPuanla(q);
   const eskiLider = Object.entries(G.oy).find(([, o]) => o.sira === 1)?.[0];
   const l = siraHesapla();
   G.liderDegisti = !!(eskiLider && l[0] && l[0][0] !== eskiLider && l[0][1].top > 0);
   l.forEach(([id, o], i) => { const ust = l[i - 1]; G.sonuc[id] = [o.son.ok, o.son.p, o.top, o.sira, o.onceki, o.seri, o.dogru, ust ? ust[1].ad : '', ust ? ust[1].top - o.top : 0]; });
   const bilen = Object.values(G.cv).filter((c) => c.c === q.c).length;
-  G.ist[G.qi] = { bilen, cevap: Object.keys(G.cv).length, kisi: Object.keys(G.oy).length };
+  G.ist[G.qi] = { bilen, cevap: Object.keys(G.cv).length, kisi: oyunda().length };
   G.ph = 'cevap'; kaydet(); Muzik.dur(); Ses.gong(); goster(); yayinla();
 }
 async function ileri() {
@@ -1024,7 +1170,7 @@ async function ileri() {
     if (G.takim) { const bos = G.takim.map((_, i) => i).filter((i) => !takimUye(i).length); if (bos.length) return toast(`${bos.map(takimAdi).join(', ')} takımında kimse yok. Her takımda en az bir kişi olmalı.`); }
     if (!Object.values(G.oy).some((o) => !o.bot)) { if (!(await onay(`Henüz katılan yok. Prova yapmak ister misin? ${G.ts ? 'Cevabı ekrana yazarak' : 'Şıklara tıklayarak'} sen de cevap verebilirsin.`, 'Prova yap'))) return; G.prova = true; G.oy.prova = { ad: 'Sen (prova)', av: '🎤', top: 0, seri: 0, dogru: 0, sira: 0, bot: true, ben: true }; takimaKat('prova'); } soruBaslat(); }
   else if (G.ph === 'hazir' || G.ph === 'oku') { clearTimeout(akisT); sikBaslat(); }
-  else if (G.ph === 'soru') cevapla();
+  else if (G.ph === 'soru') cevapla(true);
   else if (G.ts && (G.ph === 'cevap' || G.ph === 'sira')) tsIleri();
   else if (G.ph === 'cevap') { G.ph = 'sira'; G.kisiGor = false; kaydet(); goster(); yayinla(); }
   else if (G.ph === 'sira') { if (G.qi + 1 < G.sorular.length) soruBaslat(); else { G.ph = 'son'; G.podKisi = false; kaydet(); goster(); yayinla(); } }
@@ -1037,7 +1183,7 @@ async function ileri() {
 function goster() {
   APP.classList.toggle('kOrt', !!(G.ts && G.ts.kam) && (G.ph === 'soru' || G.ph === 'cevap'));
   APP.classList.toggle('tsZ', !!G.ts); // Pasaparola'nın zemini krem
-  const yc = $('#cikis'); if (yc) yc.hidden = false; sesCiz(); const hb = $('#hesapB'); if (hb) hb.hidden = true; const lb = $('#lider'); if (lb) lb.hidden = !izin('lider');
+  const yc = $('#cikis'); if (yc) yc.hidden = false; sesCiz(); bekCiz(); const hb = $('#hesapB'); if (hb) hb.hidden = true; const lb = $('#lider'); if (lb) lb.hidden = !izin('lider');
   if (G.ph === 'lobi') lobi();
   else if (G.ph === 'soru') soruEkrani();
   else if (G.ph === 'cevap') cevapEkrani();
@@ -1118,11 +1264,11 @@ function soruEkrani() {
   <div class="mid">
     <div class="ring"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="50" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="10"/><circle id="rc" cx="55" cy="55" r="50" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="0"/></svg><b id="rk">${G.sure}</b></div>
     <div class="dusen" id="dusen">${Object.keys(G.cv).map((id) => G.oy[id] ? `<span class="dus">${G.oy[id].av}</span>` : '').join('')}</div>
-    <div class="cnt"><b><span id="cvs">${Object.keys(G.cv).length}</span> / ${Object.keys(G.oy).length}</b>kişi cevapladı</div>
+    <div class="cnt"><b><span id="cvs">${beklenen().filter((id) => G.cv[id]).length}</span> / <span id="cvt">${beklenen().length}</span></b>kişi cevapladı</div>
   </div>
   ${sikHtml(q, false)}
   <div style="display:flex;justify-content:flex-end"><button class="btn" id="atla">Süreyi bitir</button></div>`;
-  $('#atla').onclick = cevapla;
+  $('#atla').onclick = () => cevapla(true);
   if (G.oy.prova) {
     const ops = document.querySelectorAll('#E .opts .o, .opts .o');
     const sec = (i) => { ops.forEach((o, j) => o.classList.toggle(j === i ? 'secildi' : 'dim', true)); };
@@ -1147,7 +1293,7 @@ function cevapEkrani() {
 }
 function siraEkrani() {
   if (G.takim && !G.kisiGor) return takimSira();
-  const l = Object.values(G.oy).sort((a, b) => a.sira - b.sira), n = l.length;
+  const l = oyunda().map(([, o]) => o).sort((a, b) => a.sira - b.sira), n = l.length;
   const son = G.ts ? tsSonra() === 'son' : G.qi + 1 >= G.sorular.length;
   const tirmanan = l.filter((o) => o.onceki && o.onceki - o.sira >= 2).sort((a, b) => (b.onceki - b.sira) - (a.onceki - a.sira))[0];
   const bant = G.liderDegisti ? `🏁 Lider değişti! ${esc(l[0].av)} ${esc(l[0].ad)} 1. sıraya çıktı` : tirmanan ? `🚀 ${esc(tirmanan.ad)} ${tirmanan.onceki - tirmanan.sira} sıra yükseldi!` : l[0] && l[0].top ? `👑 ${esc(l[0].ad)} zirvede` : '';
@@ -1176,7 +1322,7 @@ function siraEkrani() {
   $('#il').onclick = ileri;
 }
 function rozetHesapla() {
-  const l = Object.entries(G.oy), R = {};
+  const l = oyunda(), R = {};
   const ver = (id, r) => { if (id) (R[id] ||= []).push(r); };
   const ilk = l.find(([, o]) => o.sira === 1); if (ilk && ilk[1].top > 0) ver(ilk[0], '🏆 Şampiyon');
   const hiz = l.filter(([, o]) => o.dogru > 0).sort((a, b) => a[1].dogruMs / a[1].dogru - b[1].dogruMs / b[1].dogru)[0]; if (hiz) ver(hiz[0], '⚡ Şimşek');
@@ -1200,9 +1346,11 @@ async function sonucKaydet() {
   const gercek = Object.values(G.oy).filter((o) => !o.bot);
   if (!gercek.length) return;
   const R = rozetHesapla();
+  // beklemede kalan: cevap verdiyse sonucu en sonda kaydolur, hiç vermediyse (yanlış hesap) kaydolmaz
+  const kal = Object.entries(G.oy).filter(([, o]) => !o.bot && o.bek && yaniti(o)).sort((a, b) => b[1].top - a[1].top), oyn = faal(), l = [...oyn.filter(([, o]) => !o.bot).map(([id, o]) => [id, o, o.sira]), ...kal.map(([id, o], i) => [id, o, oyn.length + i + 1])], yok = new Set(Object.values(G.oy).filter((o) => o.bek && !yaniti(o)).map((o) => o.no));
   const veri = { kod: G.kod, sinif: SINIF, konular: [...new Set(G.sorular.map((q) => q.konu))], soru_sayisi: G.sorular.length, puan_modu: G.pmod,
-    sonuclar: Object.entries(G.oy).filter(([, o]) => !o.bot).map(([id, o]) => ({ ogrenci_id: o.ogr || '', uye: o.uye || '', rumuz: o.ad, puan: o.top, dogru: o.dogru, cevaplanan: o.cevapSay || 0, sira: o.sira, rozetler: R[id] || [], sure_ms: o.sureT || 0 })),
-    cevaplar: G.kayit };
+    sonuclar: l.map(([id, o, sira]) => ({ ogrenci_id: o.ogr || '', uye: o.uye || '', rumuz: o.ad, puan: o.top, dogru: o.dogru, cevaplanan: o.cevapSay || 0, sira, rozetler: R[id] || [], sure_ms: o.sureT || 0 })),
+    cevaplar: G.kayit.filter((x) => !x.no || !yok.has(x.no)).map(({ no, ...x }) => x) };
   G.kaydedildi = true; kaydet(); // tekrar tekrar kaydedilmesin; asıl güvence bekleyen kayıt
   bekleyenYaz(veri); bekleyenGonder();
 }
@@ -1229,7 +1377,7 @@ function bekButon(goster) {
 function sonEkrani() {
   if (G.takim && !G.podKisi) return takimPodyum();
   Muzik.dur(); sonucKaydet();
-  const l = Object.values(G.oy).sort((a, b) => a.sira - b.sira);
+  const l = oyunda().map(([, o]) => o).sort((a, b) => a.sira - b.sira);
   const p = [l[1], l[0], l[2]]; const h = [.73, 1, .55], bg = ['#EEF0F5', '#FFD54F', '#F6B88E'], no = [2, 1, 3], gec = [3.2, 6, 0.8];
   E.innerHTML = `<h1 class="pop" style="text-align:center;font-size:clamp(44px,5vw,84px)">${G.takim ? '⭐ Günün en iyileri' : '🏆 Kazananlar'}</h1>
   <div class="pod">${p.map((o, i) => o ? `<div class="c"><div class="a pop" style="animation-delay:${gec[i] + .4}s">${o.av}</div><div class="nm up" style="animation-delay:${gec[i] + .4}s">${esc(o.ad)}</div>
@@ -1243,18 +1391,19 @@ function sonEkrani() {
 /* ---------- Pasaparola (tesbih) ----------
    G.ts: {ad, pas, tur, sira: bu turun soruları, k: sıradaki, kalan: 2. tura kalanlar, sinif: çemberin renkleri, acik: cevap açıldı mı, gor: toplu yarışmada yönetici cevabı büyük ekranda gösterdi mi}.
    o.ts: oyuncunun kendi tesbihi, harf başına bir işaret (d doğru, y yanlış, p 2. tura kaldı, b boş, - sorulmadı).
-   Büyük ekranda cevap yalnız birebirde (tek yarışmacı) kendiliğinden görünür; toplu yarışmada herkes sonucunu telefonunda görür, yönetici isterse gösterir.
+   Büyük ekranda cevap birebirde (tek yarışmacı) ve herkes bildiyse kendiliğinden görünür; öbür toplu yarışmada herkes sonucunu telefonunda görür, yönetici isterse gösterir.
    1. turda pas geçen olursa cevap açılmaz; o harf 2. turda, yanıtlamamış olanlara yeniden sorulur. Puanı aynıdır, T.yarim işaretliyse yarısıdır; bonus yalnız 1. turdadır. */
 const tsD = (o) => (o.ts ||= '-'.repeat(G.sorular.length));
 const tsKoy = (o, i, x) => { const d = tsD(o); o.ts = d.slice(0, i) + x + d.slice(i + 1); };
 const tsHak = (id, i = G.qi) => !'dy'.includes(tsD(G.oy[id])[i]);
-const tsHakli = (i = G.qi) => Object.keys(G.oy).filter((id) => tsHak(id, i));
+const tsHakli = (i = G.qi) => oyunda().map(([id]) => id).filter((id) => tsHak(id, i));
 const tsKalanSira = () => G.ts.sira.slice(G.ts.k + 1).filter((i) => tsHakli(i).length); // çıkanlar yüzünden soracak kimse kalmayan harf atlanır
 const tsSonra = () => (tsKalanSira().length ? 'harf' : G.ts.tur === 1 && G.ts.kalan.some((i) => tsHakli(i).length) ? 'tur' : 'son');
 const tsNerede = () => `${G.ts.tur > 1 ? '2. tur, ' : ''}${G.ts.k + 1} / ${G.ts.sira.length} harf`;
 const tsDugme = () => (tsSonra() === 'tur' ? `2. tur (${G.ts.kalan.length} harf)` : 'Sonraki harf');
 function tsYayin() { const T = G.ts; return { ad: T.ad, kam: !!T.kam, yarim: !!T.yarim, tur: T.tur, k: T.k, kn: T.sira.length, pas: !!T.pas && T.tur === 1, acik: !!T.acik, h: G.sorular.map((q) => q.h), d: Object.fromEntries(Object.entries(G.oy).map(([id, o]) => [id, tsD(o)])) }; }
-const tsBirebir = () => Object.keys(G.oy).length < 2;
+const tsBirebir = () => oyunda().length < 2;
+const tsHepsi = () => oyunda().every(([, o]) => tsD(o)[G.qi] === 'd'); // yarışmadaki herkes bu harfi bildi
 function tsTur() { const T = G.ts; T.acik = T.gor = false; G.qi = T.sira[T.k]; G.ph = 'hazir'; G.cv = {}; kaydet(); Muzik.dur(); goster(); yayinla(); Ses.basla(); akisT = setTimeout(tsSoru, 3200); }
 function tsSoru() {
   clearTimeout(akisT); clearInterval(tick);
@@ -1273,14 +1422,14 @@ function tsSoru() {
     if (k <= 0) cevapla();
   }, 200);
 }
-function tsKayit(o, c) { const q = G.sorular[G.qi]; if (!o.bot) G.kayit.push({ ogrenci_id: o.ogr || '', uye: o.uye || '', rumuz: o.ad, soru_no: G.qi + 1, konu: q.konu || '', soru: q.t, dogru_mu: !!c && c.c === 0, cevap_verdi: !!c && !c.pas, ms: c && !c.pas ? c.ms : null }); }
-function tsSinif() { const l = Object.values(G.oy), d = l.filter((o) => tsD(o)[G.qi] === 'd').length; return d && d * 2 >= l.length ? 'd' : 'y'; } // sınıfın en az yarısı bildiyse yeşil
-function tsCevapla() {
+function tsKayit(o, c) { const q = G.sorular[G.qi]; if (!o.bot) G.kayit.push({ no: o.no, ogrenci_id: o.ogr || '', uye: o.uye || '', rumuz: o.ad, soru_no: G.qi + 1, konu: q.konu || '', soru: q.t, dogru_mu: !!c && c.c === 0, cevap_verdi: !!c && !c.pas, yazilan: c && c.c === 1 ? c.y : '', ms: c && !c.pas ? c.ms : null }); }
+function tsSinif() { const l = oyunda().map(([, o]) => o), d = l.filter((o) => tsD(o)[G.qi] === 'd').length; return d && d * 2 >= l.length ? 'd' : 'y'; } // sınıfın en az yarısı bildiyse yeşil
+function tsCevapla(erken) {
   const T = G.ts, taban = +G.pmod || 10, hak = new Set(tsHakli());
   T.acik = !(T.tur === 1 && T.pas && Object.values(G.cv).some((c) => c.pas));
-  for (const [id, o] of Object.entries(G.oy)) {
+  for (const [id, o] of oyunda()) {
     if (!hak.has(id)) { o.son = { ok: null, p: 0 }; continue; }
-    const c = G.cv[id]; let ok = null, p = 0;
+    const c = G.cv[id]; let ok = null, p = 0; if (c) o.bos = 0; else bosSay(o, erken);
     if (c && !c.pas) {
       ok = c.c === 0; o.sureT = (o.sureT || 0) + c.ms; o.cevapSay = (o.cevapSay || 0) + 1;
       if (ok) { o.dogru++; o.dogruMs = (o.dogruMs || 0) + c.ms; if (T.tur === 1) { o.seri++; o.enSeri = Math.max(o.enSeri || 0, o.seri); } p = T.tur > 1 && T.yarim ? Math.ceil(taban / 2) : taban + (T.tur > 1 || G.bonus === false || o.seri < 2 ? 0 : seriBonus(o.seri, taban)); }
@@ -1292,13 +1441,13 @@ function tsCevapla() {
     }
     o.top += p; o.son = { ok, p };
   }
-  if (!T.acik) T.kalan.push(G.qi);
+  if (!T.acik) T.kalan.push(G.qi); beklemeyeAl();
   T.sinif[G.qi] = T.acik ? tsSinif() : 'p';
   const eskiLider = Object.entries(G.oy).find(([, o]) => o.sira === 1)?.[0], l = siraHesapla();
   G.liderDegisti = !!(eskiLider && l[0] && l[0][0] !== eskiLider && l[0][1].top > 0);
   G.sonuc = {}; l.forEach(([id, o], i) => { const ust = l[i - 1]; G.sonuc[id] = [o.son.ok, o.son.p, o.top, o.sira, o.onceki, o.seri, o.dogru, ust ? ust[1].ad : '', ust ? ust[1].top - o.top : 0]; });
   const v = Object.values(G.cv).filter((c) => !c.pas), e = G.ist[G.qi] || { bilen: 0, cevap: 0 };
-  G.ist[G.qi] = { bilen: e.bilen + v.filter((c) => c.c === 0).length, cevap: e.cevap + v.length, kisi: Object.keys(G.oy).length };
+  G.ist[G.qi] = { bilen: e.bilen + v.filter((c) => c.c === 0).length, cevap: e.cevap + v.length, kisi: oyunda().length };
   G.ph = 'cevap'; kaydet(); Muzik.dur(); Ses.gong(); goster(); yayinla();
 }
 /* yönetici cevabı büyük ekranda gösterir; pas geçen varsa harf 2. tura kalmaz, cevabı herkese açılır */
@@ -1318,22 +1467,22 @@ function tsSoruEkrani() {
   const q = G.sorular[G.qi], T = G.ts, kalan = Math.min(1, Math.max(0, (G.qBas + G.sure * 1000 - Date.now()) / (G.sure * 1000)));
   E.innerHTML = `<div class="tsE">${Tesbih.halka(G.sorular.map((x) => x.h), T.sinif, G.qi, Tesbih.soruIc(q.h, q.t), 100 * kalan)}${T.kam ? Kamera.host.serit(q.h, `<div class="s">${esc(q.t)}</div>`) : ''}
     <div class="tsY"><span class="pill">${tsNerede()}</span><span class="pill">Kod ${G.kod}</span><div class="sn" id="rk">${G.sure}</div>
-      <div class="cnt"><b><span id="cvs">${Object.keys(G.cv).length}</span> / ${tsHakli().length}</b> kişi cevapladı</div>
+      <div class="cnt"><b><span id="cvs">${beklenen().filter((id) => G.cv[id]).length}</span> / <span id="cvt">${beklenen().length}</span></b> kişi cevapladı</div>
       <div class="dusen" id="dusen">${Object.keys(G.cv).map((id) => (G.oy[id] ? `<span class="dus">${G.oy[id].av}</span>` : '')).join('')}</div>
       <div class="tsN">${T.tur > 1 ? 'Yalnız pas geçenler ve cevap yazmayanlar cevaplıyor' : `Cevabı telefonuna yaz${T.pas ? ', bilmiyorsan pas geç' : ''}`}</div>
       ${G.oy.prova && tsHak('prova') ? `<form class="tsP" id="tsPr"><input id="tsPi" autocomplete="off" aria-label="Prova cevabı" placeholder="${esc(q.h)}..."><button class="btn">Yaz</button></form>${T.pas && T.tur === 1 ? '<button class="btn" id="tsPp">Pas</button>' : ''}` : ''}
       <button class="btn" id="atla">Süreyi bitir</button></div></div>`;
-  $('#atla').onclick = cevapla;
+  $('#atla').onclick = () => cevapla(true);
   const f = $('#tsPr'), pp = $('#tsPp'), ver = (x) => { if (G.ph !== 'soru' || G.cv.prova) return; mesaj({ t: 'cvp', id: 'prova', qi: G.qi, tur: T.tur, ...x }); if (G.cv.prova && f) { f.querySelectorAll('input,button').forEach((e) => (e.disabled = true)); if (pp) pp.disabled = true; } };
   if (f) { f.onsubmit = (e) => { e.preventDefault(); ver({ y: $('#tsPi').value }); }; if (!G.cv.prova) $('#tsPi').focus(); }
   if (pp) pp.onclick = () => ver({ pas: true });
 }
 function tsCevapEkrani() {
-  const q = G.sorular[G.qi], T = G.ts, n = tsSonra(), pas = Object.values(G.oy).filter((o) => tsD(o)[G.qi] === 'p').length;
+  const q = G.sorular[G.qi], T = G.ts, n = tsSonra(), hepsi = !tsBirebir() && tsHepsi(), pas = oyunda().filter(([, o]) => tsD(o)[G.qi] === 'p').length;
   const bilen = Object.entries(G.cv).filter(([, c]) => c.c === 0).sort((a, b) => a[1].ms - b[1].ms).map(([id]) => G.oy[id]).filter(Boolean);
-  const gor = T.acik && (T.gor || tsBirebir()), gizli = !gor && !tsBirebir(), bas = gizli ? 'Cevaplar alındı' : 'Pas', alt = gizli ? q.t : 'Cevap 2. turda açılacak';
+  const gor = T.acik && (T.gor || tsBirebir() || hepsi), gizli = !gor && !tsBirebir(), bas = gizli ? 'Cevaplar alındı' : 'Pas', alt = gizli ? q.t : 'Cevap 2. turda açılacak';
   E.innerHTML = `<div class="tsE">${Tesbih.halka(G.sorular.map((x) => x.h), T.sinif, G.qi, gor ? `${Tesbih.cevapIc(q.o[0], q.why)}<small style="font-weight:700">${esc(q.t)}</small>` : `<div class="h">${esc(q.h)}</div>${Tesbih.cevapIc(bas, alt)}`)}${T.kam ? Kamera.host.serit(q.h, gor ? `<div class="c">${esc(q.o[0])}</div><small>${esc(q.why || q.t)}</small>` : `<div class="c">${bas}</div><small>${esc(alt)}</small>`) : ''}
-    <div class="tsY"><span class="pill">${tsNerede()}</span><div class="tsN">${bilen.length} kişi bildi${T.acik ? '' : `<br>${pas} kişi 2. turda deneyecek`}${gizli ? '<br><small>Herkes sonucunu telefonunda görüyor</small>' : ''}</div>
+    <div class="tsY"><span class="pill">${tsNerede()}</span><div class="tsN">${hepsi ? '🎉 Herkes bildi!' : bilen.length + ' kişi bildi'}${T.acik ? '' : `<br>${pas} kişi 2. turda deneyecek`}${gizli ? '<br><small>Herkes sonucunu telefonunda görüyor</small>' : ''}</div>
       <div class="bil">${bilen.slice(0, 10).map((o, i) => `<span class="up" style="--i:${i + 2}">${i ? '' : '⚡ '}${o.av} ${esc(o.ad)}</span>`).join('')}${bilen.length > 10 ? `<span>+${bilen.length - 10}</span>` : ''}</div>
       ${gor ? '' : `<button class="btn" id="tsA">${T.acik ? 'Cevabı göster' : 'Cevabı şimdi aç'}</button>`}
       ${n === 'tur' ? '' : '<button class="btn" id="tsR">Sıralama</button>'}<button class="btn ana" id="il">${n === 'son' ? 'Sonuçlar 🏆' : tsDugme()}</button></div></div>`;
@@ -1457,11 +1606,11 @@ function iskelet() {
   APP.className = 'Y';
   APP.innerHTML = `<div class="bg" aria-hidden="true"><i style="width:40vw;height:40vw;left:-10vw;top:-10vw"></i><i style="width:30vw;height:30vw;right:-8vw;bottom:-8vw;animation-delay:-5s"></i><i style="width:14vw;height:14vw;right:20vw;top:6vh;animation-delay:-9s"></i></div>
   <main id="ekran"></main>
-  <div class="bar"><img class="blogo" src="${KOK}logo.png" alt="Dersevim"><button id="sesB" hidden></button><button id="lider" class="tac" title="Lider tablosu" hidden>👑 Lider tablosu</button><span class="sp"></span><span id="durum" style="font-weight:800;opacity:.8"></span><button id="cikis" title="Yarışmayı kapat, kontrol paneline dön" hidden>⎋ Yarışmadan çık</button><button id="hesapB" title="Hesap bilgileri, parola, yardımcılar" hidden>👤 Hesabım</button><button id="tam" title="Tam ekran (F)">⛶ Tam ekran</button></div>`;
+  <div class="bar"><img class="blogo" src="${KOK}logo.png" alt="Dersevim"><button id="sesB" hidden></button><button id="lider" class="tac" title="Lider tablosu" hidden>👑 Lider tablosu</button><button id="bekB" title="Bekleme odasındakiler" hidden></button><span class="sp"></span><span id="durum" style="font-weight:800;opacity:.8"></span><button id="cikis" title="Yarışmayı kapat, kontrol paneline dön" hidden>⎋ Yarışmadan çık</button><button id="hesapB" title="Hesap bilgileri, parola, yardımcılar" hidden>👤 Hesabım</button><button id="tam" title="Tam ekran (F)">⛶ Tam ekran</button></div>`;
   E = $('#ekran');
   $('#lider').onclick = () => liderTablosu();
   $('#tam').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
-  $('#sesB').onclick = sesDegis;
+  $('#sesB').onclick = sesDegis; $('#bekB').onclick = bekAc;
   $('#hesapB').onclick = () => { PS.uye = null; panel('hesap'); };
   $('#cikis').onclick = async () => { if (G && G.ph !== 'tekrar' && G.ph !== 'rozet' && !(await onay('Yarışmadan çıkılsın mı? Yarışma kapanır, kontrol paneline dönersin.', 'Yarışmadan çık'))) return; havaiFisekDur(); durdur(); try { localStorage.removeItem('yarisma-sunucu'); } catch (e) {} kurulum(); };
 }
@@ -1469,7 +1618,7 @@ function iskelet() {
 function sesCiz() { const b = $('#sesB'); if (!b) return; b.hidden = !G; b.textContent = Ses.ac ? '🔊' : '🔇'; b.title = Ses.ac ? 'Yarışmanın sesini kapat (M)' : 'Yarışmanın sesini aç (M)'; b.setAttribute('aria-label', b.title); b.classList.toggle('kapali', !Ses.ac); }
 function sesDegis() { Ses.sustur(Ses.ac); try { localStorage.setItem('yarisma-ses', Ses.ac ? '1' : '0'); } catch (e) {} sesCiz(); }
 async function hesapCik() { if (!(await onay(yon() ? 'Hesaptan çıkılsın mı? Tekrar girmek için kullanıcı adı ve parola gerekir.' : 'Yönetim panelinden çıkılsın mı? Yarışmacı hesabın açık kalır.', yon() ? 'Hesaptan çık' : 'Panelden çık'))) return; durdur(); BANK = null; sirSil(); try { localStorage.removeItem('yarisma-sunucu'); } catch (e) {} AKTIF = false; Giris.goster(); }
-function durdur() { Kamera.host.bitir(); APP.classList.remove('tsZ'); clearTimeout(akisT); Muzik.dur(); clearInterval(tick); clearInterval(yayinT); if (duy) { const d = duy; if (duyHazir && G) d.gonder({ t: 'bitti', kod: G.kod }); duy = null; duyHazir = false; setTimeout(() => d.kapat(), 300); } if (ch) ch.kapat(); ch = null; G = null; const d = $('#durum'); if (d) d.textContent = ''; }
+function durdur() { Kamera.host.bitir(); APP.classList.remove('tsZ'); clearTimeout(akisT); Muzik.dur(); clearInterval(tick); clearInterval(yayinT); if (duy) { const d = duy; if (duyHazir && G) d.gonder({ t: 'bitti', kod: G.kod }); duy = null; duyHazir = false; setTimeout(() => d.kapat(), 300); } if (ch) ch.kapat(); ch = null; G = null; bekCiz(); devir.clear(); const d = $('#durum'); if (d) d.textContent = ''; }
 addEventListener('keydown', (e) => {
   if (!AKTIF || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   if (!G && e.target.closest('button,a,summary')) return; // panelde odaktaki düğme klavyeyle basılabilsin

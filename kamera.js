@@ -182,5 +182,5 @@ async function oMesaj(m) {
 function oKapat(ben) { clearInterval(O.t); if (ben && O.gonder) O.gonder({ t: 'kam', is: 'kapa', id: O.id }); if (O.pc) { O.pc.close(); O.pc = null; } if (O.akis) Ses.tur(false); kapatAkis(O.akis); O.akis = null; if (O.ses) O.ses.srcObject = null; oCiz(); }
 function oBitir() { if (!O.k) return; oKapat(); O.k.remove(); O.k = null; O.dur = null; }
 
-return { host: { kur: hKur, mesaj: hMesaj, bitir: hBitir, serit, ciz: hCiz }, tel: { hazir: oHazir, mesaj: oMesaj, bitir: oBitir } };
+return { host: { kim: () => H.id, kur: hKur, mesaj: hMesaj, bitir: hBitir, serit, ciz: hCiz }, tel: { hazir: oHazir, mesaj: oMesaj, bitir: oBitir } };
 })();
