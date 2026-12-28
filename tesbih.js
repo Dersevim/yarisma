@@ -1,0 +1,123 @@
+/* Pasaparola: harf çemberi (tesbih). Büyük ekran ve telefonun ortak parçaları: çemberin çizimi ve yazılan cevabın denetimi.
+   Hazır tesbih, soru bankasında adı 📿 ile başlayan konudur; soruları şıksızdır ve harfi cevabın ilk harfidir.
+   Cevapta "/" ile başka kabul edilen yazılışlar verilebilir: "Öşür / Uşr". */
+window.Tesbih = (function () {
+const CSS = `
+.ts{position:relative;container-type:inline-size;width:var(--ts,min(100%,520px));aspect-ratio:400/462;flex:none;margin:0 auto;font-family:var(--body)}
+.ts svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ts .ip{fill:none;stroke:#F4C24E;stroke-width:3}
+.ts .bn circle{fill:#FFFDF7;stroke:#C99A3B;stroke-width:1.5}
+.ts .bn text{font:800 17px var(--disp);fill:#4A3410;text-anchor:middle;dominant-baseline:central}
+.ts .bn.d circle{fill:#1E9560;stroke:#0E6B41}.ts .bn.y circle{fill:#C42812;stroke:#8E1B0B}.ts .bn.p circle{fill:#F4C24E;stroke:#B07C10}.ts .bn.b circle{fill:#6E8081;stroke:#4B5B5C}
+.ts .bn.d text,.ts .bn.y text,.ts .bn.b text{fill:#FEFDFA}
+.ts .bn.on circle{stroke:#fff;stroke-width:5}
+.ts .bn.on{transform-box:fill-box;transform-origin:center;animation:tsNab 1.1s ease-in-out infinite}
+.ts .sac{transform-box:fill-box;transform-origin:50% 0;animation:tsSal 3.6s ease-in-out infinite}
+@keyframes tsSal{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes tsNab{50%{transform:scale(1.22)}}
+.ts .yer{fill:none;stroke:rgba(255,255,255,.2);stroke-width:7}
+.ts .yay{fill:none;stroke:#FFD54F;stroke-width:7;stroke-linecap:round;stroke-dasharray:100;transform:rotate(-90deg);transform-origin:200px 196px}
+.ts .yay.az{stroke:#FF8A73}
+.ts .ic{position:absolute;left:19.5%;top:14.2%;width:61%;height:56.6%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6cqw;text-align:center;color:var(--bz)}
+.ts .ic .h{font:800 11cqw/1 var(--disp);color:#FFD54F}
+.ts .ic .s{font-weight:800;font-size:var(--f,5.4cqw);line-height:1.24;max-width:55cqw;text-wrap:balance;overflow-wrap:anywhere}
+.ts .ic .c{font:800 9cqw/1.05 var(--disp);overflow-wrap:anywhere}
+.ts .ic .c.uz{font-size:7cqw}
+.ts .ic small{font-weight:800;font-size:max(13px,3.6cqw);line-height:1.25;opacity:.95}
+/* Pasaparola zemini: krem kâğıt */
+.Y.tsZ,.O.tsZ{color:#3B2A12;background:radial-gradient(120% 90% at 50% 35%,#FBF3E0,#F1E2C0 70%,#E6D2A6)}
+.tsZ .bg{display:none}
+.tsZ .ts .ic{color:#3B2A12}.tsZ .ts .ic .h{color:#B02A1C}.tsZ .ts .ip{stroke:#B98A2F}
+.tsZ .ts .yer{stroke:rgba(90,60,20,.16)}.tsZ .ts .yay{stroke:#C42812}.tsZ .ts .yay.az{stroke:#E42E16}
+.tsZ .ts .bn.on circle{stroke:#C42812}
+.tsZ .pill,.tsZ .top .me,.tsZ .top .pt,.tsZ .timer{background:rgba(110,72,20,.14);color:#3B2A12}
+.Y.tsZ .btn:not(.ana),.Y.tsZ .bar button{background:rgba(110,72,20,.14);color:#3B2A12}
+.Y.tsZ .btn.ana{background:#B02A1C;color:#FEFDFA}
+.O.tsZ .tsG{background:rgba(110,72,20,.14);color:#3B2A12}.O.tsZ .tsF .gon{background:#B02A1C;color:#FEFDFA}
+.O.tsZ .tsF input{border-color:#C9A562}
+.O.tsZ .spin{border-color:rgba(110,72,20,.2);border-top-color:#B02A1C}
+/* telefon */
+.O main:has(.tsF){justify-content:flex-start;gap:10px;padding:4px 12px 12px}
+.O .tsU{display:flex;gap:10px;align-items:center;justify-content:center}
+.O .tsF{display:grid;grid-template-columns:auto 1fr auto;gap:8px;width:100%;max-width:560px}
+.O .tsF input{min-width:0;font-size:20px;padding:12px 10px}
+.O .tsF button{font:800 18px var(--body);border:0;border-radius:16px;padding:12px 16px;cursor:pointer;min-height:52px}
+.O .tsF .pas{background:#F4C24E;color:#3B2A06}.O .tsF .gon{background:#FEFDFA;color:var(--ink)}
+.O .tsF.pasYok{grid-template-columns:1fr auto}
+.O .tsG{background:rgba(0,0,0,.24);border-radius:16px;padding:12px 18px;font-weight:800;font-size:18px;max-width:560px}
+.dar .O .top,.dar .O .foot{display:none}.dar .O main:has(.tsF){gap:6px;padding-top:8px}
+/* büyük ekran */
+.Y .tsE{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,24vw);gap:2vw;align-items:center}
+.Y .tsE .ts{--ts:min(100%,calc((100dvh - 118px)*.866))}
+.Y .tsY{display:flex;flex-direction:column;gap:14px;align-items:stretch;text-align:center;min-width:0}
+.Y .tsY .pill{align-self:center}
+.Y .tsY .sn{font:800 clamp(60px,8vw,130px)/1 var(--disp);font-variant-numeric:tabular-nums}
+.Y .tsY .cnt{font-weight:800;font-size:clamp(16px,1.4vw,24px)}
+.Y .tsY .dusen{max-height:22vh;overflow:hidden;justify-content:center}
+.Y .tsY .bil{justify-content:center;flex:none;max-height:34vh;overflow:auto;padding:4px 0}
+.Y .tsN{font-weight:800;font-size:clamp(16px,1.4vw,23px);line-height:1.35}
+.Y .tsP{display:flex;gap:8px}.Y .tsP input{min-width:0;flex:1}
+@media (max-width:820px){.Y .tsE{grid-template-columns:1fr;overflow:auto;align-content:start}.Y .tsE .ts{--ts:min(100%,56dvh)}.Y .tsY .sn{font-size:44px}}
+/* Yarışma başlat: iki tür */
+.Y .turS{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.Y .turS button{display:flex;align-items:center;gap:14px;text-align:left;border:4px solid transparent;border-radius:20px;padding:14px 18px;background:rgba(255,255,255,.16);color:var(--bz);cursor:pointer;font:700 15px/1.3 var(--body)}
+.Y .turS button>span{font-size:38px;line-height:1}.Y .turS b{display:block;font:800 23px/1.15 var(--disp)}
+.Y .turS button[aria-pressed=true]{background:var(--bz);color:var(--ink);border-color:#F4C24E}
+.Y .turS button:focus-visible{outline:4px solid #F2B632;outline-offset:2px}
+.Y .tsH{display:inline-grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:#FBEFD2;border:2px solid #C99A3B;color:#4A3410;font:800 16px var(--disp)}
+.Y .pkart .klist .kSec input[type=radio]{width:22px;height:22px;flex:none;margin:0;padding:0;accent-color:var(--bg1)}
+.Y.tsZ .bil span{background:#FFFDF7;color:#3B2A12}
+.Y .tsQ .kSoru{align-items:flex-start}.Y .tsQ .kSoru b{color:#14683F}
+@media (max-width:599px){.Y .turS button{flex-direction:column;align-items:flex-start;gap:6px;padding:12px}.Y .turS b{font-size:19px}.Y .turS small{display:none}}
+@media (prefers-reduced-motion:reduce){.ts .bn.on,.ts .sac{animation:none}}`;
+{ const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
+
+const HARF = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ';
+const DUZ = { 'Â': 'A', 'Î': 'İ', 'Û': 'U' };
+const harf = (cevap) => { const h = String(cevap || '').trim().charAt(0).toLocaleUpperCase('tr'); return DUZ[h] || h; };
+const cevaplar = (d) => String(d || '').split('/').map((x) => x.trim()).filter(Boolean);
+/* yazılanı sadeleştir: büyük küçük harf, şapka, kesme, Türkçe harf farkı ve hitap sözleri önemsiz */
+function duz(v) {
+  return String(v || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’‘`´ʿʾ]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(hazreti|hazret i|hz)\s+/, '').replace(/\s+(suresi|sure|sure i)$/, '');
+}
+function uzak(a, b) { // iki yazılış arasındaki harf farkı
+  let s = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const y = [i]; for (let j = 1; j <= b.length; j++) y[j] = Math.min(s[j] + 1, y[j - 1] + 1, s[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); s = y; }
+  return s[b.length];
+}
+function yakin(a, b) {
+  if (a === b) return true;
+  if (!a || a[0] !== b[0]) return false;
+  const n = b.length; return uzak(a, b) <= (n >= 8 ? 2 : n >= 4 ? 1 : 0);
+}
+/* doğru mu: küçük yazım yanlışı kabul; "Osman bin Affan" gibi fazlası yazılmışsa ilk kelime yeter */
+const ses = (v) => duz(v).replace(/d/g, 't').replace(/b/g, 'p').replace(/([a-z])\1+/g, '$1'); // şehid / şehit, Rab / Rap, hac / hacc aynı sayılır
+/* yasak: küçük yazım farkıyla karışabilecek başka cevaplar (Fâtiha sorulurken Fâtıma) */
+function uyar(yazilan, kabul, yasak = []) {
+  const y = ses(yazilan); if (!y) return false;
+  if (kabul.some((k) => ses(k) === y)) return true;
+  if (yasak.some((k) => ses(k) === y)) return false;
+  const w = duz(yazilan); return kabul.some((k) => { const d = duz(k); return yakin(w.replace(/ /g, ''), d.replace(/ /g, '')) || (!d.includes(' ') && w.includes(' ') && yakin(w.split(' ')[0], d)); });
+}
+/* imame ve püskül: uzun imame, küçük boncuk, altın bağ ve tel tel saçak */
+const PUSKUL = `<path class="ip" d="M200 364V408"/>
+    <g stroke="#8A5A10" stroke-width="1.3" stroke-linejoin="round"><path d="M196 349h8l1.5 5c5 4 7 10 6.5 16c-.5 7-4 12-6 17h-12c-2-5-5.5-10-6-17c-.5-6 1.5-12 6.5-16z" fill="#F4C24E"/><path d="M192.5 356.5h15M193 385h14" fill="none"/><path d="M194 387h12v4h-12z" fill="#FFFDF7"/><circle cx="200" cy="397" r="5" fill="#FFFDF7"/></g>
+    <path d="M195.5 366c-.8 5 .4 10 2.3 14" fill="none" stroke="#FFF3CC" stroke-width="2.2" stroke-linecap="round"/>
+    <g class="sac"><path d="M191.9 416C188.0 428 180.8 440 181.2 451.5Q184.2 454.1 187.3 451.5C186.9 440 192.5 428 195.3 416zM196.2 416C194.5 428 191.2 440 191.7 453.5Q194.8 456.1 197.8 453.5C197.4 440 199.0 428 199.6 416zM200.4 416C201.0 428 201.8 440 202.2 453.5Q205.2 456.1 208.3 453.5C207.9 440 205.5 428 203.8 416zM204.7 416C207.5 428 212.2 440 212.7 451.5Q215.8 454.1 218.8 451.5C218.4 440 212.0 428 208.1 416z" fill="#8E1B0B"/><path d="M189.8 416C184.7 428 175.5 440 175.9 453.0Q179.0 455.6 182.1 453.0C181.7 440 189.3 428 193.2 416zM194.1 416C191.2 428 186.0 440 186.4 455.0Q189.5 457.6 192.6 455.0C192.2 440 195.8 428 197.4 416zM198.3 416C197.7 428 196.5 440 196.9 457.0Q200.0 459.6 203.1 457.0C202.7 440 202.3 428 201.7 416zM202.6 416C204.2 428 207.0 440 207.4 455.0Q210.5 457.6 213.6 455.0C213.2 440 208.8 428 205.9 416zM206.8 416C210.7 428 217.5 440 217.9 453.0Q221.0 455.6 224.1 453.0C223.7 440 215.3 428 210.2 416z" fill="#D33A22"/><path d="M189 416c-1-9 4-14 11-14s12 5 11 14z" fill="#C42812"/><rect x="187.5" y="411.5" width="25" height="7" rx="3.5" fill="#F4C24E" stroke="#8A5A10" stroke-width="1.2"/></g>`;
+/* çember: h harfler, d durum harfleri (d doğru, y yanlış, p pas, b boş, - sorulmadı), on sıradaki */
+function halka(h, d, on, ic, kalan) {
+  const n = h.length, bos = 30, R = 168, X = 200, Y = 196, ac = (i) => ((90 + bos / 2 + (n > 1 ? (i * (360 - bos)) / (n - 1) : 165)) * Math.PI) / 180;
+  const r = Math.min(19, n > 1 ? R * Math.sin((((360 - bos) / (n - 1)) * Math.PI) / 360) * 0.95 : 19);
+  return `<div class="ts"><svg viewBox="0 0 400 462" aria-hidden="true"><circle class="ip" cx="${X}" cy="${Y}" r="${R}"/>
+    ${PUSKUL}
+    ${kalan == null ? '' : `<circle class="yer" cx="${X}" cy="${Y}" r="137"/><circle class="yay" pathLength="100" cx="${X}" cy="${Y}" r="137" style="stroke-dashoffset:${100 - kalan}"/>`}
+    ${h.map((x, i) => `<g class="bn ${'dypb'.includes(d[i]) ? d[i] : ''} ${i === on ? 'on' : ''}"><circle cx="${(X + R * Math.cos(ac(i))).toFixed(1)}" cy="${(Y + R * Math.sin(ac(i))).toFixed(1)}" r="${r.toFixed(1)}"/><text x="${(X + R * Math.cos(ac(i))).toFixed(1)}" y="${(Y + R * Math.sin(ac(i)) + 1).toFixed(1)}">${esc(x)}</text></g>`).join('')}</svg><div class="ic">${ic || ''}</div></div>`;
+}
+const soruIc = (h, s) => { const n = String(s).length; return `<div class="h">${esc(h)}</div><div class="s" style="--f:${n <= 60 ? 5.8 : n <= 95 ? 5.1 : n <= 130 ? 4.6 : 4.1}cqw">${esc(s)}</div>`; };
+const cevapIc = (c, alt) => `<div class="c ${String(c).length > 9 ? 'uz' : ''}">${esc(c)}</div>${alt ? `<small>${esc(alt)}</small>` : ''}`;
+function yay(oran) { const e = document.querySelector('.ts .yay'); if (e) { e.style.strokeDashoffset = 100 - 100 * Math.max(0, oran); e.classList.toggle('az', oran < 0.25); } }
+const mu = (ad) => String(ad || '').startsWith('📿');
+const adi = (ad) => String(ad || '').replace(/^📿\s*/, '');
+return { HARF, harf, cevaplar, uyar, halka, soruIc, cevapIc, yay, mu, adi };
+})();

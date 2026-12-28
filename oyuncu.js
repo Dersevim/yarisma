@@ -10,12 +10,13 @@ function kayitliOku() { try { return JSON.parse(localStorage.getItem(BEN_KEY) ||
 function kayitliYaz() { try { localStorage.setItem(BEN_KEY, JSON.stringify(ben)); } catch (e) {} }
 let tkm = null; // takım yarışması: {i: takımım, ad: [[ad, simge, renk]], p: [[puan, sıra, kazanç, bonus, kişi]]}
 const tkBen = () => (tkm && tkm.ad[tkm.i]) || null;
-function arkaplan(c) { const t = tkBen(); APP.className = 'O ' + (c || (t ? 'tk' : '')); if (t) APP.style.setProperty('--tk', t[2]); }
+function arkaplan(c) { const t = tkBen(); APP.className = 'O ' + (c || (tsM ? 'tsZ' : t ? 'tk' : '')); if (t) APP.style.setProperty('--tk', t[2]); }
 
+let tsM = false; // Pasaparola oynanıyor: zemin krem
 /* 2) Kanala bağlan ve katıl */
 function baglan() {
   if (ch) ch.kapat();
-  hostGordu = false;
+  hostGordu = false; tsM = false; Kamera.tel.bitir();
   bekle('Yarışmaya bağlanılıyor...');
   ch = kanal(ben.kod, mesaj, (st) => {
     $('#conn').hidden = st === 'SUBSCRIBED';
@@ -37,19 +38,24 @@ function bekle(m, alt) { arkaplan(); E.innerHTML = `<div class="spin"></div><h2>
 function mesaj(m) {
   if (!ch) return;
   if (m.t === 'adin' && m.id === ben.id) { hostGordu = true; ben.ad = m.ad; if (m.ogr) ben.ogr = m.ogr; kayitliYaz(); ustBar(); if (m.sec) adSec(m.sec); else if (secimde) { secimde = false; sonDurum = null; bekle('Hazırsın!', 'Yarışma birazdan başlıyor.'); } return; }
-  if (m.t === 'red' && m.id === ben.id) { hostGordu = true; ch.kapat(); ch = null; Giris.goster(m.neden); return; }
+  if (m.t === 'red' && m.id === ben.id) { hostGordu = true; Kamera.tel.bitir(); ch.kapat(); ch = null; Giris.goster(m.neden); return; }
   if (m.t === 'al' && m.id === ben.id && m.qi === qiAktif) { clearInterval(gonderTimer); gonderTimer = null; return; }
+  if (m.t === 'kam') { Kamera.tel.mesaj(m); return; }
   if (m.t === 'kim') { katil(); return; } // sunucu yeniden açıldı
   if (m.t !== 'st') return;
   const oyuncu = m.oy && m.oy.some((o) => o[0] === ben.id);
   if (m.oy && !oyuncu) { katil(); return; } // listede yoksak yeniden katıl
   hostGordu = true;
+  Kamera.tel.hazir(ben.id, (x) => ch && ch.gonder(x), !!(m.ts && m.ts.kam) && m.ph !== 'son');
+  tsM = !!m.ts;
   tkm = m.takim && m.takim.kim[ben.id] != null ? { i: m.takim.kim[ben.id], ad: m.takim.ad, p: m.takim.p } : null;
-  const anahtar = m.ph + ':' + (m.qi ?? '') + (m.ph === 'lobi' && tkm ? ':' + tkm.i : ''); // lobide takımı değişen telefon yenilenir
+  const anahtar = m.ph + ':' + (m.qi ?? '') + (m.ph === 'lobi' && tkm ? ':' + tkm.i : '') + (m.ts ? ':' + m.ts.tur + (m.ph === 'cevap' && m.ts.acik ? 'a' : '') : ''); // lobide takımı değişen telefon yenilenir
   if (sonDurum === anahtar && m.ph !== 'soru') return;
   const yeni = sonDurum !== anahtar; sonDurum = anahtar;
   if (m.sonuc && m.sonuc[ben.id]) toplam = m.sonuc[ben.id][2];
   ustBar();
+  if (m.ts && m.ph === 'soru') { if (yeni) tsSoru(m); else bitis = Date.now() + m.kalan; return; }
+  if (m.ts && m.ph === 'cevap') return tsCevap(m);
   if (m.ph === 'lobi') { if (!secimde) lobi(m); }
   else if (m.ph === 'hazir') hazir(m);
   else if (m.ph === 'oku') { if (yeni) oku(m); }
@@ -76,7 +82,7 @@ function adSec(liste) {
 }
 function hazir(m) {
   arkaplan(); clearInterval(sayac);
-  E.innerHTML = `<span class="pill">Soru ${m.qi + 1} / ${m.qn}</span>${m.konu ? `<p>${esc(m.konu)}</p>` : ''}${m.cift ? '<div class="cift pop">Son soru! Puanlar ×2</div>' : ''}<div class="geri nab" id="geri">3</div><h2>Hazır ol!</h2>${tkBen() ? `<p>${tkBen()[1]} ${esc(tkBen()[0])} takımı için oynuyorsun</p>` : ''}`;
+  E.innerHTML = `<span class="pill">${m.ts ? `📿 ${m.ts.tur > 1 ? '2. tur' : 'Pasaparola'}` : `Soru ${m.qi + 1} / ${m.qn}`}</span>${m.ts ? `<p>${m.ts.tur > 1 ? `Pas geçilen ${m.ts.kn} harf yeniden soruluyor` : `${esc(m.ts.ad)}, ${m.ts.kn} harf`}</p>` : m.konu ? `<p>${esc(m.konu)}</p>` : ''}${m.cift ? '<div class="cift pop">Son soru! Puanlar ×2</div>' : ''}<div class="geri nab" id="geri">3</div><h2>Hazır ol!</h2>${tkBen() ? `<p>${tkBen()[1]} ${esc(tkBen()[0])} takımı için oynuyorsun</p>` : ''}`;
   let n = 3; sayac = setInterval(() => { n--; const g = $('#geri'); if (!g || n <= 0) return clearInterval(sayac); g.textContent = n; g.classList.remove('nab'); void g.offsetWidth; g.classList.add('nab'); }, 1000);
 }
 function oku(m) {
@@ -126,6 +132,48 @@ function cevap(m) {
     E.innerHTML = `${karakter('sari', 'uzgun', 'Üzülme, birlikte öğreniyoruz')}<h1>Bu sefer olmadı</h1><p>Doğru cevap:</p><div class="pill">${SIK[m.dogru].s} ${esc(m.dogruMetin)}</div>${aciklama(m)}<p>Bir sonrakinde yaparsın!</p>`;
   }
 }
+/* Pasaparola: soru tesbihin ortasında, cevap yazılır; taneler kişinin kendi sonucuna göre renklenir */
+const tsBen = (m) => (m.ts.d && m.ts.d[ben.id]) || '-'.repeat(m.ts.h.length);
+function tsBoy() { // klavye açılınca tesbih ve yazı kutusu birlikte görünsün
+  const t = E && E.querySelector('.ts'); if (!t || !E.querySelector('.tsF')) return document.documentElement.classList.remove('dar'); const v = window.visualViewport;
+  const h = v ? v.height : innerHeight, dar = h < 560; document.documentElement.classList.toggle('dar', dar);
+  t.style.setProperty('--ts', `min(100%, 520px, ${Math.max(200, Math.round((h - (dar ? 138 : 186)) * 0.866))}px)`);
+}
+if (window.visualViewport) visualViewport.addEventListener('resize', tsBoy);
+function tsSoru(m) {
+  arkaplan(); secim = null; qiAktif = m.qi; clearInterval(gonderTimer); clearInterval(sayac); bitis = Date.now() + m.kalan;
+  const top = Math.max(m.kalan, 1000), d = tsBen(m), h = m.ts.h[m.qi], hak = !'dy'.includes(d[m.qi]);
+  E.innerHTML = `<div class="tsU"><span class="pill">${m.ts.tur > 1 ? '2. tur, ' : ''}${m.ts.k + 1} / ${m.ts.kn}</span><span class="timer" id="tm"></span></div>
+  ${Tesbih.halka(m.ts.h, d, m.qi, Tesbih.soruIc(h, m.soru), 100)}
+  ${hak ? `<form class="tsF ${m.ts.pas ? '' : 'pasYok'}" id="tsF" autocomplete="off">${m.ts.pas ? '<button type="button" class="pas" id="tsPas">Pas</button>' : ''}<input id="tsI" aria-label="Cevabın" placeholder="${esc(h)} ile başlıyor" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="send"><button class="gon" type="submit">Gönder</button></form>` : ''}
+  <div class="tsG" id="tsG" role="status" ${hak ? 'hidden' : ''}>${hak ? '' : 'Bu harfi zaten cevapladın. Pas geçen arkadaşların deniyor.'}</div>`;
+  tsBoy();
+  const ver = (x, yazi) => {
+    if (secim !== null || Date.now() > bitis) return; secim = x; Ses.ton(700, 0.08, 'sine', 0.15); if (document.activeElement) document.activeElement.blur();
+    const msg = { t: 'cvp', id: ben.id, qi: m.qi, tur: m.ts.tur, ...x }; ch.gonder(msg); let say = 0;
+    gonderTimer = setInterval(() => { if (++say > 6 || Date.now() > bitis || !ch) return clearInterval(gonderTimer); ch.gonder(msg); }, 1200);
+    $('#tsF').hidden = true; $('#tsF').style.display = 'none'; const g = $('#tsG'); g.hidden = false; g.textContent = yazi;
+  };
+  if (hak) {
+    $('#tsF').onsubmit = (e) => { e.preventDefault(); const y = $('#tsI').value.trim(); if (y) ver({ y }, `✓ Cevabın gönderildi: ${y}`); else $('#tsI').focus(); };
+    const p = $('#tsPas'); if (p) p.onclick = () => ver({ pas: true }, 'Pas geçtin. Bu harf 2. turda yeniden gelecek.');
+    if (matchMedia('(pointer:fine)').matches) $('#tsI').focus({ preventScroll: true });
+  }
+  const tk = () => { const kl = Math.max(0, bitis - Date.now()), k = Math.ceil(kl / 1000), t = $('#tm'); if (t) t.textContent = '⏱ ' + k; Tesbih.yay(kl / top);
+    if (k <= 0) { clearInterval(sayac); const f = $('#tsF'), g = $('#tsG'); if (f && secim === null) { f.style.display = 'none'; g.hidden = false; g.textContent = 'Süre doldu.'; } } };
+  tk(); sayac = setInterval(tk, 250);
+}
+function tsCevap(m) {
+  clearInterval(sayac); clearInterval(gonderTimer); document.documentElement.classList.remove('dar');
+  const r = m.sonuc[ben.id] || [null, 0], d = tsBen(m), s = d[m.qi], c = m.dogruMetin, h = m.ts.h[m.qi];
+  const ic = m.ts.acik ? Tesbih.cevapIc(c, m.why) : `<div class="h">${esc(h)}</div><small>Cevap 2. turda açılacak</small>`;
+  let bas, alt = '';
+  if (r[0]) { arkaplan('ok'); Ses.dogru(); titret([60]); konfetiPatlat(r[5] >= 3 ? 140 : 90); bas = 'Doğru!'; alt = `<div class="pill pop">+${r[1]} puan</div>${r[5] >= 2 && m.ts.tur === 1 ? `<p>🔥 ${r[5]} doğru üst üste</p>` : ''}${m.ts.acik ? '' : '<p>Cevabı söyleme, pas geçenler 2. turda deneyecek.</p>'}`; }
+  else if (r[0] === false) { arkaplan('bad'); Ses.yanlis(); titret([120, 80, 120]); bas = 'Bu sefer olmadı'; alt = '<p>Üzülme, birlikte öğreniyoruz.</p>'; }
+  else { arkaplan(); bas = s === 'p' ? 'Bu harf sana yine gelecek' : s === 'd' ? 'Bunu zaten bilmiştin' : s === 'y' ? 'İşte doğrusu' : 'Cevap bu harfte'; if (s === 'p') alt = '<p>2. turda yarım puana yeniden sorulacak.</p>'; }
+  E.innerHTML = `<h1>${bas}</h1>${Tesbih.halka(m.ts.h, d, m.qi, ic)}${alt}`;
+  E.querySelector('.ts').style.setProperty('--ts', 'min(100%, 420px, 54dvh)');
+}
 function aciklama(m) { return m.why ? `<div class="why">💡 ${esc(m.why)}</div>` : ''; }
 function titret(d) { try { navigator.vibrate && navigator.vibrate(d); } catch (e) {} }
 function hareket(r) {
@@ -164,7 +212,7 @@ function son(m) {
   if (g) g.onclick = () => { birak(); havaiFisekDur(); Hesap.gecmis(); };
   if (k) k.onclick = () => { birak(); havaiFisekDur(); Hesap.kayit(); };
 }
-function birak() { clearInterval(sayac); clearInterval(gonderTimer); if (ch) { const c = ch; ch = null; c.kapat(); } } // kanaldan sessizce ayrıl (sonuç listesinden düşmez)
+function birak() { Kamera.tel.bitir(); clearInterval(sayac); clearInterval(gonderTimer); if (ch) { const c = ch; ch = null; c.kapat(); } } // kanaldan sessizce ayrıl (sonuç listesinden düşmez)
 
 
 /* ---------- Yarışmacı hesabı: kayıt ol, giriş yap, kayıt olmadan devam, beni hatırla, geçmişim ---------- */
@@ -448,7 +496,7 @@ window.Hesap = {
 
 window.Oyuncu = {
   kayitliOku,
-  ayril() { try { if (ch && ben) { const c = ch; ch = null; c.gonder({ t: 'ayril', id: ben.id }); setTimeout(() => c.kapat(), 100); } localStorage.removeItem(BEN_KEY); } catch (e) {} },
+  ayril() { try { Kamera.tel.bitir(); if (ch && ben) { const c = ch; ch = null; c.gonder({ t: 'ayril', id: ben.id }); setTimeout(() => c.kapat(), 100); } localStorage.removeItem(BEN_KEY); } catch (e) {} },
   basla(b) {
     Duyuru.birak();
     APP.className = 'O';
