@@ -3,22 +3,27 @@
 window.Kamera = (function () {
 const CSS = `
 .kamV{position:absolute;inset:0;z-index:0;overflow:hidden;display:none}
-.kamV video{width:100%;height:100%;object-fit:cover;object-position:50% 35%}
-.kamV.dik video{position:absolute;left:50%;transform:translateX(-50%);width:min(100%,86dvh)}
+.kamV video{width:100%;height:100%;object-fit:cover;object-position:50% 40%}
 .Y.kam .kamV{display:block}
-.Y.kam.kOrt main{justify-content:center}
-.Y.kam.kOrt .tsE{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:1.4vh}
-.Y.kam.kOrt .tsE .ts{--ts:min(100%,calc((100dvh - 236px)*.866))}
+/* harf ekranında görüntü tesbihin kutusu kadardır (--kts): yüz çemberin içinde kalır, boncuklar yüzün önüne gelmez. Soru solda, süre sağda */
+.Y.kam.kOrt{--kts:min(48vw,calc((95.6dvh - 66px)*.866))}
+.Y.kam.kOrt .kamV{inset:2.2vh auto auto 50%;transform:translateX(-50%);width:var(--kts);aspect-ratio:400/462;border-radius:26px;box-shadow:0 0 0 4px #F4C24E,0 10px 30px rgba(70,45,10,.35)}
+.Y.kam.kOrt .tsE{display:grid;grid-template-columns:minmax(0,1fr) var(--kts) minmax(0,1fr);gap:2vw;align-items:center}
+.Y.kam.kOrt .tsE .ts{--ts:var(--kts);grid-area:1/2;align-self:start}
 .Y.kam.kOrt .ts .ic{display:none}
 .Y.kam.kOrt .ts svg{filter:drop-shadow(0 2px 5px rgba(0,0,0,.45))}
 .Y.kam.kOrt .ts .ip{stroke:#F4C24E}.Y.kam.kOrt .ts .yer{stroke:rgba(255,253,247,.55)}
-.Y.kam.kOrt .tsY{position:absolute;right:0;top:50%;transform:translateY(-50%);width:min(240px,23vw);background:rgba(255,250,238,.9);border-radius:20px;padding:14px;gap:9px;max-height:100%;overflow:auto}
-.Y.kam.kOrt .tsY .sn{font-size:clamp(44px,5vw,84px)}
+.Y.kam.kOrt .tsY{grid-area:1/3;justify-self:center;width:min(100%,320px);box-sizing:border-box;background:rgba(255,253,247,.75);border-radius:20px;padding:16px;gap:11px;max-height:100%;overflow:auto}
+.Y.kam.kOrt .tsY .sn{font-size:clamp(44px,6vw,110px)}
 .kSerit{display:none}
-.Y.kam.kOrt .kSerit{display:flex;align-items:center;gap:18px;width:100%;box-sizing:border-box;min-height:96px;background:rgba(255,250,238,.95);color:#3B2A12;border-radius:20px;padding:12px 22px;text-align:left}
-.kSerit .h{font:800 54px/1 var(--disp);color:#B02A1C;flex:none}
-.kSerit .s{font-weight:800;font-size:clamp(19px,2vw,32px);line-height:1.25;text-wrap:balance}
-.kSerit .c{font:800 clamp(26px,3vw,46px)/1.05 var(--disp);color:#14683F}.kSerit small{display:block;font-weight:700;font-size:clamp(14px,1.2vw,19px)}
+.Y.kam.kOrt .kSerit{grid-area:1/1;display:flex;flex-direction:column;align-items:center;gap:1.6vh;box-sizing:border-box;width:100%;max-height:100%;overflow:auto;background:#FFFDF7;color:#3B2A12;border-radius:20px;padding:2.4vh 1.4vw;text-align:center}
+.kSerit .h{font:800 clamp(54px,6.4vw,120px)/1 var(--disp);color:#B02A1C;flex:none}
+.kSerit .s{font-weight:800;font-size:clamp(20px,2.05vw,40px);line-height:1.28;text-wrap:balance;overflow-wrap:break-word}
+.kSerit .c{font:800 clamp(26px,3vw,58px)/1.08 var(--disp);color:#14683F;overflow-wrap:anywhere}.kSerit small{display:block;font-weight:700;font-size:clamp(14px,1.3vw,24px);line-height:1.35;margin-top:.5em}
+@media (max-aspect-ratio:3/2){ /* dar ekran: soru altta şerit */
+.Y.kam.kOrt{--kts:min(58vw,calc((95.6dvh - 212px)*.866))}
+.Y.kam.kOrt .tsE{grid-template-rows:minmax(0,1fr) auto;row-gap:1.4vh}
+.Y.kam.kOrt .kSerit{grid-area:2/1/3/4;flex-direction:row;gap:18px;text-align:left;padding:12px 20px}.kSerit .h{font-size:54px}}
 .Y.kam:not(.kOrt) .kamV{inset:auto 3vw 156px auto;width:min(300px,24vw);height:auto;aspect-ratio:16/10;border-radius:18px;z-index:4;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .Y.kam:not(.kOrt):has(.lobi2) .kamV{inset:76px 3vw auto auto}
 .Y .kPan{display:flex;align-items:center;gap:8px;min-width:0;margin-left:8px;font:800 15px/1.25 var(--body)}
@@ -27,6 +32,7 @@ const CSS = `
 .Y .bar .kPan button{white-space:nowrap;padding:9px 12px;font-size:15px}.Y.tsZ .bar .kPan button.ana{background:#B02A1C;color:#FEFDFA}
 .Y .kPan select{font:800 15px var(--body);padding:6px 8px;max-width:150px}
 .Y.kam .bar{background:#EFE0BD}
+@media (max-width:1180px){.Y.kam .bar .kPan span{display:none}}
 @media (max-width:900px){.Y .bar{flex-wrap:wrap}}
 .Y .kPan button:focus-visible,.kTel button:focus-visible{outline:3px solid #0E6B75;outline-offset:2px}
 .kTel{position:fixed;z-index:30;right:10px;bottom:calc(34px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;max-width:calc(100vw - 20px);box-sizing:border-box;padding:8px 10px;border-radius:18px;background:#FFFDF7;color:#3B2A12;font:800 14px/1.3 var(--body);box-shadow:0 4px 18px rgba(0,0,0,.25)}
@@ -67,7 +73,6 @@ function hKur(gonder, adi) { // yarışma açılınca
   hBitir(); H.gonder = gonder; H.adi = adi;
   H.v = el('<div class="kamV"><video autoplay playsinline></video></div>'); APP.prepend(H.v);
   H.p = el('<div class="kPan" role="status"></div>'); APP.querySelector('.bar .sp').before(H.p);
-  const v = H.v.firstChild; v.onresize = () => H.v.classList.toggle('dik', v.videoWidth < v.videoHeight);
   hCiz();
 }
 function hCiz() {

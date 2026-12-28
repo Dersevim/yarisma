@@ -1241,8 +1241,9 @@ function sonEkrani() {
   Ses.podyum(gec); setTimeout(() => { if (G && G.ph === 'son') { Ses.fanfar(); havaiFisek({ sure: 11000, yogun: 1.3 }); } }, 6000);
 }
 /* ---------- Pasaparola (tesbih) ----------
-   G.ts: {ad, pas, tur, sira: bu turun soruları, k: sıradaki, kalan: 2. tura kalanlar, sinif: çemberin renkleri, acik: cevap açıldı mı}.
+   G.ts: {ad, pas, tur, sira: bu turun soruları, k: sıradaki, kalan: 2. tura kalanlar, sinif: çemberin renkleri, acik: cevap açıldı mı, gor: toplu yarışmada yönetici cevabı büyük ekranda gösterdi mi}.
    o.ts: oyuncunun kendi tesbihi, harf başına bir işaret (d doğru, y yanlış, p 2. tura kaldı, b boş, - sorulmadı).
+   Büyük ekranda cevap yalnız birebirde (tek yarışmacı) kendiliğinden görünür; toplu yarışmada herkes sonucunu telefonunda görür, yönetici isterse gösterir.
    1. turda pas geçen olursa cevap açılmaz; o harf 2. turda, yanıtlamamış olanlara yeniden sorulur. Puanı aynıdır, T.yarim işaretliyse yarısıdır; bonus yalnız 1. turdadır. */
 const tsD = (o) => (o.ts ||= '-'.repeat(G.sorular.length));
 const tsKoy = (o, i, x) => { const d = tsD(o); o.ts = d.slice(0, i) + x + d.slice(i + 1); };
@@ -1253,10 +1254,11 @@ const tsSonra = () => (tsKalanSira().length ? 'harf' : G.ts.tur === 1 && G.ts.ka
 const tsNerede = () => `${G.ts.tur > 1 ? '2. tur, ' : ''}${G.ts.k + 1} / ${G.ts.sira.length} harf`;
 const tsDugme = () => (tsSonra() === 'tur' ? `2. tur (${G.ts.kalan.length} harf)` : 'Sonraki harf');
 function tsYayin() { const T = G.ts; return { ad: T.ad, kam: !!T.kam, yarim: !!T.yarim, tur: T.tur, k: T.k, kn: T.sira.length, pas: !!T.pas && T.tur === 1, acik: !!T.acik, h: G.sorular.map((q) => q.h), d: Object.fromEntries(Object.entries(G.oy).map(([id, o]) => [id, tsD(o)])) }; }
-function tsTur() { const T = G.ts; T.acik = false; G.qi = T.sira[T.k]; G.ph = 'hazir'; G.cv = {}; kaydet(); Muzik.dur(); goster(); yayinla(); Ses.basla(); akisT = setTimeout(tsSoru, 3200); }
+const tsBirebir = () => Object.keys(G.oy).length < 2;
+function tsTur() { const T = G.ts; T.acik = T.gor = false; G.qi = T.sira[T.k]; G.ph = 'hazir'; G.cv = {}; kaydet(); Muzik.dur(); goster(); yayinla(); Ses.basla(); akisT = setTimeout(tsSoru, 3200); }
 function tsSoru() {
   clearTimeout(akisT); clearInterval(tick);
-  G.ts.acik = false; G.cv = {}; G.ph = 'soru'; G.qBas = Date.now() + 300; kaydet();
+  G.ts.acik = G.ts.gor = false; G.cv = {}; G.ph = 'soru'; G.qBas = Date.now() + 300; kaydet();
   goster(); yayinla(); Ses.ton(880, 0.15, 'triangle', 0.15); Muzik.cal('soru');
   const qi = G.qi, tur = G.ts.tur, q = G.sorular[qi]; // deneme oyuncuları: çoğu bilir, bazısı pas geçer
   tsHakli().filter((id) => G.oy[id].bot && !G.oy[id].ben).forEach((id) => setTimeout(() => {
@@ -1299,9 +1301,9 @@ function tsCevapla() {
   G.ist[G.qi] = { bilen: e.bilen + v.filter((c) => c.c === 0).length, cevap: e.cevap + v.length, kisi: Object.keys(G.oy).length };
   G.ph = 'cevap'; kaydet(); Muzik.dur(); Ses.gong(); goster(); yayinla();
 }
-/* yönetici beklemek istemezse: pas geçilen harfin cevabı hemen açılır, 2. tura kalmaz */
+/* yönetici cevabı büyük ekranda gösterir; pas geçen varsa harf 2. tura kalmaz, cevabı herkese açılır */
 function tsAc() {
-  const T = G.ts; if (T.acik || G.ph !== 'cevap') return;
+  const T = G.ts; if (G.ph !== 'cevap') return; T.gor = true; if (T.acik) { kaydet(); return goster(); }
   Object.values(G.oy).forEach((o) => { if (tsD(o)[G.qi] === 'p') { tsKoy(o, G.qi, 'b'); tsKayit(o, null); } });
   T.kalan = T.kalan.filter((i) => i !== G.qi); T.acik = true; T.sinif[G.qi] = tsSinif(); kaydet(); goster(); yayinla();
 }
@@ -1329,10 +1331,11 @@ function tsSoruEkrani() {
 function tsCevapEkrani() {
   const q = G.sorular[G.qi], T = G.ts, n = tsSonra(), pas = Object.values(G.oy).filter((o) => tsD(o)[G.qi] === 'p').length;
   const bilen = Object.entries(G.cv).filter(([, c]) => c.c === 0).sort((a, b) => a[1].ms - b[1].ms).map(([id]) => G.oy[id]).filter(Boolean);
-  E.innerHTML = `<div class="tsE">${Tesbih.halka(G.sorular.map((x) => x.h), T.sinif, G.qi, T.acik ? `${Tesbih.cevapIc(q.o[0], q.why)}<small style="font-weight:700">${esc(q.t)}</small>` : `<div class="h">${esc(q.h)}</div>${Tesbih.cevapIc('Pas', 'Cevap 2. turda açılacak')}`)}${T.kam ? Kamera.host.serit(q.h, T.acik ? `<div class="c">${esc(q.o[0])}</div><small>${esc(q.why || q.t)}</small>` : '<div class="c">Pas</div><small>Cevap 2. turda açılacak</small>') : ''}
-    <div class="tsY"><span class="pill">${tsNerede()}</span><div class="tsN">${bilen.length} kişi bildi${T.acik ? '' : `<br>${pas} kişi 2. turda deneyecek`}</div>
+  const gor = T.acik && (T.gor || tsBirebir()), gizli = !gor && !tsBirebir(), bas = gizli ? 'Cevaplar alındı' : 'Pas', alt = gizli ? q.t : 'Cevap 2. turda açılacak';
+  E.innerHTML = `<div class="tsE">${Tesbih.halka(G.sorular.map((x) => x.h), T.sinif, G.qi, gor ? `${Tesbih.cevapIc(q.o[0], q.why)}<small style="font-weight:700">${esc(q.t)}</small>` : `<div class="h">${esc(q.h)}</div>${Tesbih.cevapIc(bas, alt)}`)}${T.kam ? Kamera.host.serit(q.h, gor ? `<div class="c">${esc(q.o[0])}</div><small>${esc(q.why || q.t)}</small>` : `<div class="c">${bas}</div><small>${esc(alt)}</small>`) : ''}
+    <div class="tsY"><span class="pill">${tsNerede()}</span><div class="tsN">${bilen.length} kişi bildi${T.acik ? '' : `<br>${pas} kişi 2. turda deneyecek`}${gizli ? '<br><small>Herkes sonucunu telefonunda görüyor</small>' : ''}</div>
       <div class="bil">${bilen.slice(0, 10).map((o, i) => `<span class="up" style="--i:${i + 2}">${i ? '' : '⚡ '}${o.av} ${esc(o.ad)}</span>`).join('')}${bilen.length > 10 ? `<span>+${bilen.length - 10}</span>` : ''}</div>
-      ${T.acik ? '' : '<button class="btn" id="tsA">Cevabı şimdi aç</button>'}
+      ${gor ? '' : `<button class="btn" id="tsA">${T.acik ? 'Cevabı göster' : 'Cevabı şimdi aç'}</button>`}
       ${n === 'tur' ? '' : '<button class="btn" id="tsR">Sıralama</button>'}<button class="btn ana" id="il">${n === 'son' ? 'Sonuçlar 🏆' : tsDugme()}</button></div></div>`;
   $('#il').onclick = ileri; const a = $('#tsA'), r = $('#tsR'); if (a) a.onclick = tsAc; if (r) r.onclick = tsSira;
 }
