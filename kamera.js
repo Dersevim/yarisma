@@ -33,6 +33,9 @@ const CSS = `
 .kTel video{width:64px;height:64px;border-radius:12px;object-fit:cover;transform:scaleX(-1);background:#000;flex:none}
 .kTel button{font:800 15px var(--body);border:0;border-radius:12px;padding:11px 14px;cursor:pointer;background:#B02A1C;color:#FEFDFA}
 .kTel button.sade{background:#EADBB8;color:#3B2A12}
+.kTel.yar{flex-wrap:wrap;width:min(400px,calc(100vw - 20px));max-height:70dvh;overflow:auto;padding:14px 16px;font-size:16px}
+.kTel.yar>div{flex:1 1 100%}.kTel.yar b{font-size:18px}.kTel.yar ol{margin:8px 0 4px;padding-left:22px;display:grid;gap:6px;font-weight:700}.kTel.yar small{color:#7A5B2B}
+.kTel.yar button{min-height:44px;flex:1}
 .dar .kTel{display:none}`;
 { const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
 const BUZ = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] };
@@ -40,7 +43,23 @@ const el = (h) => { const d = document.createElement('div'); d.innerHTML = h; re
 const kapatAkis = (a) => a && a.getTracks().forEach((t) => t.stop());
 /* yol adayları toplanınca tek mesajda gönder: kanal mesajı az olsun */
 const topla = (pc) => new Promise((r) => { if (pc.iceGatheringState === 'complete') return r(); const b = setTimeout(r, 2500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(b); r(); } }); });
-const neden = (e) => (e && e.name === 'NotFoundError' ? 'Kamera ya da mikrofon bulunamadı.' : e && e.name === 'NotReadableError' ? 'Kamerayı başka bir uygulama kullanıyor.' : 'Kameraya izin verilmedi. Tarayıcının adres çubuğundan izin verip yeniden dene.');
+/* Kamera açılamayınca: ne oldu ve bu cihazda nereden düzelir. [başlık, [adımlar]] */
+const UA = navigator.userAgent, IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), AND = /Android/.test(UA);
+const ICTE = (IOS && !/Safari\//.test(UA)) || /FBAN|FBAV|Instagram|; wv\)/.test(UA); // sayfa başka bir uygulamanın içinde açılmış
+const TARAYICI = { CriOS: ["Chrome'u", "Chrome'da"], EdgiOS: ["Edge'i", "Edge'de"], FxiOS: ["Firefox'u", "Firefox'ta"], GSA: ["Google'ı", "Google'da"] }[(UA.match(/CriOS|EdgiOS|FxiOS|GSA/) || [])[0]]; // iPhone'da Safari dışındakiler
+const destek = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.RTCPeerConnection);
+function neden(e) {
+  const ad = (e && e.name) || '', son = 'Buraya dön, sayfayı yenile, "Kameramı aç"a bas. Telefon sorarsa izin ver.';
+  if (ICTE) return ['Kamera bu pencerede açılamıyor.', ['Sayfa başka bir uygulamanın içinde açılmış.', `Site adresini ${IOS ? "Safari'de ya da Chrome'da" : "Chrome'da"} aç, aynı kodla gir.`]];
+  if (ad === 'destekYok') return ['Bu tarayıcı kamerayı açamıyor.', [`Siteyi ${IOS ? "Safari'de ya da Chrome'da" : "Chrome'da"} aç, aynı kodla gir.`]];
+  if (ad === 'NotFoundError' || ad === 'OverconstrainedError') return ['Bu cihazda kamera bulunamadı.', []];
+  if (ad !== 'NotAllowedError' && ad !== 'SecurityError') return ['Kamera şu an açılamadı.', ['Kamerayı kullanan başka bir uygulama ya da görüşme varsa kapat.', '"Yeniden dene"ye bas.']];
+  if (window.top !== window) return ['Kamera bu çerçevenin içinde açılamıyor.', ['Yarışmaya sitenin kendi adresinden, aynı kodla gir.']];
+  if (TARAYICI) return ['Kameraya izin verilmemiş.', [`iPhone'un Ayarlar uygulamasını aç, Uygulamalar'dan ${TARAYICI[0]} seç.`, 'Kamera ve Mikrofon düğmelerini aç.', son, `Olmazsa ${TARAYICI[1]} adres çubuğundaki simgeye dokun, bu sitenin kamera ve mikrofon iznini aç.`]];
+  if (IOS) return ['Kameraya izin verilmemiş.', ["Safari'de adres çubuğundaki sayfa simgesine (aA) dokun, Web Sitesi Ayarları'nı seç.", "Kamera ve Mikrofon için İzin Ver'i seç.", son, "Olmazsa iPhone'un Ayarlar uygulamasında Uygulamalar'dan Safari'yi seç, Kamera ve Mikrofon'u \"Sor\" yap."]];
+  if (AND) return ['Kameraya izin verilmemiş.', ['Adres çubuğunun solundaki simgeye dokun, İzinler bölümünü aç.', "Kamera ve Mikrofon'a izin ver.", son]];
+  return ['Kameraya izin verilmemiş.', ['Adres çubuğundaki kamera ya da ayar simgesine tıkla.', "Kamera ve Mikrofon'a izin ver.", '"Yeniden dene"ye bas.']];
+}
 
 /* ---------- yönetici ekranı ---------- */
 const H = { ist: new Map(), id: null, no: 0, pc: null, mik: null, akis: null, kaynak: null, v: null, p: null, gonder: null, adi: null, sus: false, dur: '' };
@@ -72,7 +91,7 @@ function hCiz() {
 function hGoster(akis, kaynak) { H.akis = akis; H.kaynak = kaynak; const v = H.v.firstChild; v.muted = false; v.srcObject = akis; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); hCiz(); }); hCiz(); }
 async function hAl(id) {
   hKapat(true, id); H.id = id; const no = ++H.no; H.dur = '📹 Bağlanıyor...'; hCiz();
-  try { if (!H.mik) H.mik = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { H.mik = null; } // mikrofon yoksa yalnız izlenir
+  Ses.tur(true); try { if (!H.mik) H.mik = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { H.mik = null; } // mikrofon yoksa yalnız izlenir
   if (no !== H.no) { if (!H.id) { kapatAkis(H.mik); H.mik = null; } return; }
   const pc = (H.pc = new RTCPeerConnection(BUZ)), ak = new MediaStream(); let kop = null;
   if (H.mik) { H.mik.getAudioTracks().forEach((t) => { t.enabled = !H.sus; pc.addTrack(t, H.mik); }); } else pc.addTransceiver('audio', { direction: 'recvonly' });
@@ -95,7 +114,7 @@ function hKapat(degis, kalan) {
   if (H.id && H.id !== kalan) { H.gonder({ t: 'kam', is: 'bitti', kime: H.id }); H.ist.delete(H.id); } // yarışmacının kamerası da kapanır
   H.no++; if (H.pc) { const p = H.pc; H.pc = null; p.close(); } if (H.kaynak === 'pencere') kapatAkis(H.akis);
   H.id = H.akis = H.kaynak = null; H.dur = ''; if (H.v) H.v.firstChild.srcObject = null;
-  if (!degis) { kapatAkis(H.mik); H.mik = null; hCiz(); }
+  if (!degis) { if (H.mik) Ses.tur(false); kapatAkis(H.mik); H.mik = null; hCiz(); }
 }
 async function hMesaj(m) {
   if (!H.p) return;
@@ -107,28 +126,42 @@ function hBitir() { if (H.p) { hKapat(); H.p.remove(); H.v.remove(); } H.p = H.v
 const serit = (h, ic) => `<div class="kSerit"><div class="h">${esc(h)}</div><div>${ic}</div></div>`;
 
 /* ---------- yarışmacı ---------- */
-const O = { k: null, akis: null, pc: null, ses: null, id: null, gonder: null, t: null, dur: '', yok: false };
+const O = { k: null, akis: null, pc: null, ses: null, id: null, gonder: null, t: null, dur: null, sessiz: false };
 function oHazir(id, gonder, acik) { // her durum mesajında çağrılır
   O.gonder = gonder; O.id = id;
   if (!acik) return oBitir(); if (O.k) return;
-  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.RTCPeerConnection)) return;
   O.k = el('<div class="kTel" role="status"></div>'); document.body.append(O.k); oCiz();
 }
 function oCiz() {
-  if (!O.k) return; O.k.textContent = '';
+  if (!O.k) return; O.k.textContent = ''; O.k.classList.toggle('yar', !O.akis && !!O.dur);
   const dug = (m, f, c) => { const b = document.createElement('button'); b.textContent = m; if (c) b.className = c; b.onclick = f; O.k.append(b); };
   const yaz = (m) => { const s = document.createElement('span'); s.textContent = m; O.k.append(s); };
   if (O.akis) {
     const v = document.createElement('video'); v.muted = true; v.autoplay = true; v.playsInline = true; v.srcObject = O.akis; O.k.append(v);
-    yaz(O.pc && O.pc.connectionState === 'connected' ? '🔴 Büyük ekranda görünüyorsun, sesin de gidiyor' : 'Kameran açık, öğretmenin seni ekrana alacak'); dug('Kapat', () => oKapat(true), 'sade');
-  } else { if (O.dur) yaz(O.dur); dug('📹 Kameramı aç', oAc); }
+    yaz(O.pc && O.pc.connectionState === 'connected' ? `🔴 Büyük ekranda görünüyorsun, ${O.sessiz ? 'mikrofonun kapalı' : 'sesin de gidiyor'}` : `Kameran açık${O.sessiz ? ', mikrofonun kapalı' : ''}. Öğretmenin seni ekrana alacak`); dug('Kapat', () => oKapat(true), 'sade');
+  } else if (O.dur) {
+    const [baslik, adim, ad] = O.dur, d = document.createElement('div'), b = document.createElement('b'); b.textContent = baslik; d.append(b);
+    if (adim.length) { const l = document.createElement('ol'); adim.forEach((x) => { const li = document.createElement('li'); li.textContent = x; l.append(li); }); d.append(l); }
+    if (ad) { const k = document.createElement('small'); k.textContent = `Hata: ${ad}`; d.append(k); }
+    O.k.append(d); dug('Yeniden dene', oAc); dug('Kapat', () => { O.dur = null; oCiz(); }, 'sade');
+  } else dug('📹 Kameramı aç', oAc);
 }
+/* Önce yalnız kamera, sonra mikrofon istenir: iPhone'da ikisi birlikte istenince mikrofonun engeli kamerayı da reddettirir.
+   Kamera isteği basışın içinde, araya hiçbir bekleme girmeden yapılmalı; yoksa iPhone soruyu çıkarmadan reddeder. */
 async function oAc() {
-  try { O.akis = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: { echoCancellation: true, noiseSuppression: true } }); }
-  catch (e) { O.dur = neden(e); return oCiz(); }
-  if (!O.k) { kapatAkis(O.akis); O.akis = null; return; }
-  O.dur = ''; oCiz(); iste(); clearInterval(O.t); O.t = setInterval(() => { if (O.akis && !(O.pc && O.pc.connectionState === 'connected')) iste(); }, 4000);
+  let akis; O.sessiz = false; Ses.tur(true);
+  try {
+    if (!destek()) throw { name: 'destekYok' };
+    akis = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } } });
+  } catch (e) { console.warn('kamera', e); Ses.tur(false); O.dur = [...neden(e), `${(e && e.name) || e}, ${await izinler()}`]; return oCiz(); }
+  if (!O.k) { Ses.tur(false); return kapatAkis(akis); }
+  O.akis = akis; O.dur = null; oCiz();
+  try { const m = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); if (O.akis !== akis) return kapatAkis(m); m.getAudioTracks().forEach((t) => akis.addTrack(t)); }
+  catch (e) { console.warn('mikrofon', e); if (O.akis !== akis) return; O.sessiz = true; }
+  oCiz(); iste(); clearInterval(O.t); O.t = setInterval(() => { if (O.akis && !(O.pc && O.pc.connectionState === 'connected')) iste(); }, 4000);
 }
+/* hata satırına eklenir: tarayıcının bu site için tuttuğu izinler */
+const izinler = async () => (await Promise.all([['kamera', 'camera'], ['mikrofon', 'microphone']].map(async ([ad, n]) => { try { return `${ad}: ${{ granted: 'açık', denied: 'kapalı', prompt: 'sorulacak' }[(await navigator.permissions.query({ name: n })).state]}`; } catch (e) { return `${ad}: bilinmiyor`; } }))).join(', ');
 const iste = () => O.gonder && O.gonder({ t: 'kam', is: 'iste', id: O.id });
 async function oMesaj(m) {
   if (m.kime !== O.id || !O.akis) return;
@@ -141,8 +174,8 @@ async function oMesaj(m) {
   await pc.setRemoteDescription({ type: 'offer', sdp: String(m.sdp) }); await pc.setLocalDescription(await pc.createAnswer()); await topla(pc);
   if (O.pc === pc) O.gonder({ t: 'kam', is: 'cevap', id: O.id, no: m.no, sdp: pc.localDescription.sdp });
 }
-function oKapat(ben) { clearInterval(O.t); if (ben && O.gonder) O.gonder({ t: 'kam', is: 'kapa', id: O.id }); if (O.pc) { O.pc.close(); O.pc = null; } kapatAkis(O.akis); O.akis = null; if (O.ses) O.ses.srcObject = null; oCiz(); }
-function oBitir() { if (!O.k) return; oKapat(); O.k.remove(); O.k = null; O.dur = ''; }
+function oKapat(ben) { clearInterval(O.t); if (ben && O.gonder) O.gonder({ t: 'kam', is: 'kapa', id: O.id }); if (O.pc) { O.pc.close(); O.pc = null; } if (O.akis) Ses.tur(false); kapatAkis(O.akis); O.akis = null; if (O.ses) O.ses.srcObject = null; oCiz(); }
+function oBitir() { if (!O.k) return; oKapat(); O.k.remove(); O.k = null; O.dur = null; }
 
 return { host: { kur: hKur, mesaj: hMesaj, bitir: hBitir, serit, ciz: hCiz }, tel: { hazir: oHazir, mesaj: oMesaj, bitir: oBitir } };
 })();

@@ -133,6 +133,9 @@ body{font-family:var(--body);color:var(--bz);background:linear-gradient(160deg,v
 .Y .bar{position:relative;z-index:2;display:flex;align-items:center;gap:10px;padding:8px 16px;background:rgba(0,0,0,.18)}
 .Y .bar button,.Y .btn{font:800 16px var(--body);border:0;border-radius:12px;padding:10px 16px;cursor:pointer;background:rgba(255,255,255,.18);color:var(--bz)}
 .Y .bar .sp{flex:1}
+.Y .bar #sesB{flex:none;width:48px;height:48px;padding:0;border-radius:50%;font-size:23px;line-height:1}
+.Y .bar #sesB.kapali{background:#B02A1C}
+.Y .bar #sesB:focus-visible{outline:3px solid #F2B632;outline-offset:2px}
 .Y .btn.ana{background:var(--bz);color:var(--ink);font:800 clamp(18px,1.6vw,26px) var(--disp);padding:12px 28px;border-radius:16px;box-shadow:0 6px 0 rgba(0,0,0,.2)}
 .Y .btn.ana:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.2)}
 .Y .btn.ana:disabled{opacity:.5}
@@ -634,7 +637,7 @@ input:focus-visible{outline:none}
 .O .o.sec{box-shadow:0 0 0 5px #fff,0 10px 24px rgba(0,0,0,.3)}
 /* yönetici kontrast */
 .Y .tbtn.bos{background:#357A55}
-.Y .tbtn.bos b{color:var(--bz)}
+.Y .tbtn.bos b{color:#2A6145}
 #bekBtn{background:#B8250F}
 .Y .bg{display:none} /* dekor halkalar: çini deseni yeterli */
 .Y .bar .tac,.Y .tbtn,.Y .sonucb .btn2.aktif{background:#9C6600}
@@ -922,15 +925,15 @@ input:focus-visible{outline:none}
 <div id="app"></div>
 <script src="../supabase.js?v=8816af04"></script>
 <script src="../qr.js?v=79ec86f8"></script>
-<script src="../ortak.js?v=7525dc90"></script>
+<script src="../ortak.js?v=d7c039c3"></script>
 <script>const APP = document.getElementById('app'); const MOD = 'yonetici'; const KOK = '../';</script>
-<script src="../tesbih.js?v=6d01f82f"></script>
-<script src="../kamera.js?v=2679b898"></script>
+<script src="../tesbih.js?v=c5fd2093"></script>
+<script src="../kamera.js?v=b95a38a0"></script>
 <script src="../yanlis.js?v=45a6b41f"></script>
 <script src="../sayfalar.js?v=fc86e644"></script>
 <script src="../kitap.js?v=5a1a0d14"></script>
 <script src="../oyuncu.js?v=0e4f32bb"></script>
-<script src="../yonetici.js?v=5154cad3"></script>
+<script src="../yonetici.js?v=8b17d9ae"></script>
 <script>
 /* Giriş: herkes ana adresten girer; yönetici bilgileri tanınırsa /yonetici açılır */
 const LOGO = `<div class="logo" aria-hidden="true"><img src="${KOK}logo.png" alt=""></div>`;

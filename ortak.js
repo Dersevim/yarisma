@@ -32,20 +32,23 @@ function kanal(kod, onMsg, onDurum) {
 
 /* Ses: WebAudio ile basit tonlar, dosya yok */
 const Ses = {
-  ac: true, ctx: null,
+  ac: true, ctx: null, ana: null, // ana: bütün sesler buradan geçer, kapatınca çalmakta olan da susar
   _c() {
-    if (!this.ctx) { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} this.ctx = new (window.AudioContext || window.webkitAudioContext)(); }
+    if (!this.ctx) { this.tur(false); this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.ana = this.ctx.createGain(); this.ana.gain.value = this.ac ? 1 : 0; this.ana.connect(this.ctx.destination); }
     if (this.ctx.state !== 'running') { try { const p = this.ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
     return this.ctx;
   },
+  sustur(kapali) { this.ac = !kapali; if (this.ana) this.ana.gain.value = kapali ? 0 : 1; },
+  // iPhone ses oturumu: 'playback' sessiz tuşu kapalıyken de çalar ama mikrofonu yasaklar (getUserMedia hata verir); kamera ya da mikrofon açılmadan önce tur(true) çağrılır
+  tur(kayit) { try { if (navigator.audioSession) navigator.audioSession.type = kayit ? 'play-and-record' : 'playback'; } catch (e) {} },
   // dokunuşta sesi aç: iPhone ve Chrome ses çalmak için kullanıcı dokunuşu ister; uykudan/arka plandan dönünce yine kapanabilir
-  kilitAc() { try { const c = this._c(), b = c.createBuffer(1, 1, 22050), k = c.createBufferSource(); k.buffer = b; k.connect(c.destination); k.start(0); } catch (e) {} },
+  kilitAc() { try { const c = this._c(), b = c.createBuffer(1, 1, 22050), k = c.createBufferSource(); k.buffer = b; k.connect(Ses.ana); k.start(0); } catch (e) {} },
   ton(f, sure = 0.15, tip = 'sine', vol = 0.18, gecikme = 0) {
     if (!this.ac) return;
     try {
       const c = this._c(), o = c.createOscillator(), g = c.createGain(), t = c.currentTime + gecikme;
       o.type = tip; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + sure);
-      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + sure + 0.02);
+      o.connect(g); g.connect(Ses.ana); o.start(t); o.stop(t + sure + 0.02);
     } catch (e) {}
   },
   tik() { this.ton(880, 0.06, 'square', 0.06); },
@@ -59,7 +62,7 @@ const Ses = {
     try {
       const c = this._c(), o = c.createOscillator(), g = c.createGain(), t = c.currentTime + gecikme;
       o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + sure);
-      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + sure + 0.02);
+      o.connect(g); g.connect(Ses.ana); o.start(t); o.stop(t + sure + 0.02);
     } catch (e) {}
   },
   podyum([ikinci, , ucuncu]) { // üçüncü ve ikinci çıkarken kısa çan, birinciden hemen önce hafif yükselen notalar
@@ -127,12 +130,12 @@ function havaiFisek({ sure = 8000, yogun = 1 } = {}) {
   };
   const ses = (tur) => { if (!Ses.ac) return; try {
     const c = Ses._c(), t = c.currentTime;
-    if (tur === 'fiss') { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(500, t); o.frequency.exponentialRampToValueAtTime(1500, t + 0.7); g.gain.setValueAtTime(0.025, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.75); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.8); return; }
+    if (tur === 'fiss') { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(500, t); o.frequency.exponentialRampToValueAtTime(1500, t + 0.7); g.gain.setValueAtTime(0.025, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.75); o.connect(g); g.connect(Ses.ana); o.start(t); o.stop(t + 0.8); return; }
     const n = c.sampleRate * (tur === 'cit' ? 0.5 : 0.9), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = tur === 'cit' ? (Math.random() < 0.012 ? Math.random() * 2 - 1 : 0) * Math.exp(-i / n * 2) : (Math.random() * 2 - 1) * Math.exp(-i / (n / 7));
     const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
     s.buffer = b; f.type = 'lowpass'; f.frequency.value = tur === 'cit' ? 6000 : rnd(500, 900); g.gain.value = tur === 'cit' ? 0.22 : 0.3;
-    s.connect(f); f.connect(g); g.connect(c.destination); s.start(t);
+    s.connect(f); f.connect(g); g.connect(Ses.ana); s.start(t);
   } catch (e) {} };
   let sonTip = '';
   const firlat = (tip, hx = rnd(W * 0.12, W * 0.88), hy = rnd(H * 0.12, H * 0.4)) => {

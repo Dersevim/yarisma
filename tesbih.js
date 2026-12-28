@@ -64,11 +64,12 @@ const CSS = `
 .Y .turS button>span{font-size:38px;line-height:1}.Y .turS b{display:block;font:800 23px/1.15 var(--disp)}
 .Y .turS button[aria-pressed=true]{background:var(--bz);color:var(--ink);border-color:#F4C24E}
 .Y .turS button:focus-visible{outline:4px solid #F2B632;outline-offset:2px}
-.Y .tsH{display:inline-grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:#FBEFD2;border:2px solid #C99A3B;color:#4A3410;font:800 16px var(--disp)}
+.Y .tsH{font-style:normal;display:inline-grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:#FBEFD2;border:2px solid #C99A3B;color:#4A3410;font:800 16px var(--disp)}
 .Y .pkart .klist .kSec input[type=radio]{width:22px;height:22px;flex:none;margin:0;padding:0;accent-color:var(--bg1)}
 .Y.tsZ .bil span{background:#FFFDF7;color:#3B2A12}
 .Y .tsQ .kSoru{align-items:flex-start}.Y .tsQ .kSoru b{color:#14683F}
-@media (max-width:599px){.Y .turS button{flex-direction:column;align-items:flex-start;gap:6px;padding:12px}.Y .turS b{font-size:19px}.Y .turS small{display:none}}
+@media (max-width:599px){.Y .turS button{flex-direction:column;align-items:flex-start;gap:6px;padding:12px}.Y .turS b{font-size:19px}.Y .turS:not(.bnk) small{display:none}}
+.Y .bosH{color:var(--bz);font-weight:700}.Y .bosH b{letter-spacing:.12em}
 @media (prefers-reduced-motion:reduce){.ts .bn.on,.ts .sac{animation:none}}`;
 { const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
 
@@ -95,6 +96,8 @@ function yakin(a, b) {
 const ses = (v) => duz(v).replace(/d/g, 't').replace(/b/g, 'p').replace(/([a-z])\1+/g, '$1'); // şehid / şehit, Rab / Rap, hac / hacc aynı sayılır
 /* yasak: küçük yazım farkıyla karışabilecek başka cevaplar (Fâtiha sorulurken Fâtıma) */
 function uyar(yazilan, kabul, yasak = []) {
+  const ek = String(yazilan || '').trim().match(/^(?:e[lrsntzdş]|a[lrsntzdş])[-\s]+(\S.*)$/i); // er-Rahmân, el Kerîm: baştaki ek sayılmaz
+  if (ek && uyar(ek[1], kabul, yasak)) return true;
   const y = ses(yazilan); if (!y) return false;
   if (kabul.some((k) => ses(k) === y)) return true;
   if (yasak.some((k) => ses(k) === y)) return false;
