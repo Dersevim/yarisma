@@ -189,8 +189,8 @@ function konulardanSec(havuz, adet, karisik) {
 }
 /* Yarışma başlat'ın üstündeki iki tür; seçilenin yalnız kendi ayarları görünür */
 const turOku = () => { if (!PS.tur) { try { PS.tur = localStorage.getItem('yarisma-tur'); } catch (e) {} } return PS.tur === 'pas' ? 'pas' : 'bilgi'; };
-const ikiTur = (secili, alt, etiket, sinif = '') => `<div class="turS ${sinif}" role="group" aria-label="${etiket}">${[['bilgi', '🎯', 'Bilgi Yarışması'], ['pas', '📿', 'Pasaparola']].map(([k, i, a]) => `<button type="button" data-t="${k}" aria-pressed="${secili === k}"><span aria-hidden="true">${i}</span><span style="font-size:inherit;line-height:inherit"><b>${a}</b><small>${alt[k]}</small></span></button>`).join('')}</div>`;
-const turHtml = () => ikiTur(turOku(), { bilgi: 'Şıklı sorular, bireysel ya da takım', pas: 'Harf harf tesbih, cevap yazılır' }, 'Yarışma türü');
+const ikiTur = (secili, alt, etiket, sinif = '') => `<div class="turS ${sinif}" role="group" aria-label="${etiket}">${[['bilgi', '🎯', 'Bilgi Yarışması'], ['pas', '📿', 'Pasaparola']].map(([k, i, a]) => `<button type="button" data-t="${k}" aria-pressed="${secili === k}"><span aria-hidden="true">${i}</span><span style="font-size:inherit;line-height:inherit"><b>${a}</b>${alt[k] ? `<small>${alt[k]}</small>` : ''}</span></button>`).join('')}</div>`;
+const turHtml = () => ikiTur(turOku(), {}, 'Yarışma türü');
 function turBagla() { P().querySelector('.turS').onclick = (e) => { const b = e.target.closest('button'); if (!b || b.dataset.t === turOku()) return; PS.tur = b.dataset.t; try { localStorage.setItem('yarisma-tur', PS.tur); } catch (er) {} sBaslat(); const y = P().querySelector('.turS [aria-pressed=true]'); if (y) y.focus(); }; }
 const sikli = (q) => q.o.length > 1; // şıksız sorular yalnız Pasaparola'da sorulur
 function sBaslat() {
