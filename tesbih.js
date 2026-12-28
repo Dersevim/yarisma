@@ -44,6 +44,14 @@ const CSS = `
 .O .tsF button{font:800 18px var(--body);border:0;border-radius:16px;padding:12px 16px;cursor:pointer;min-height:52px}
 .O .tsF .pas{background:#F4C24E;color:#3B2A06}.O .tsF .gon{background:#FEFDFA;color:var(--ink)}
 .O .tsF.pasYok{grid-template-columns:1fr auto}
+.O .tkUst{display:flex;gap:10px;align-items:center}.O .top .cik{font:800 16px var(--body);border:0;cursor:pointer;color:inherit;min-height:40px;padding:6px 14px}
+.O .gbtn.buyuk{font-size:24px;padding:14px 34px}.O.tsZ .gbtn.ana{background:#B02A1C;color:#FEFDFA}
+.O .tkD{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.O .tkL{width:100%;max-width:560px;text-align:left}.O .tkL h2{font-size:22px;margin:4px 2px 8px}
+.O .tkL ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.O .tkL li{display:grid;grid-template-columns:36px 1fr;gap:10px;background:#FFFDF7;color:#3B2A12;border-radius:14px;padding:10px 12px;font-weight:700;font-size:16px;line-height:1.35}
+.O .tkL i{font-style:normal;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#FBEFD2;border:2px solid #C99A3B;font:800 16px var(--disp)}
+.O .tkL b{display:block;font:800 19px/1.2 var(--disp);color:#14683F;margin-top:3px}.O .tkL small{display:block;font-size:13px;opacity:.8;margin-top:2px}
 .O .tsG{background:rgba(0,0,0,.24);border-radius:16px;padding:12px 18px;font-weight:800;font-size:18px;max-width:560px}
 .dar .O .top,.dar .O .foot{display:none}.dar .O main:has(.tsF){gap:6px;padding-top:8px}
 /* büyük ekran */
@@ -77,13 +85,22 @@ const CSS = `
 
 const HARF = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ';
 const DUZ = { 'Â': 'A', 'Î': 'İ', 'Û': 'U' };
-const harf = (cevap) => { const h = String(cevap || '').trim().charAt(0).toLocaleUpperCase('tr'); return DUZ[h] || h; };
-const cevaplar = (d) => String(d || '').split('/').map((x) => x.trim()).filter(Boolean);
-/* yazılanı sadeleştir: büyük küçük harf, şapka, kesme, Türkçe harf farkı ve hitap sözleri önemsiz */
-function duz(v) {
-  return String(v || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’‘`´ʿʾ]/g, '')
-    .replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(hazreti|hazret i|hz)\s+/, '').replace(/\s+(suresi|sure|sure i)$/, '');
+const harf = (cevap) => { const h = (cevaplar(cevap)[0] || '').charAt(0).toLocaleUpperCase('tr'); return DUZ[h] || h; };
+/* "/" ile ayrılan yazılışlar. İlki tesbihte görünen cevaptır ve harfi verir; "el kerim / Kerîm", "hazreti Ali / Ali" gibi ekli yazılış başa yazılmışsa eksiz olan öne alınır */
+function cevaplar(d) {
+  const l = String(d || '').split('/').map((x) => x.trim()).filter(Boolean); if (l.length < 2) return l;
+  const k = yalin(l[0]).replace(/^(?:e[lrsntzd]|es) /, ''), i = ham(l[0]) === k ? 0 : l.findIndex((x) => ham(x) === k);
+  if (i > 0) l.unshift(l.splice(i, 1)[0]); return l;
 }
+/* yazılanı sadeleştir: büyük küçük harf, şapka, kesme ve Türkçe harf farkı önemsiz */
+const ham = (v) => String(v || '').toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’‘`´ʿʾ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const duz = (v) => ham(v).replace(/\s+(suresi|sure|sure i)$/, '');
+/* saygı ekleri: başta Hz., H.Z., Hazreti; sonda radıyallahü anh, r.a., aleyhisselâm, a.s., sallallahü aleyhi ve sellem, s.a.v., kerremallahü vecheh, celle celâlüh, hazretleri... */
+const SAYGI_BAS = /^(?:ha?z\s?i?r[ae]i?t(?:\s?[iu])?(?:\s+|$)|hazreti|h\s?z(?:\s+|(?=[a-z])|$))/;
+const SAYGI_SON = new RegExp('(?:^|\\s*)(?:' + ['ra[dz][iy]{0,3}al+ah?[a-z]*(?: teala| taala)?(?: an[a-z]*)?(?: ecmain)?', 'al[ae]y?h[iu][a-z]*(?: (?:s|ve|es|ves|(?:ve|es|ves)?s[ae]l+[a-z]*))*',
+  's[ae]l+(?:al+)?ah[a-z]*(?: teala| taala)?(?: al[ae]y?h[a-z]*)?(?: ve)?(?: (?:ve)?s[ae]l+[a-z]*)?', 'ker+emal+ah[a-z]*(?: ve[a-z]*)?', 'rahmetul+ah[a-z]*(?: al[ae]y?h[a-z]*)?', 'cel+e celal[a-z]*'].join('|')
+  + ')$|(?:^|\\s+)(?:r ?a|r ?anh[a-z]*|a ?s|s ?a ?v|s ?a ?s|k ?v|c ?c|hazretleri|efendimiz|validemiz|annemiz)$');
+const yalin = (v) => { let y = duz(v), o; do { o = y; y = y.replace(SAYGI_BAS, '').replace(SAYGI_SON, '').trim(); } while (y !== o); return y; };
 function uzak(a, b) { // iki yazılış arasındaki harf farkı
   let s = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) { const y = [i]; for (let j = 1; j <= b.length; j++) y[j] = Math.min(s[j] + 1, y[j - 1] + 1, s[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); s = y; }
@@ -94,16 +111,15 @@ function yakin(a, b) {
   if (!a || a[0] !== b[0]) return false;
   const n = b.length; return uzak(a, b) <= (n >= 8 ? 2 : n >= 4 ? 1 : 0);
 }
-/* doğru mu: küçük yazım yanlışı kabul; "Osman bin Affan" gibi fazlası yazılmışsa ilk kelime yeter */
-const ses = (v) => duz(v).replace(/d/g, 't').replace(/b/g, 'p').replace(/([a-z])\1+/g, '$1'); // şehid / şehit, Rab / Rap, hac / hacc aynı sayılır
+/* doğru mu: küçük yazım yanlışı kabul, saygı ekleri sayılmaz (yalnız ek yazılmışsa yanlış); "Osman bin Affan" gibi fazlası yazılmışsa ilk kelime yeter */
+const sesli = (v) => v.replace(/d/g, 't').replace(/b/g, 'p').replace(/([a-z])\1+/g, '$1'), ses = (v) => sesli(yalin(v)); // şehid / şehit, Rab / Rap, hac / hacc aynı sayılır
 /* yasak: küçük yazım farkıyla karışabilecek başka cevaplar (Fâtiha sorulurken Fâtıma) */
 function uyar(yazilan, kabul, yasak = []) {
   const ek = String(yazilan || '').trim().match(/^(?:e[lrsntzdş]|a[lrsntzdş])[-\s]+(\S.*)$/i); // er-Rahmân, el Kerîm: baştaki ek sayılmaz
   if (ek && uyar(ek[1], kabul, yasak)) return true;
-  const y = ses(yazilan); if (!y) return false;
-  if (kabul.some((k) => ses(k) === y)) return true;
-  if (yasak.some((k) => ses(k) === y)) return false;
-  const w = duz(yazilan); return kabul.some((k) => { const d = duz(k); return yakin(w.replace(/ /g, ''), d.replace(/ /g, '')) || (!d.includes(' ') && w.includes(' ') && yakin(w.split(' ')[0], d)); });
+  const w = yalin(yazilan), y = sesli(w), ayni = (l, v) => l.some((k) => ses(k) === v); if (!y) return false;
+  const uyuyor = (v, tek) => ayni(kabul, sesli(v)) || (!ayni(yasak, sesli(v)) && kabul.some((k) => { const d = yalin(k); return !(tek && d.includes(' ')) && yakin(v.replace(/ /g, ''), d.replace(/ /g, '')); }));
+  return uyuyor(w) || (!ayni(yasak, y) && w.includes(' ') && uyuyor(w.split(' ')[0], true));
 }
 /* imame ve püskül: uzun imame, küçük boncuk, altın bağ ve tel tel saçak */
 const PUSKUL = `<path class="ip" d="M200 364V408"/>
@@ -122,7 +138,20 @@ function halka(h, d, on, ic, kalan) {
 const soruIc = (h, s) => { const n = String(s).length; return `<div class="h">${esc(h)}</div><div class="s" style="--f:${n <= 60 ? 5.8 : n <= 95 ? 5.1 : n <= 130 ? 4.6 : 4.1}cqw">${esc(s)}</div>`; };
 const cevapIc = (c, alt) => `<div class="c ${String(c).length > 9 ? 'uz' : ''}">${esc(c)}</div>${alt ? `<small>${esc(alt)}</small>` : ''}`;
 function yay(oran) { const e = document.querySelector('.ts .yay'); if (e) { e.style.strokeDashoffset = 100 - 100 * Math.max(0, oran); e.classList.toggle('az', oran < 0.25); } }
+/* Rastgele tesbih: her harfe bütün konulardan bir soru. havuz: {id, t: soru, o: [cevap], s: konu}. Harf sırayla en az kullanılan konudan alır ki
+   her konudan soru gelsin; başka bir harfin cevabını söyleyen soru, o harfte başka soru varsa seçilmez. once: bir önceki tesbihin soruları,
+   harfte başkası varsa tekrar gelmez. Soru kimliklerini verir */
+function rastgele(havuz, once = []) {
+  const kar = (l) => l.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), sade = (v) => ` ${duz(v)} `, kel = (q) => cevaplar(q.o[0]).map((c) => sade(yalin(c)));
+  const g = new Map(), kez = {}, sec = []; havuz.forEach((q) => { const h = harf(q.o[0]); if (!g.has(h)) g.set(h, []); g.get(h).push(q); });
+  const acik = (q) => sec.some((z) => kel(z).some((k) => sade(q.t).includes(k)) || kel(q).some((k) => sade(z.t).includes(k)));
+  kar([...g.values()]).sort((a, b) => a.length - b.length).forEach((l) => {
+    const yeni = l.filter((q) => !once.includes(q.id)), x = yeni.length ? yeni : l, y = x.filter((q) => !acik(q)), q = kar(y.length ? y : x).sort((a, b) => (kez[a.s] || 0) - (kez[b.s] || 0))[0];
+    kez[q.s] = (kez[q.s] || 0) + 1; sec.push(q);
+  });
+  return sec.map((q) => q.id);
+}
 const mu = (ad) => String(ad || '').startsWith('📿');
 const adi = (ad) => String(ad || '').replace(/^📿\s*/, '');
-return { HARF, harf, cevaplar, uyar, halka, soruIc, cevapIc, yay, mu, adi };
+return { HARF, harf, cevaplar, uyar, rastgele, halka, soruIc, cevapIc, yay, mu, adi };
 })();

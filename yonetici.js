@@ -262,23 +262,10 @@ function sBaslat() {
   };
 }
 
-/* Rastgele tesbih: her harfe bütün tesbih konularından bir soru. Harf sırayla en az kullanılan konudan alır ki her konudan soru gelsin;
-   başka bir harfin cevabını söyleyen soru, o harfte başka soru varsa seçilmez. once: bir önceki tesbihin soruları, harfte başkası varsa tekrar gelmez. Soru kimliklerini verir */
-function rastgeleTesbih(havuz, once = []) {
-  const duz = (t) => ` ${norm(t).replace(/[^a-z0-9]+/g, ' ').trim()} `, kel = (q) => Tesbih.cevaplar(q.o[0]).map(duz);
-  const g = new Map(), kez = {}, sec = []; havuz.forEach((q) => { const h = Tesbih.harf(q.o[0]); if (!g.has(h)) g.set(h, []); g.get(h).push(q); });
-  const acik = (q) => sec.some((z) => kel(z).some((k) => duz(q.t).includes(k)) || kel(q).some((k) => duz(z.t).includes(k)));
-  karistir([...g.values()]).sort((a, b) => a.length - b.length).forEach((l) => {
-    const yeni = l.filter((q) => !once.includes(q.id)), t = yeni.length ? yeni : l, y = t.filter((q) => !acik(q)), q = karistir(y.length ? y : t).sort((a, b) => (kez[a.s] || 0) - (kez[b.s] || 0))[0];
-    kez[q.s] = (kez[q.s] || 0) + 1; sec.push(q);
-  });
-  return sec.map((q) => q.id);
-}
-
 /* Yarışma başlat > Pasaparola: hazır ya da rastgele tesbih, soru kutuları, harf başına süre. A.rast: rastgele tesbihin soruları (null: hazır tesbih seçili) */
 function sPas() {
   const T = Object.entries(BANK.sets).filter(([, ad]) => Tesbih.mu(ad));
-  const A = (PS.pas ||= { konu: null, rast: null, rCikan: new Set(), cikan: new Set(), acik: true, kod: '', sure: '30', pmod: '10', pas: true, yarim: false, bon: true, lst: false, kam: false });
+  const A = (PS.pas ||= { konu: null, rast: null, rCikan: new Set(), cikan: new Set(), acik: true, kod: '', sure: '30', pmod: '10', pas: true, yarim: false, bon: false, lst: false, kam: false });
   if (!A.konu || !T.some(([k]) => k === A.konu)) A.konu = T[0] ? T[0][0] : null;
   const R = !!A.rast, cikan = R ? A.rCikan : A.cikan;
   const harfli = (y) => y.map((q) => ({ q, h: Tesbih.harf(q.o[0]) })).sort((a, b) => Tesbih.HARF.indexOf(a.h) - Tesbih.HARF.indexOf(b.h));
@@ -313,7 +300,7 @@ function sPas() {
   turBagla();
   const ozet = () => { const y = secili(), e = $('#tsS'); if (e) e.textContent = `${harfler(y).length} harf, ${y.length} / ${l.length} soru seçili`; $('#err').textContent = ''; }; ozet();
   P().querySelectorAll('[name=tsb]').forEach((r) => (r.onchange = () => { A.konu = r.dataset.k; A.rast = null; sPas(); P().querySelector('[name=tsb]:checked').focus(); }));
-  if (T.length) $('#tsR').onclick = () => { A.rast = rastgeleTesbih(havuz.filter((q) => !A.cikan.has(q.id)), A.rast || []); A.rCikan.clear(); A.acik = true; sPas(); $('#tsR').focus(); };
+  if (T.length) $('#tsR').onclick = () => { A.rast = Tesbih.rastgele(havuz.filter((q) => !A.cikan.has(q.id)), A.rast || []); A.rCikan.clear(); A.acik = true; sPas(); $('#tsR').focus(); };
   P().querySelectorAll('[data-q]').forEach((c) => (c.onchange = () => { const id = isNaN(+c.dataset.q) ? c.dataset.q : +c.dataset.q; c.checked ? cikan.delete(id) : cikan.add(id); ozet(); }));
   const hepsi = (on) => { l.forEach(({ q }) => (on ? cikan.delete(q.id) : cikan.add(q.id))); P().querySelectorAll('[data-q]').forEach((c) => (c.checked = on)); ozet(); };
   if (l.length) { $('#tsHep').onclick = () => hepsi(true); $('#tsHic').onclick = () => hepsi(false); $('#tsD').addEventListener('toggle', (e) => { A.acik = e.target.open; }); }
