@@ -61,6 +61,7 @@ function mesaj(m) {
   ustBar();
   if (m.ts && m.ph === 'soru') { if (yeni) tsSoru(m); else bitis = Date.now() + m.kalan; return; }
   if (m.ts && m.ph === 'cevap') return tsCevap(m);
+  if (m.ts && m.ph === 'ozet') return tsOzet(m);
   if (m.ph === 'lobi') { if (!secimde) lobi(m); }
   else if (m.ph === 'hazir') hazir(m);
   else if (m.ph === 'oku') { if (yeni) oku(m); }
@@ -202,6 +203,12 @@ function tsCevap(m) {
   else { arkaplan(); bas = s === 'p' ? 'Bu harf sana yine gelecek' : s === 'd' ? 'Bunu zaten bilmiştin' : s === 'y' ? 'İşte doğrusu' : 'Cevap bu harfte'; if (s === 'p') alt = '<p>2. turda ' + (m.ts.yarim ? 'yarım puana ' : '') + 'yeniden sorulacak.</p>'; }
   E.innerHTML = `<h1>${bas}</h1>${Tesbih.halka(m.ts.h, d, m.qi, ic)}${alt}`;
   E.querySelector('.ts').style.setProperty('--ts', `min(100%, 420px, ${APP.querySelector('.kTel:not([hidden])') ? 'calc(54dvh - 60px)' : '54dvh'})`);
+}
+/* Son harften sonra, podyumdan önce: cevaplar büyük ekranda, telefonda kişinin kendi tesbihi */
+function tsOzet(m) {
+  clearInterval(sayac); clearInterval(gonderTimer); klvKalk(); arkaplan(); const d = tsBen(m);
+  E.innerHTML = `<h1>Tesbih tamamlandı</h1>${Tesbih.halka(m.ts.h, d, -1, `<div class="c">${[...d].filter((x) => x === 'd').length} / ${d.length}</div><small>doğru cevap</small>`)}<p>Bilinmeyen harflerin cevapları büyük ekranda. Birazdan sonuçlar gelecek.</p>`;
+  E.querySelector('.ts').style.setProperty('--ts', 'min(100%, 420px, 54dvh)');
 }
 function aciklama(m) { return m.why ? `<div class="why">💡 ${esc(m.why)}</div>` : ''; }
 function titret(d) { try { navigator.vibrate && navigator.vibrate(d); } catch (e) {} }

@@ -76,6 +76,19 @@ const CSS = `
 .Y .ts .ic .tsA{flex:none;margin-top:1.4cqw;padding:max(7px,1.7cqw) max(14px,4cqw);font-size:max(14px,3.5cqw);line-height:1.2}
 .Y .tsN{font-weight:800;font-size:clamp(16px,1.4vw,23px);line-height:1.35}
 .Y .tsP{display:flex;gap:8px}.Y .tsP input{min-width:0;flex:1}
+/* podyumdan önce cevaplar tesbihin çevresinde, harfinin yanında (yan) */
+.ts .ozE{cursor:pointer;animation:ozG .4s both;animation-delay:calc(var(--i)*70ms)}.ts .ozE:focus{outline:none}
+.ts .ozE path{fill:none;stroke:#C99A3B;stroke-width:1.6}.ts .ozE text{font:800 20px var(--disp);fill:#3B2A12;dominant-baseline:central}.ts .ozE tspan{fill:#B02A1C}
+.ts .ozE rect{fill:transparent}.ts .ozE:hover rect,.ts .ozE:focus-visible rect{fill:rgba(255,253,247,.8)}.ts .ozE[aria-pressed=true] rect{fill:#FFFDF7;stroke:#C99A3B;stroke-width:1.5}
+@keyframes ozG{from{opacity:0}}
+.Y .tsE.tsOz{position:relative;grid-template-columns:minmax(0,1fr)}.Y .tsOz .ts{--ts:min(50vw,calc((100dvh - 118px)*.866))}
+.Y .tsOz #il{position:absolute;right:0;bottom:0}
+.Y.kam.kOrt .tsOz .ts .ic.sec{display:flex;left:18%;width:64%;box-sizing:border-box;top:42.4%;transform:translateY(-50%);height:auto;max-height:46%;overflow:auto;padding:2.5cqw 3cqw;background:rgba(255,253,247,.95);border-radius:18px}
+.Y .ozL{display:none}
+/* yer yoksa (telefon, dik ekran) çevrede değil altta liste; kamera görüntüsü o adımda gizlenir */
+@media (max-width:820px),(max-aspect-ratio:1/1),(max-height:480px){.Y .tsE.tsOz,.Y.kam.kOrt .tsE.tsOz{grid-template:none;grid-template-columns:minmax(0,1fr);overflow:auto;align-content:start;gap:14px}.Y .tsOz .ozE,.Y.kam.kOrt:has(.tsOz) .kamV{display:none}.Y .tsOz .ts,.Y.kam.kOrt .tsE.tsOz .ts{--ts:min(100%,56dvh);grid-area:auto}.Y.kam.kOrt .tsE.tsOz .ts .ic{display:flex}
+.Y .tsOz #il{position:static}
+.Y .ozL{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.Y .ozL button{display:flex;align-items:center;gap:10px;min-height:44px;border:0;border-radius:12px;padding:6px 10px;background:#FFFDF7;color:#3B2A12;font:800 16px var(--body);text-align:left;cursor:pointer;overflow-wrap:anywhere}.Y .ozL button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #C99A3B}}
 @media (max-width:820px){.Y .tsE{grid-template-columns:1fr;overflow:auto;align-content:start}.Y .tsE .ts{--ts:min(100%,56dvh)}.Y .tsY .sn{font-size:44px}}
 /* Yarışma başlat: iki tür */
 .Y .turS{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -91,7 +104,7 @@ const CSS = `
 .Y .tsQ .kSoru{align-items:flex-start}.Y .tsQ .kSoru b{color:#14683F}
 @media (max-width:599px){.Y .turS button{flex-direction:column;align-items:flex-start;gap:6px;padding:12px}.Y .turS b{font-size:19px}.Y .turS:not(.bnk) small{display:none}}
 .Y .bosH{color:var(--bz);font-weight:700}.Y .bosH b{letter-spacing:.12em}
-@media (prefers-reduced-motion:reduce){.ts .bn.on,.ts .sac{animation:none}}`;
+@media (prefers-reduced-motion:reduce){.ts .bn.on,.ts .sac,.ts .ozE{animation:none}}`;
 { const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
 
 const HARF = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ';
@@ -137,14 +150,26 @@ const PUSKUL = `<path class="ip" d="M200 364V408"/>
     <g stroke="#8A5A10" stroke-width="1.3" stroke-linejoin="round"><path d="M196 349h8l1.5 5c5 4 7 10 6.5 16c-.5 7-4 12-6 17h-12c-2-5-5.5-10-6-17c-.5-6 1.5-12 6.5-16z" fill="#F4C24E"/><path d="M192.5 356.5h15M193 385h14" fill="none"/><path d="M194 387h12v4h-12z" fill="#FFFDF7"/><circle cx="200" cy="397" r="5" fill="#FFFDF7"/></g>
     <path d="M195.5 366c-.8 5 .4 10 2.3 14" fill="none" stroke="#FFF3CC" stroke-width="2.2" stroke-linecap="round"/>
     <g class="sac"><path d="M191.9 416C188.0 428 180.8 440 181.2 451.5Q184.2 454.1 187.3 451.5C186.9 440 192.5 428 195.3 416zM196.2 416C194.5 428 191.2 440 191.7 453.5Q194.8 456.1 197.8 453.5C197.4 440 199.0 428 199.6 416zM200.4 416C201.0 428 201.8 440 202.2 453.5Q205.2 456.1 208.3 453.5C207.9 440 205.5 428 203.8 416zM204.7 416C207.5 428 212.2 440 212.7 451.5Q215.8 454.1 218.8 451.5C218.4 440 212.0 428 208.1 416z" fill="#8E1B0B"/><path d="M189.8 416C184.7 428 175.5 440 175.9 453.0Q179.0 455.6 182.1 453.0C181.7 440 189.3 428 193.2 416zM194.1 416C191.2 428 186.0 440 186.4 455.0Q189.5 457.6 192.6 455.0C192.2 440 195.8 428 197.4 416zM198.3 416C197.7 428 196.5 440 196.9 457.0Q200.0 459.6 203.1 457.0C202.7 440 202.3 428 201.7 416zM202.6 416C204.2 428 207.0 440 207.4 455.0Q210.5 457.6 213.6 455.0C213.2 440 208.8 428 205.9 416zM206.8 416C210.7 428 217.5 440 217.9 453.0Q221.0 455.6 224.1 453.0C223.7 440 215.3 428 210.2 416z" fill="#D33A22"/><path d="M189 416c-1-9 4-14 11-14s12 5 11 14z" fill="#C42812"/><rect x="187.5" y="411.5" width="25" height="7" rx="3.5" fill="#F4C24E" stroke="#8A5A10" stroke-width="1.2"/></g>`;
-/* çember: h harfler, d durum harfleri (d doğru, y yanlış, p pas, b boş, - sorulmadı), on sıradaki */
-function halka(h, d, on, ic, kalan) {
+/* çember: h harfler, d durum harfleri (d doğru, y yanlış, p pas, b boş, - sorulmadı), on sıradaki, yan: harf başına çemberin dışına yazılacak cevap ya da boş */
+function halka(h, d, on, ic, kalan, yan = []) {
   const n = h.length, bos = 30, R = 168, X = 200, Y = 196, ac = (i) => ((90 + bos / 2 + (n > 1 ? (i * (360 - bos)) / (n - 1) : 165)) * Math.PI) / 180;
   const r = Math.min(19, n > 1 ? R * Math.sin((((360 - bos) / (n - 1)) * Math.PI) / 360) * 0.95 : 19);
-  return `<div class="ts"><svg viewBox="0 0 400 462" aria-hidden="true"><circle class="ip" cx="${X}" cy="${Y}" r="${R}"/>
+  const disi = yan.length ? yanlar(h, yan, h.map((_, i) => [X + R * Math.cos(ac(i)), Y + R * Math.sin(ac(i))]), r) : '';
+  return `<div class="ts"><svg viewBox="0 0 400 462" ${yan.length ? '' : 'aria-hidden="true"'}><circle class="ip" cx="${X}" cy="${Y}" r="${R}"/>
     ${PUSKUL}
     ${kalan == null ? '' : `<circle class="yer" cx="${X}" cy="${Y}" r="137"/><circle class="yay" pathLength="100" cx="${X}" cy="${Y}" r="137" style="stroke-dashoffset:${100 - kalan}"/>`}
-    ${h.map((x, i) => `<g class="bn ${'dypb'.includes(d[i]) ? d[i] : ''} ${i === on ? 'on' : ''}"><circle cx="${(X + R * Math.cos(ac(i))).toFixed(1)}" cy="${(Y + R * Math.sin(ac(i))).toFixed(1)}" r="${r.toFixed(1)}"/><text x="${(X + R * Math.cos(ac(i))).toFixed(1)}" y="${(Y + R * Math.sin(ac(i)) + 1).toFixed(1)}">${esc(x)}</text></g>`).join('')}</svg><div class="ic">${ic || ''}</div></div>`;
+    ${disi}${h.map((x, i) => `<g class="bn ${'dypb'.includes(d[i]) ? d[i] : ''} ${i === on ? 'on' : ''}"><circle cx="${(X + R * Math.cos(ac(i))).toFixed(1)}" cy="${(Y + R * Math.sin(ac(i))).toFixed(1)}" r="${r.toFixed(1)}"/><text x="${(X + R * Math.cos(ac(i))).toFixed(1)}" y="${(Y + R * Math.sin(ac(i)) + 1).toFixed(1)}">${esc(x)}</text></g>`).join('')}</svg><div class="ic">${ic || ''}</div></div>`;
+}
+/* çemberin dışındaki cevaplar: sağda ve solda alt alta, harfinden çizgiyle; yazılar birbirine değmesin diye aralarında en az bir satır kalır */
+function yanlar(h, yan, yer, r) {
+  const sira = {}; let no = 0; const UST = 16, ALT = 398; yan.forEach((c, i) => { if (c) sira[i] = no++; });
+  return [-1, 1].map((yon) => {
+    const l = Object.keys(sira).map(Number).filter((i) => (yer[i][0] < 200 ? -1 : 1) === yon).sort((a, b) => yer[a][1] - yer[b][1] || a - b), ara = Math.min(30, (ALT - UST) / Math.max(1, l.length - 1)), y = l.map((i) => Math.max(UST, yer[i][1]));
+    for (let k = 1; k < l.length; k++) y[k] = Math.max(y[k], y[k - 1] + ara); for (let k = l.length - 1, s = ALT; k >= 0; k--, s -= ara) y[k] = Math.min(y[k], s);
+    const x = yon < 0 ? -14 : 414;
+    return l.map((i, k) => { const c = String(yan[i]), [bx, by] = yer[i], f = Math.min(20, ara * 0.8, 360 / c.length), g = c.length * f * 0.56 + 14, u = Math.hypot(x - bx, y[k] - by) || 1, p = [...c].findIndex((z) => z.toLocaleUpperCase('tr').normalize('NFD')[0] === h[i].normalize('NFD')[0]), n = [...c];
+      return `<g class="ozE" data-i="${i}" style="--i:${sira[i]}" tabindex="0" role="button" aria-pressed="false" aria-label="${esc(h[i])}: ${esc(c)}"><path d="M${(bx + ((x - bx) / u) * (r + 2)).toFixed(1)} ${(by + ((y[k] - by) / u) * (r + 2)).toFixed(1)}L${x - yon * 5} ${y[k].toFixed(1)}"/><rect x="${(yon < 0 ? x - g + 5 : x - 5).toFixed(1)}" y="${(y[k] - ara / 2 + 1).toFixed(1)}" width="${g.toFixed(1)}" height="${(ara - 2).toFixed(1)}" rx="8"/><text x="${x}" y="${(y[k] + 1).toFixed(1)}" style="font-size:${f.toFixed(1)}px" text-anchor="${yon < 0 ? 'end' : 'start'}">${p < 0 ? esc(c) : `${esc(n.slice(0, p).join(''))}<tspan>${esc(n[p])}</tspan>${esc(n.slice(p + 1).join(''))}`}</text></g>`; }).join('');
+  }).join('');
 }
 const soruIc = (h, s) => { const n = String(s).length; return `<div class="h">${esc(h)}</div><div class="s" style="--f:${n <= 60 ? 5.8 : n <= 95 ? 5.1 : n <= 130 ? 4.6 : 4.1}cqw">${esc(s)}</div>`; };
 const cevapIc = (c, alt) => `<div class="c ${String(c).length > 9 ? 'uz' : ''}">${esc(c)}</div>${alt ? `<small>${esc(alt)}</small>` : ''}`;
