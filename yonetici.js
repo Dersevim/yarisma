@@ -1096,7 +1096,7 @@ function takimPodyum() {
 }
 function baglan() {
   if (ch) ch.kapat();
-  ch = kanal(G.kod, mesaj, (st) => { $('#durum').textContent = st === 'SUBSCRIBED' ? '🟢 Bağlı, kod ' + G.kod : '🟠 Bağlanıyor...'; if (st === 'SUBSCRIBED') { ch.gonder({ t: 'kim' }); yayinla(); } });
+  ch = kanal(G.kod, mesaj, (st) => { $('#durum').innerHTML = st === 'SUBSCRIBED' ? `🟢 <span class="by">Bağlı,</span> <b>kod ${G.kod}</b>` : '🟠 <span class="by">Bağlanıyor...</span>'; if (st === 'SUBSCRIBED') { ch.gonder({ t: 'kim' }); yayinla(); } });
   if (G.ts && G.ts.kam && !bitti()) Kamera.host.kur((m) => ch && ch.gonder(m), (id) => G && G.oy[id] && G.oy[id].ad, () => (G ? faal().filter(([, o]) => !o.bot).map(([id, o]) => [id, o.ad]) : []), G.ts.kk, (id) => { if (!G) return; G.ts.kk = id; kaydet(); yayinla(); }); // kameralı yarışmacı
   if (!duy) duy = kanal('duyuru', () => {}, (st) => { duyHazir = st === 'SUBSCRIBED'; duyur(); });
   clearInterval(yayinT); yayinT = setInterval(() => { yayinla(); duyur(); }, 3000); // geç gelenler ve kopanlar için
@@ -1342,7 +1342,7 @@ function tekrarEkrani() {
 function soruEkrani() {
   if (G.ts) return tsSoruEkrani();
   const q = G.sorular[G.qi];
-  E.innerHTML = `<div class="qh"><span class="pill">Soru ${G.qi + 1} / ${G.sorular.length}</span><span class="pill">Kod ${G.kod}</span></div>
+  E.innerHTML = `<div class="qh"><span class="pill">Soru ${G.qi + 1} / ${G.sorular.length}</span></div>
   <div class="qt pop">${esc(q.t)}</div>
   <div class="mid">
     <div class="ring"><svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="50" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="10"/><circle id="rc" cx="55" cy="55" r="50" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="0"/></svg><b id="rk">${G.sure}</b></div>
@@ -1551,7 +1551,7 @@ function tsIleri() {
 function tsSoruEkrani() {
   const q = G.sorular[G.qi], T = G.ts, kalan = Math.min(1, Math.max(0, (G.qBas + G.sure * 1000 - Date.now()) / (G.sure * 1000)));
   E.innerHTML = `<div class="tsE">${Tesbih.halka(G.sorular.map((x) => x.h), T.sinif, G.qi, Tesbih.soruIc(q.h, q.t), 100 * kalan)}${T.kam ? Kamera.host.serit(q.h, `<div class="s">${esc(q.t)}</div>`) : ''}
-    <div class="tsY"><span class="pill">${tsNerede()}</span><span class="pill">Kod ${G.kod}</span><div class="sn" id="rk">${G.sure}</div>
+    <div class="tsY"><span class="pill">${tsNerede()}</span><div class="sn" id="rk">${G.sure}</div>
       <div class="cnt"><b><span id="cvs">${beklenen().filter((id) => G.cv[id]).length}</span> / <span id="cvt">${beklenen().length}</span></b> kişi cevapladı</div>
       <div class="dusen" id="dusen">${Object.keys(G.cv).map((id) => (G.oy[id] ? `<span class="dus">${G.oy[id].av}</span>` : '')).join('')}</div>
       <div class="tsN">${T.tur > 1 ? 'Yalnız pas geçenler ve cevap yazmayanlar cevaplıyor' : `Cevabı telefonuna yaz${T.pas ? ', bilmiyorsan pas geç' : ''}`}</div>
@@ -1695,7 +1695,7 @@ function iskelet() {
   APP.className = 'Y';
   APP.innerHTML = `<div class="bg" aria-hidden="true"><i style="width:40vw;height:40vw;left:-10vw;top:-10vw"></i><i style="width:30vw;height:30vw;right:-8vw;bottom:-8vw;animation-delay:-5s"></i><i style="width:14vw;height:14vw;right:20vw;top:6vh;animation-delay:-9s"></i></div>
   <main id="ekran"></main>
-  <div class="bar"><img class="blogo" src="${KOK}logo.png" alt="Dersevim"><button id="sesB" hidden></button><button id="bekB" title="Bekleme odasındakiler" hidden></button><span class="sp"></span><span id="durum" style="font-weight:800;opacity:.8"></span><button id="cikis" title="Yarışmayı bitir, kontrol paneline dön" hidden>⎋ Bitir</button><button id="hesapB" title="Hesap bilgileri, parola, yardımcılar" hidden>👤 Hesabım</button><button id="tam" title="Tam ekran (F)">⛶ Tam ekran</button></div>`;
+  <div class="bar"><img class="blogo" src="${KOK}logo.png" alt="Dersevim"><button id="sesB" hidden></button><button id="bekB" title="Bekleme odasındakiler" hidden></button><span class="sp"></span><span id="durum"></span><button id="cikis" title="Yarışmayı bitir, kontrol paneline dön" hidden>⎋ Bitir</button><button id="hesapB" title="Hesap bilgileri, parola, yardımcılar" hidden>👤 Hesabım</button><button id="tam" title="Tam ekran (F)">⛶ Tam ekran</button></div>`;
   E = $('#ekran');
   $('#tam').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
   $('#sesB').onclick = sesDegis; $('#bekB').onclick = bekAc;

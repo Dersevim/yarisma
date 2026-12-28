@@ -133,6 +133,9 @@ body{font-family:var(--body);color:var(--bz);background:linear-gradient(160deg,v
 .Y .bar{position:relative;z-index:2;display:flex;align-items:center;gap:10px;padding:8px 16px;background:rgba(0,0,0,.18)}
 .Y .bar button,.Y .btn{font:800 16px var(--body);border:0;border-radius:12px;padding:10px 16px;cursor:pointer;background:rgba(255,255,255,.18);color:var(--bz)}
 .Y .bar .sp{flex:1}
+.Y .bar #durum{white-space:nowrap;font-weight:700;margin-right:6px}
+.Y .bar #durum .by{opacity:.8}
+.Y .bar #durum b{font:800 25px/1 var(--disp);letter-spacing:.5px;margin-left:3px;vertical-align:-2px}
 .Y .btn.ana{background:var(--bz);color:var(--ink);font:800 clamp(18px,1.6vw,26px) var(--disp);padding:12px 28px;border-radius:16px;box-shadow:0 6px 0 rgba(0,0,0,.2)}
 .Y .btn.ana:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.2)}
 .Y .btn.ana:disabled{opacity:.5}
@@ -439,7 +442,9 @@ body{font-family:var(--body);color:var(--bz);background:linear-gradient(160deg,v
 @media (max-width:600px){
  .Y .bar{gap:6px;padding:6px 8px}
  .Y .bar button{font-size:13px;padding:8px 10px;white-space:nowrap}
- .Y .bar #tam,.Y .bar #durum{display:none}
+ .Y .bar #tam,.Y .bar #durum .by{display:none}
+ .Y .bar #durum{font-size:11px;margin-right:0}
+ .Y .bar #durum b{font-size:19px}
  .Y .bar .blogo{width:30px;height:30px}
 }
 /* 700px ve üstü: menü paneli iterek sabit durur; « ile gizlenir, ☰ Menü ile geri gelir; seçim hatırlanır */
@@ -963,7 +968,7 @@ input:focus-visible{outline:none}
 <script src="./sayfalar.js?v=fc86e644"></script>
 <script src="./kitap.js?v=5a1a0d14"></script>
 <script src="./oyuncu.js?v=4d84eaa9"></script>
-<script src="./yonetici.js?v=efc2d128"></script>
+<script src="./yonetici.js?v=251d4b9f"></script>
 <script>
 /* Giriş: herkes ana adresten girer; yönetici bilgileri tanınırsa /yonetici açılır */
 const LOGO = `<div class="logo" aria-hidden="true"><img src="${KOK}logo.png" alt=""></div>`;
