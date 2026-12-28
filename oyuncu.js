@@ -51,7 +51,7 @@ function mesaj(m) {
   const oyuncu = m.oy && m.oy.some((o) => o[0] === ben.id);
   if (m.oy && !oyuncu) { katil(); return; } // listede yoksak yeniden katıl
   hostGordu = true;
-  Kamera.tel.hazir(ben.id, (x) => ch && ch.gonder(x), !!(m.ts && m.ts.kam) && m.ph !== 'son');
+  Kamera.tel.hazir(ben.id, (x) => ch && ch.gonder(x), !!(m.ts && m.ts.kam), m.ts && m.ts.kk); // podyumda ts.kam kapanır, kamera da durur
   tsM = !!m.ts;
   tkm = m.takim && m.takim.kim[ben.id] != null ? { i: m.takim.kim[ben.id], ad: m.takim.ad, p: m.takim.p } : null;
   const anahtar = m.ph + ':' + (m.qi ?? '') + (m.ph === 'lobi' && tkm ? ':' + tkm.i : '') + (m.ts ? ':' + m.ts.tur + (m.ph === 'cevap' && m.ts.acik ? 'a' : '') : ''); // lobide takımı değişen telefon yenilenir
@@ -74,7 +74,7 @@ function mesaj(m) {
 let bekDe = false;
 function bekleme(m) {
   hostGordu = true; toplam = m.bek[ben.id]; const an = m.ph === 'son' ? 'bek:son' : 'bek'; if (sonDurum === an) return; sonDurum = an; bekDe = true;
-  clearInterval(sayac); clearInterval(gonderTimer); qiAktif = -1; document.documentElement.classList.remove('dar'); tsM = !!m.ts; ustBar(); if (m.ph === 'son') return son(m);
+  clearInterval(sayac); clearInterval(gonderTimer); qiAktif = -1; klvKalk(); tsM = !!m.ts; ustBar(); if (m.ph === 'son') return son(m);
   arkaplan(); titret([120, 80, 120]);
   E.innerHTML = `<div style="font-size:64px" aria-hidden="true">💤</div><h1>Bekleme odasındasın</h1><p>Bir süredir cevap vermedin, yarışma sensiz devam ediyor. Puanın duruyor.</p><div class="pill">${toplam} puan</div><button type="button" class="gbtn ana buyuk" id="bkD">Yarışmaya geri dön</button>`;
   $('#bkD').onclick = () => { const b = $('#bkD'), g = () => ch && ch.gonder({ t: 'don', id: ben.id }); b.disabled = true; b.textContent = 'Dönülüyor...'; g(); let n = 0; clearInterval(gonderTimer);
@@ -152,12 +152,22 @@ function cevap(m) {
 }
 /* Pasaparola: soru tesbihin ortasında, cevap yazılır; taneler kişinin kendi sonucuna göre renklenir */
 const tsBen = (m) => (m.ts.d && m.ts.d[ben.id]) || '-'.repeat(m.ts.h.length);
-function tsBoy() { // klavye açılınca tesbih ve yazı kutusu birlikte görünsün
-  const t = E && E.querySelector('.ts'); if (!t || !E.querySelector('.tsF')) return document.documentElement.classList.remove('dar'); const v = window.visualViewport;
-  const h = v ? v.height : innerHeight, dar = h < 560; document.documentElement.classList.toggle('dar', dar);
-  t.style.setProperty('--ts', `min(100%, 520px, ${Math.max(200, Math.round((h - (dar ? 138 : 186)) * 0.866))}px)`);
+/* Soru, yazı kutusu ve düğmeler her durumda birlikte görünsün: tesbih kalan yere göre küçülür, okunmayacak kadar küçülecekse (klavye açık) yerine büyük yazılı soru gelir.
+   iPhone'da klavye sayfayı küçültmez, yukarı iter; klv iken ekran görünen alana (--gt, --gy) oturtulur */
+const KOKE = document.documentElement;
+const klvKalk = () => KOKE.classList.remove('dar', 'klv', 'alcak', 'byk');
+function tsBoy() {
+  const v = window.visualViewport, h = v ? v.height : innerHeight, klv = KOKE.clientHeight - h > 120, t = E && E.isConnected && E.querySelector('.ts');
+  KOKE.style.setProperty('--gy', Math.round(h) + 'px'); KOKE.style.setProperty('--gt', Math.round(v ? v.offsetTop : 0) + 'px');
+  if (!t || !E.querySelector('.tsF')) return klvKalk();
+  KOKE.classList.toggle('klv', klv); KOKE.classList.toggle('dar', klv || h < 560); KOKE.classList.toggle('alcak', klv && h < 230 && innerWidth > 480); KOKE.classList.remove('byk'); /* alcak: yan tutulan telefonda klavye açık, yalnız soru ve cevap satırı sığar */
+  const st = getComputedStyle(E), boy = (l) => l.reduce((n, e) => n + (/fixed|absolute/.test(getComputedStyle(e).position) ? 0 : e.offsetHeight), 0), diger = [...E.children].filter((e) => e !== t && e.offsetHeight);
+  const yer = h - (klv ? 0 : boy([...APP.children].filter((e) => e !== E))) - boy(diger) - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom) - (parseFloat(st.rowGap) || 0) * diger.length, en = Math.floor((yer - 2) * 0.866);
+  KOKE.classList.toggle('byk', en < 270); t.style.setProperty('--ts', `min(100%, 520px, ${Math.max(270, en)}px)`);
+  if (en < 270) for (let y = 19; y > 13; y--) { t.style.setProperty('--ys', y + 'px'); if (t.scrollHeight <= t.clientHeight) break; } // uzun soru küçük ekranda kesilmesin
 }
-if (window.visualViewport) visualViewport.addEventListener('resize', tsBoy);
+if (window.visualViewport) { visualViewport.addEventListener('resize', tsBoy); visualViewport.addEventListener('scroll', () => KOKE.style.setProperty('--gt', Math.round(visualViewport.offsetTop) + 'px')); }
+addEventListener('resize', tsBoy); addEventListener('kam-boy', tsBoy);
 function tsSoru(m) {
   arkaplan(); secim = null; qiAktif = m.qi; clearInterval(gonderTimer); clearInterval(sayac); bitis = Date.now() + m.kalan;
   const top = Math.max(m.kalan, 1000), d = tsBen(m), h = m.ts.h[m.qi], hak = !'dy'.includes(d[m.qi]);
@@ -182,7 +192,7 @@ function tsSoru(m) {
   tk(); sayac = setInterval(tk, 250);
 }
 function tsCevap(m) {
-  clearInterval(sayac); clearInterval(gonderTimer); document.documentElement.classList.remove('dar');
+  clearInterval(sayac); clearInterval(gonderTimer); klvKalk();
   if (!m.sonuc[ben.id]) return geldi();
   const r = m.sonuc[ben.id], d = tsBen(m), s = d[m.qi], c = m.dogruMetin, h = m.ts.h[m.qi];
   const ic = m.ts.acik ? Tesbih.cevapIc(c, m.why) : `<div class="h">${esc(h)}</div><small>Cevap 2. turda açılacak</small>`;
@@ -191,7 +201,7 @@ function tsCevap(m) {
   else if (r[0] === false) { arkaplan('bad'); Ses.yanlis(); titret([120, 80, 120]); bas = 'Bu sefer olmadı'; alt = '<p>Üzülme, birlikte öğreniyoruz.</p>'; }
   else { arkaplan(); bas = s === 'p' ? 'Bu harf sana yine gelecek' : s === 'd' ? 'Bunu zaten bilmiştin' : s === 'y' ? 'İşte doğrusu' : 'Cevap bu harfte'; if (s === 'p') alt = '<p>2. turda ' + (m.ts.yarim ? 'yarım puana ' : '') + 'yeniden sorulacak.</p>'; }
   E.innerHTML = `<h1>${bas}</h1>${Tesbih.halka(m.ts.h, d, m.qi, ic)}${alt}`;
-  E.querySelector('.ts').style.setProperty('--ts', 'min(100%, 420px, 54dvh)');
+  E.querySelector('.ts').style.setProperty('--ts', `min(100%, 420px, ${APP.querySelector('.kTel:not([hidden])') ? 'calc(54dvh - 60px)' : '54dvh'})`);
 }
 function aciklama(m) { return m.why ? `<div class="why">💡 ${esc(m.why)}</div>` : ''; }
 function titret(d) { try { navigator.vibrate && navigator.vibrate(d); } catch (e) {} }
@@ -241,7 +251,7 @@ let tek = null; // {u, q: [{h, t, kb, yk, why}], d: çemberin renkleri, sira, k,
 const tekKayit = (u) => { try { return JSON.parse(localStorage.getItem('yarisma-tek-' + u.kod)) || {}; } catch (e) { return {}; } }; // {once: son tesbihin soruları, iyi: en iyi sonuç}
 const tekYaz = (u, x) => { try { localStorage.setItem('yarisma-tek-' + u.kod, JSON.stringify({ ...tekKayit(u), ...x })); } catch (e) {} };
 const tekDogru = () => tek.d.filter((x) => x === 'd').length;
-function tekKapat(hata) { clearInterval(sayac); havaiFisekDur(); document.documentElement.classList.remove('dar'); tek = null; tsM = false; hesapAna(hata); }
+function tekKapat(hata) { clearInterval(sayac); havaiFisekDur(); klvKalk(); tek = null; tsM = false; hesapAna(hata); }
 async function tekAc() {
   const u = uyeOku(); if (!u) return yolSec();
   Duyuru.birak(); havaiFisekDur(); clearInterval(sayac); const no = ++kartNo; tsM = true;
@@ -266,9 +276,9 @@ function tekIleri() {
 const tekHalka = (i, ic, kalan) => Tesbih.halka(tek.q.map((x) => x.h), tek.d, i, ic, kalan);
 function tekPuan() { const p = $('#tkP'); p.hidden = false; p.textContent = `✓ ${tekDogru()} doğru`; }
 function tekSoru() {
-  const i = tek.sira[tek.k], q = tek.q[i], ikinci = tek.tur === 2; let bitti = false;
+  const i = tek.sira[tek.k], q = tek.q[i], ikinci = tek.tur === 2, sn = ikinci ? Math.min(TEK_SURE, Tesbih.TUR2) : TEK_SURE; let bitti = false;
   document.querySelectorAll('body > i').forEach((e) => e.remove()); // önceki harfin konfetisi soruyu örtmesin
-  clearInterval(sayac); arkaplan(); tekPuan(); const son = Date.now() + TEK_SURE * 1000;
+  clearInterval(sayac); arkaplan(); tekPuan(); const son = Date.now() + sn * 1000;
   E.innerHTML = `<div class="tsU"><span class="pill">${ikinci ? '2. tur, ' : ''}${tek.k + 1} / ${tek.sira.length}</span><span class="timer" id="tm"></span></div>
   ${tekHalka(i, Tesbih.soruIc(q.h, q.t), 100)}
   <form class="tsF" id="tsF" autocomplete="off"><button type="button" class="pas" id="tsPas">${ikinci ? 'Geç' : 'Pas'}</button><input id="tsI" aria-label="Cevabın" placeholder="${esc(q.h)} ile başlıyor" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="send"><button class="gon" type="submit">Gönder</button></form>`;
@@ -279,11 +289,11 @@ function tekSoru() {
   $('#tsF').onsubmit = (e) => { e.preventDefault(); const y = $('#tsI').value.trim(); if (y) ver(y); else $('#tsI').focus(); };
   $('#tsPas').onclick = () => ver('');
   if (matchMedia('(pointer:fine)').matches) $('#tsI').focus({ preventScroll: true });
-  const tk = () => { if (!tek || !$('#tm')) return clearInterval(sayac); const kl = Math.max(0, son - Date.now()); $('#tm').textContent = '⏱ ' + Math.ceil(kl / 1000); Tesbih.yay(kl / (TEK_SURE * 1000)); if (!kl) ver('', true); };
+  const tk = () => { if (!tek || !$('#tm')) return clearInterval(sayac); const kl = Math.max(0, son - Date.now()); $('#tm').textContent = '⏱ ' + Math.ceil(kl / 1000); Tesbih.yay(kl / (sn * 1000)); if (!kl) ver('', true); };
   tk(); sayac = setInterval(tk, 250);
 }
 function tekCevap(i, yazilan, sure) {
-  const q = tek.q[i], s = tek.d[i], acik = s !== 'p'; document.documentElement.classList.remove('dar'); if (document.activeElement) document.activeElement.blur();
+  const q = tek.q[i], s = tek.d[i], acik = s !== 'p'; klvKalk(); if (document.activeElement) document.activeElement.blur();
   let bas, alt = '';
   if (s === 'd') { arkaplan('ok'); Ses.dogru(); titret([60]); konfetiPatlat(70); bas = 'Doğru!'; }
   else if (s === 'y') { arkaplan('bad'); Ses.yanlis(); titret([120, 80, 120]); bas = 'Bu sefer olmadı'; alt = `<p>Sen yazdın: ${esc(yazilan)}</p>`; }

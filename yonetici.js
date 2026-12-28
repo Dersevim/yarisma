@@ -309,7 +309,7 @@ function sPas() {
     <div><div class="lbl">Puanlama (her doğru)</div><select id="pmod">${[5, 10, 20, 50, 100].map((x) => `<option value="${x}" ${String(x) === A.pmod ? 'selected' : ''}>${x} puan</option>`).join('')}</select></div>
     <label class="cb"><input type="checkbox" id="kamH" ${A.kam ? 'checked' : ''}> 📹 Kameralı yarışmacı: görüntüsü tesbihin arkasında dursun</label>
   </div></div>
-  ${gelismis(kutu('pasH', true, A.pas, 'Pas geçilebilsin, pas harfler 2. turda yeniden sorulsun') + kutu('yrmH', false, A.yarim, '2. turda yarım puan verilsin', A.pas ? '' : 'disabled') + kutu('bon', false, A.bon, 'Üst üste doğrulara bonus puan') + listeKutu(A.lst))}
+  ${gelismis(kutu('pasH', true, A.pas, `Pas geçilebilsin, pas harfler 2. turda yeniden sorulsun (${Tesbih.TUR2} saniye)`) + kutu('yrmH', false, A.yarim, '2. turda yarım puan verilsin', A.pas ? '' : 'disabled') + kutu('bon', false, A.bon, 'Üst üste doğrulara bonus puan') + listeKutu(A.lst))}
   <div class="err" id="err"></div>
   <div style="display:flex;justify-content:flex-end"><button class="btn ana acBuyuk" id="ac">📿 PASAPAROLA'YI BAŞLAT</button></div>
   <div class="pkart kodK bir"><div><h3>📱 Bireysel oyun</h3><div class="lbl" id="birS">Durumu okunuyor...</div></div><label class="anah"><input type="checkbox" role="switch" id="birH" disabled><i aria-hidden="true"></i><span>Öğrencilere aç</span></label></div>`;
@@ -900,11 +900,11 @@ function bosSay(o, erken) { // yönetici soruyu daha yarısında bitirdiyse ceva
 }
 function beklemeyeAl() { // soru bitince
   const l = faal(), git = l.filter(([id, o]) => (o.bos || 0) >= BOS_SINIR && !o.bot && !(G.ts && G.ts.kam && Kamera.host.kim() === id));
-  if (git.length < l.length) git.forEach(([, o]) => { o.bek = true; o.sira = 0; }); bekCiz();
+  if (git.length < l.length) git.forEach(([id, o]) => { if (G.ts && G.ts.kam) Kamera.host.mesaj({ is: 'kapa', id, cikti: true }); o.bek = true; o.sira = 0; }); bekCiz();
 }
 /* telefonundan çıkan ya da başka hesapla giren: hiç cevap vermediyse silinir, verdiyse beklemeye geçer */
 function ayrildi(id) {
-  const o = G.oy[id]; if (!o || o.bot || bitti()) return; if (G.ts && G.ts.kam) Kamera.host.mesaj({ is: 'kapa', id });
+  const o = G.oy[id]; if (!o || o.bot || bitti()) return; if (G.ts && G.ts.kam) Kamera.host.mesaj({ is: 'kapa', id, cikti: true });
   if (G.ph === 'lobi' || !yaniti(o)) { delete G.oy[id]; delete G.cv[id]; takimDenkle(); } else { o.bek = true; o.sira = 0; }
   siraDuzelt(); kaydet(); if (G.ph === 'lobi') goster(); sayYaz(); bekCiz(); yayinla();
 }
@@ -915,7 +915,7 @@ function geriDon(id) {
 /* aynı hesap başka telefondan ya da tarayıcıdan girdi: kayıt yeni yere taşınır, puan durur */
 function tasi(eski, m) {
   const o = G.oy[eski]; delete G.oy[eski]; G.oy[m.id] = o; if (G.cv[eski]) { G.cv[m.id] = G.cv[eski]; delete G.cv[eski]; } if (G.sonuc[eski]) { G.sonuc[m.id] = G.sonuc[eski]; delete G.sonuc[eski]; }
-  if (G.ts && G.ts.kam) Kamera.host.mesaj({ is: 'kapa', id: eski }); ch.gonder({ t: 'red', id: eski, neden: 'Bu hesapla yarışmaya başka bir yerden girildi.' });
+  if (G.ts && G.ts.kam) Kamera.host.tasi(eski, m.id); ch.gonder({ t: 'red', id: eski, neden: 'Bu hesapla yarışmaya başka bir yerden girildi.' });
   if (o.bek) geriDon(m.id); kaydet(); adinGonder(m.id); if (G.ph === 'lobi') goster(); yayinla();
 }
 const devir = new Map(); // eski kimlik: yeni gelenin mesajı. Eski telefon "buradayım" derse ikisi de kalır
@@ -1015,7 +1015,7 @@ function takimPodyum() {
 function baglan() {
   if (ch) ch.kapat();
   ch = kanal(G.kod, mesaj, (st) => { $('#durum').textContent = st === 'SUBSCRIBED' ? '🟢 Bağlı, kod ' + G.kod : '🟠 Bağlanıyor...'; if (st === 'SUBSCRIBED') { ch.gonder({ t: 'kim' }); yayinla(); } });
-  if (G.ts && G.ts.kam) Kamera.host.kur((m) => ch && ch.gonder(m), (id) => G && G.oy[id] && G.oy[id].ad); // kameralı yarışmacı
+  if (G.ts && G.ts.kam && !bitti()) Kamera.host.kur((m) => ch && ch.gonder(m), (id) => G && G.oy[id] && G.oy[id].ad, () => (G ? faal().filter(([, o]) => !o.bot).map(([id, o]) => [id, o.ad]) : []), G.ts.kk, (id) => { if (!G) return; G.ts.kk = id; kaydet(); yayinla(); }); // kameralı yarışmacı
   if (!duy) duy = kanal('duyuru', () => {}, (st) => { duyHazir = st === 'SUBSCRIBED'; duyur(); });
   clearInterval(yayinT); yayinT = setInterval(() => { yayinla(); duyur(); }, 3000); // geç gelenler ve kopanlar için
 }
@@ -1081,7 +1081,7 @@ function adinGonder(id) {
   ch.gonder(m);
 }
 function yayinla() {
-  if (!ch || !G) return;
+  if (!ch || !G) return; if (G.ts && G.ts.kam) Kamera.host.ciz();
   const m = { t: 'st', ph: G.ph, qi: G.qi, qn: G.sorular.length };
   const bk = Object.entries(G.oy).filter(([, o]) => o.bek); if (bk.length) m.bek = Object.fromEntries(bk.map(([id, o]) => [id, o.top]));
   if (G.takim) m.takim = takimYayin();
@@ -1237,7 +1237,7 @@ function sikHtml(q, cevapModu) {
 }
 function hazirEkrani() {
   const q = G.sorular[G.qi], T = G.ts;
-  E.innerHTML = `<div class="center"><div class="pill pop">${T ? `📿 ${esc(T.ad)}, ${T.tur === 1 ? T.sira.length + ' harf' : `2. tur: pas geçilen ${T.sira.length} harf`}` : `Soru ${G.qi + 1} / ${G.sorular.length}${q.konu ? ', ' + esc(q.konu) : ''}`}</div>
+  E.innerHTML = `<div class="center"><div class="pill pop">${T ? `📿 ${esc(T.ad)}, ${T.tur === 1 ? T.sira.length + ' harf' : `2. tur: pas geçilen ${T.sira.length} harf, ${G.sure} saniye`}` : `Soru ${G.qi + 1} / ${G.sorular.length}${q.konu ? ', ' + esc(q.konu) : ''}`}</div>
     ${ciftMi() ? '<div class="cift pop">Son soru! Puanlar ×2</div>' : ''}
     <div class="geri nab" id="geri">3</div><div style="font:800 clamp(22px,2.2vw,36px) var(--body)">Hazır ol!</div></div>`;
   let n = 3; const t = setInterval(() => { n--; const g = $('#geri'); if (!g || n <= 0 || G.ph !== 'hazir') return clearInterval(t); g.textContent = n; g.classList.remove('nab'); void g.offsetWidth; g.classList.add('nab'); Ses.tik(); }, 1000);
@@ -1291,23 +1291,23 @@ function cevapEkrani() {
   setTimeout(() => document.querySelectorAll('.fill').forEach((f) => (f.style.width = f.dataset.w + '%')), 300);
   $('#il').onclick = ileri;
 }
-function siraEkrani() {
+function siraEkrani(bitis) { // bitis: Pasaparola'nın podyumundan açılan son sıralama, son harfin puan ve sıra hareketi gösterilmez
   if (G.takim && !G.kisiGor) return takimSira();
   const l = oyunda().map(([, o]) => o).sort((a, b) => a.sira - b.sira), n = l.length;
   const son = G.ts ? tsSonra() === 'son' : G.qi + 1 >= G.sorular.length;
   const tirmanan = l.filter((o) => o.onceki && o.onceki - o.sira >= 2).sort((a, b) => (b.onceki - b.sira) - (a.onceki - a.sira))[0];
-  const bant = G.liderDegisti ? `🏁 Lider değişti! ${esc(l[0].av)} ${esc(l[0].ad)} 1. sıraya çıktı` : tirmanan ? `🚀 ${esc(tirmanan.ad)} ${tirmanan.onceki - tirmanan.sira} sıra yükseldi!` : l[0] && l[0].top ? `👑 ${esc(l[0].ad)} zirvede` : '';
+  const bant = bitis ? '' : G.liderDegisti ? `🏁 Lider değişti! ${esc(l[0].av)} ${esc(l[0].ad)} 1. sıraya çıktı` : tirmanan ? `🚀 ${esc(tirmanan.ad)} ${tirmanan.onceki - tirmanan.sira} sıra yükseldi!` : l[0] && l[0].top ? `👑 ${esc(l[0].ad)} zirvede` : '';
   // kalabalıkta (12+ kişi, geniş ekran) kule iki sütun olur; satır boyu kalan yüksekliğe göre
   const iki = n > 12 && innerWidth > 820, R = iki ? Math.ceil(n / 2) : n;
   const rh = Math.max(iki ? 22 : 30, Math.min(64, Math.floor((innerHeight * (bant ? 0.62 : iki ? 0.7 : 0.66)) / Math.max(1, R)) - 6));
-  E.innerHTML = `<div class="qh"><h1 style="font-size:clamp(32px,3.4vw,56px)">Sıralama</h1><span class="pill">${G.ts ? tsNerede() : `Soru ${G.qi + 1} / ${G.sorular.length} sonrası`}</span></div>
+  E.innerHTML = `<div class="qh"><h1 style="font-size:clamp(32px,3.4vw,56px)">Sıralama</h1><span class="pill">${bitis ? `📿 ${esc(G.ts.ad)}` : G.ts ? tsNerede() : `Soru ${G.qi + 1} / ${G.sorular.length} sonrası`}</span></div>
   ${bant ? `<div class="bant">${bant}</div>` : ''}
   <div class="kule ${iki ? 'iki' : ''}" id="kule" style="--rh:${rh}px;--R:${R}">${l.map((o, i) => {
-    const mv = o.onceki && o.onceki !== o.sira ? (o.onceki > o.sira ? `<span class="mv u">▲${o.onceki - o.sira}</span>` : `<span class="mv d">▼${o.sira - o.onceki}</span>`) : '<span class="mv"></span>';
-    const p = o.son ? o.son.p : 0;
-    return `<div class="kr ${i === 0 ? 'ilk' : ''}" data-o="${o.onceki || o.sira}" data-s="${o.sira}"><span class="no">${o.sira}</span><span class="av">${o.av}</span><span class="ad">${G.takim ? TAKIMLAR[o.tk].s + ' ' : ''}${esc(o.ad)}${o.seri >= 3 ? ' 🔥' : ''}</span>${mv}<span class="art ${p ? '' : 'yok'}">${p ? '+' + p : '·'}</span><span class="p" data-from="${o.top - p}" data-to="${o.top}">${o.top - p}</span></div>`;
+    const mv = bitis ? `<span class="mv"></span>` : o.onceki && o.onceki !== o.sira ? (o.onceki > o.sira ? `<span class="mv u">▲${o.onceki - o.sira}</span>` : `<span class="mv d">▼${o.sira - o.onceki}</span>`) : '<span class="mv"></span>';
+    const p = o.son && !bitis ? o.son.p : 0;
+    return `<div class="kr ${i === 0 ? 'ilk' : ''}" data-o="${(!bitis && o.onceki) || o.sira}" data-s="${o.sira}"><span class="no">${o.sira}</span><span class="av">${o.av}</span><span class="ad">${G.takim ? TAKIMLAR[o.tk].s + ' ' : ''}${esc(o.ad)}${o.seri >= 3 ? ' 🔥' : ''}</span>${mv}<span class="art ${p || bitis ? '' : 'yok'}">${bitis ? '✓\u00a0' + o.dogru : p ? '+' + p : '·'}</span><span class="p" data-from="${o.top - p}" data-to="${o.top}">${o.top - p}</span></div>`;
   }).join('')}</div>
-  <div class="tkAlt">${G.takim ? '<button class="btn" id="tkG">‹ Takımlar</button>' : '<span></span>'}<button class="btn ana" id="il">${son ? 'Sonuçlar 🏆' : G.ts ? tsDugme() : 'Sonraki soru'}</button></div>`;
+  <div class="tkAlt">${G.takim ? '<button class="btn" id="tkG">‹ Takımlar</button>' : bitis ? '<button class="btn" id="geriP">‹ Podyum</button>' : '<span></span>'}<button class="btn ana" id="il">${bitis ? 'Rozetler 🎖️' : son ? 'Sonuçlar 🏆' : G.ts ? tsDugme() : 'Sonraki soru'}</button></div>`;
   const tg = $('#tkG'); if (tg) tg.onclick = () => { G.kisiGor = false; siraEkrani(); };
   // F1 kulesi: satırlar eski sıradan yeni sıraya kayar, puanlar sayarak artar
   const rows = [...document.querySelectorAll('#kule .kr')];
@@ -1317,9 +1317,9 @@ function siraEkrani() {
   setTimeout(() => {
     rows.forEach((r, i) => { r.style.transition = `transform 1.1s cubic-bezier(.3,1.25,.5,1) ${i * 40}ms`; r.style.transform = ''; });
     document.querySelectorAll('#kule .p').forEach((el) => { const a = +el.dataset.from, b = +el.dataset.to; if (a === b) return; const t0 = performance.now(); const f = (t) => { const k = Math.min(1, (t - t0) / 900); el.textContent = Math.round(a + (b - a) * k); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); });
-    if (G.liderDegisti) Ses.fanfar(); else Ses.ton(660, 0.2, 'triangle', 0.15);
+    if (G.liderDegisti && !bitis) Ses.fanfar(); else Ses.ton(660, 0.2, 'triangle', 0.15);
   }, 500);
-  $('#il').onclick = ileri;
+  $('#il').onclick = ileri; if (bitis) $('#geriP').onclick = goster;
 }
 function rozetHesapla() {
   const l = oyunda(), R = {};
@@ -1383,9 +1383,9 @@ function sonEkrani() {
   <div class="pod">${p.map((o, i) => o ? `<div class="c"><div class="a pop" style="animation-delay:${gec[i] + .4}s">${o.av}</div><div class="nm up" style="animation-delay:${gec[i] + .4}s">${esc(o.ad)}</div>
     <div class="st" style="--k:${h[i]};background:${bg[i]};animation-delay:${gec[i]}s">${no[i]}<small>${o.top} puan, ${o.dogru} doğru</small></div></div>` : '<div class="c"></div>').join('')}</div>
   ${l.length > 3 ? `<div class="rest up" style="animation-delay:7s">${l.slice(3, 40).map((o) => `<span>${o.av} ${esc(o.ad)}, ${o.dogru} doğru</span>`).join('')}</div>` : ''}
-  <div style="display:flex;justify-content:flex-end"><button class="btn ana up" id="tk" style="animation-delay:7.5s">Rozetler 🎖️</button></div>
+  <div style="display:flex;justify-content:flex-end;gap:12px">${G.ts ? '<button class="btn up" id="sonS" style="animation-delay:7.5s">Sıralama</button>' : ''}<button class="btn ana up" id="tk" style="animation-delay:7.5s">Rozetler 🎖️</button></div>
   <div class="kSahne sol up" style="animation-delay:6s">${karakter('kirmizi', 'dans', 'Tebrikler!')}</div><div class="kSahne sag kSahneUst up" style="animation-delay:6.3s">${karakter('sari', 'dans')}</div>`;
-  $('#tk').onclick = ileri;
+  $('#tk').onclick = ileri; const sr = $('#sonS'); if (sr) sr.onclick = () => { havaiFisekDur(); siraEkrani(true); };
   Ses.podyum(gec); setTimeout(() => { if (G && G.ph === 'son') { Ses.fanfar(); havaiFisek({ sure: 11000, yogun: 1.3 }); } }, 6000);
 }
 /* ---------- Pasaparola (tesbih) ----------
@@ -1401,7 +1401,7 @@ const tsKalanSira = () => G.ts.sira.slice(G.ts.k + 1).filter((i) => tsHakli(i).l
 const tsSonra = () => (tsKalanSira().length ? 'harf' : G.ts.tur === 1 && G.ts.kalan.some((i) => tsHakli(i).length) ? 'tur' : 'son');
 const tsNerede = () => `${G.ts.tur > 1 ? '2. tur, ' : ''}${G.ts.k + 1} / ${G.ts.sira.length} harf`;
 const tsDugme = () => (tsSonra() === 'tur' ? `2. tur (${G.ts.kalan.length} harf)` : 'Sonraki harf');
-function tsYayin() { const T = G.ts; return { ad: T.ad, kam: !!T.kam, yarim: !!T.yarim, tur: T.tur, k: T.k, kn: T.sira.length, pas: !!T.pas && T.tur === 1, acik: !!T.acik, h: G.sorular.map((q) => q.h), d: Object.fromEntries(Object.entries(G.oy).map(([id, o]) => [id, tsD(o)])) }; }
+function tsYayin() { const T = G.ts; return { ad: T.ad, kam: !!T.kam && !bitti(), kk: T.kam ? Kamera.host.yer() : null, yarim: !!T.yarim, tur: T.tur, k: T.k, kn: T.sira.length, pas: !!T.pas && T.tur === 1, acik: !!T.acik, h: G.sorular.map((q) => q.h), d: Object.fromEntries(Object.entries(G.oy).map(([id, o]) => [id, tsD(o)])) }; }
 const tsBirebir = () => oyunda().length < 2;
 const tsHepsi = () => oyunda().every(([, o]) => tsD(o)[G.qi] === 'd'); // yarışmadaki herkes bu harfi bildi
 function tsTur() { const T = G.ts; T.acik = T.gor = false; G.qi = T.sira[T.k]; G.ph = 'hazir'; G.cv = {}; kaydet(); Muzik.dur(); goster(); yayinla(); Ses.basla(); akisT = setTimeout(tsSoru, 3200); }
@@ -1459,10 +1459,10 @@ function tsAc() {
 function tsIleri() {
   const T = G.ts, n = tsSonra();
   if (n === 'harf') { const i = tsKalanSira()[0]; T.k = T.sira.indexOf(i); G.qi = i; return tsSoru(); }
-  if (n === 'tur') { T.tur = 2; T.sira = T.kalan.filter((i) => tsHakli(i).length); T.kalan = []; T.k = 0; return tsTur(); }
-  G.ph = 'son'; G.podKisi = false; kaydet(); goster(); yayinla();
+  if (n === 'tur') { T.tur = 2; T.sira = T.kalan.filter((i) => tsHakli(i).length); T.kalan = []; T.k = 0; G.sure = Math.min(G.sure, Tesbih.TUR2); return tsTur(); }
+  Kamera.host.bitir(); T.kk = null; G.ph = 'son'; // podyumda kamera kapanır; telefon kamerasını durum mesajıyla kapatır
+  G.podKisi = false; kaydet(); goster(); yayinla();
 }
-function tsSira() { G.ph = 'sira'; kaydet(); goster(); yayinla(); }
 function tsSoruEkrani() {
   const q = G.sorular[G.qi], T = G.ts, kalan = Math.min(1, Math.max(0, (G.qBas + G.sure * 1000 - Date.now()) / (G.sure * 1000)));
   E.innerHTML = `<div class="tsE">${Tesbih.halka(G.sorular.map((x) => x.h), T.sinif, G.qi, Tesbih.soruIc(q.h, q.t), 100 * kalan)}${T.kam ? Kamera.host.serit(q.h, `<div class="s">${esc(q.t)}</div>`) : ''}
@@ -1481,12 +1481,12 @@ function tsCevapEkrani() {
   const q = G.sorular[G.qi], T = G.ts, n = tsSonra(), hepsi = !tsBirebir() && tsHepsi(), pas = oyunda().filter(([, o]) => tsD(o)[G.qi] === 'p').length;
   const bilen = Object.entries(G.cv).filter(([, c]) => c.c === 0).sort((a, b) => a[1].ms - b[1].ms).map(([id]) => G.oy[id]).filter(Boolean);
   const gor = T.acik && (T.gor || tsBirebir() || hepsi), gizli = !gor && !tsBirebir(), bas = gizli ? 'Cevaplar alındı' : 'Pas', alt = gizli ? q.t : 'Cevap 2. turda açılacak';
-  E.innerHTML = `<div class="tsE">${Tesbih.halka(G.sorular.map((x) => x.h), T.sinif, G.qi, gor ? `${Tesbih.cevapIc(q.o[0], q.why)}<small style="font-weight:700">${esc(q.t)}</small>` : `<div class="h">${esc(q.h)}</div>${Tesbih.cevapIc(bas, alt)}`)}${T.kam ? Kamera.host.serit(q.h, gor ? `<div class="c">${esc(q.o[0])}</div><small>${esc(q.why || q.t)}</small>` : `<div class="c">${bas}</div><small>${esc(alt)}</small>`) : ''}
+  const dug = gor ? '' : `<button class="btn tsA">${T.acik ? 'Cevabı göster' : 'Cevabı şimdi aç'}</button>`; // kutunun altında: kamera varsa soldaki kutunun, yoksa çemberin içinde
+  E.innerHTML = `<div class="tsE">${Tesbih.halka(G.sorular.map((x) => x.h), T.sinif, G.qi, gor ? `${Tesbih.cevapIc(q.o[0], q.why)}<small style="font-weight:700">${esc(q.t)}</small>` : `<div class="h">${esc(q.h)}</div>${Tesbih.cevapIc(bas, alt)}${dug}`)}${T.kam ? Kamera.host.serit(q.h, gor ? `<div class="c">${esc(q.o[0])}</div><small>${esc(q.why || q.t)}</small>` : `<div class="c">${bas}</div><small>${esc(alt)}</small>`, dug) : ''}
     <div class="tsY"><span class="pill">${tsNerede()}</span><div class="tsN">${hepsi ? '🎉 Herkes bildi!' : bilen.length + ' kişi bildi'}${T.acik ? '' : `<br>${pas} kişi 2. turda deneyecek`}${gizli ? '<br><small>Herkes sonucunu telefonunda görüyor</small>' : ''}</div>
       <div class="bil">${bilen.slice(0, 10).map((o, i) => `<span class="up" style="--i:${i + 2}">${i ? '' : '⚡ '}${o.av} ${esc(o.ad)}</span>`).join('')}${bilen.length > 10 ? `<span>+${bilen.length - 10}</span>` : ''}</div>
-      ${gor ? '' : `<button class="btn" id="tsA">${T.acik ? 'Cevabı göster' : 'Cevabı şimdi aç'}</button>`}
-      ${n === 'tur' ? '' : '<button class="btn" id="tsR">Sıralama</button>'}<button class="btn ana" id="il">${n === 'son' ? 'Sonuçlar 🏆' : tsDugme()}</button></div></div>`;
-  $('#il').onclick = ileri; const a = $('#tsA'), r = $('#tsR'); if (a) a.onclick = tsAc; if (r) r.onclick = tsSira;
+      <button class="btn ana" id="il">${n === 'son' ? 'Sonuçlar 🏆' : tsDugme()}</button></div></div>`;
+  $('#il').onclick = ileri; E.querySelectorAll('.tsA').forEach((a) => (a.onclick = tsAc));
 }
 /* 👑 Lider tablosu: kayıtlı yarışmaların toplamı; ekranda rumuz, istenirse gerçek ad */
 const LT = { donem: 'hepsi', ad: false };

@@ -26,6 +26,9 @@ const CSS = `
 .ts .ic small{font-weight:800;font-size:max(13px,3.6cqw);line-height:1.25;opacity:.95}
 /* Pasaparola zemini: krem kâğıt */
 .Y.tsZ,.O.tsZ{color:#3B2A12;background:radial-gradient(120% 90% at 50% 35%,#FBF3E0,#F1E2C0 70%,#E6D2A6)}
+/* telefonda tarayıcı çubuğu kapanınca sayfanın altında kalan şerit de sayfanın renginde olsun */
+.O.tsZ{background:linear-gradient(#EAD8AF00 55%,#EAD8AF),radial-gradient(120% 90% at 50% 35%,#FBF3E0,#F1E2C0 70%,#E6D2A6)}
+.O{min-height:max(100dvh,var(--gy,0px))}body:has(>.O.tsZ),body:has(.O.tsZ){background:#EAD8AF}body:has(.O.ok){background:#1B7A4F}body:has(.O.bad){background:#B02F38}
 .tsZ .bg{display:none}
 .tsZ .ts .ic{color:#3B2A12}.tsZ .ts .ic .h{color:#B02A1C}.tsZ .ts .ip{stroke:#B98A2F}
 .tsZ .ts .yer{stroke:rgba(90,60,20,.16)}.tsZ .ts .yay{stroke:#C42812}.tsZ .ts .yay.az{stroke:#E42E16}
@@ -54,6 +57,13 @@ const CSS = `
 .O .tkL b{display:block;font:800 19px/1.2 var(--disp);color:#14683F;margin-top:3px}.O .tkL small{display:block;font-size:13px;opacity:.8;margin-top:2px}
 .O .tsG{background:rgba(0,0,0,.24);border-radius:16px;padding:12px 18px;font-weight:800;font-size:18px;max-width:560px}
 .dar .O .top,.dar .O .foot{display:none}.dar .O main:has(.tsF){gap:6px;padding-top:8px}
+.klv .O main:has(.tsF){position:fixed;z-index:5;left:0;right:0;top:var(--gt,0px);height:var(--gy,100dvh);box-sizing:border-box;overflow:auto;gap:8px}
+/* tesbihe yer kalmayınca yalnız harf ve soru, büyük yazıyla */
+.alcak .O .tsU{position:absolute;top:8px;left:8px;width:auto;padding:0}.alcak .O .tsU .pill{display:none}
+.alcak.byk .O main:has(.tsF) .ts{max-width:min(560px,calc(100% - 190px))}
+.byk .O main:has(.tsF) .ts{width:100%;max-width:560px;aspect-ratio:auto;box-sizing:border-box;background:#FFFDF7;border:2px solid #C99A3B;border-radius:18px;padding:10px 14px;flex:0 1 auto;min-height:0;overflow:auto;container-type:normal}
+.byk .O main:has(.tsF) .ts svg{display:none}.byk .O main:has(.tsF) .ts .ic{position:static;width:auto;height:auto;flex-direction:row;gap:14px;color:#3B2A12;text-align:left}
+.byk .O main:has(.tsF) .ts .ic .h{font-size:40px;color:#B02A1C;flex:none}.byk .O main:has(.tsF) .ts .ic .s{font-size:var(--ys,19px);max-width:none}
 /* büyük ekran */
 .Y .tsE{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,24vw);gap:2vw;align-items:center}
 .Y .tsE .ts{--ts:min(100%,calc((100dvh - 118px)*.866))}
@@ -63,6 +73,7 @@ const CSS = `
 .Y .tsY .cnt{font-weight:800;font-size:clamp(16px,1.4vw,24px)}
 .Y .tsY .dusen{max-height:22vh;overflow:hidden;justify-content:center}
 .Y .tsY .bil{justify-content:center;flex:none;max-height:34vh;overflow:auto;padding:4px 0}
+.Y .ts .ic .tsA{flex:none;margin-top:1.4cqw;padding:max(7px,1.7cqw) max(14px,4cqw);font-size:max(14px,3.5cqw);line-height:1.2}
 .Y .tsN{font-weight:800;font-size:clamp(16px,1.4vw,23px);line-height:1.35}
 .Y .tsP{display:flex;gap:8px}.Y .tsP input{min-width:0;flex:1}
 @media (max-width:820px){.Y .tsE{grid-template-columns:1fr;overflow:auto;align-content:start}.Y .tsE .ts{--ts:min(100%,56dvh)}.Y .tsY .sn{font-size:44px}}
@@ -153,5 +164,6 @@ function rastgele(havuz, once = []) {
 }
 const mu = (ad) => String(ad || '').startsWith('📿');
 const adi = (ad) => String(ad || '').replace(/^📿\s*/, '');
-return { HARF, harf, cevaplar, uyar, rastgele, halka, soruIc, cevapIc, yay, mu, adi };
+const TUR2 = 15; // pas geçilen harflere 2. turda verilen en uzun süre, saniye
+return { TUR2, HARF, harf, cevaplar, uyar, rastgele, halka, soruIc, cevapIc, yay, mu, adi };
 })();
